@@ -124,7 +124,7 @@ py -m venv .venv
 3. 描画: `scripts/render_sky_guide.py --data … --commentary … --out out/…html`。`out/` に保存して場所を伝える。描画は解説の時刻の言い回し(「N時すぎ」等)を `events` と機械照合し、食い違いがあれば出力しない
    - 解説に書く高度・方位・方位表の稜線の仰角は `scripts/sky_lookup.py --data … --az 345 15` / `--time 21:40 --names アルタイル …` で引く(描画は数値の食い違いも既定で止める。警告だけにするのは `--warn-numbers`。規則は `docs/sky_guide_style.md`「数値の照合」)
 - **HTMLは手で書かない**(テンプレートに2つのJSONを差し込む)。必須要素(シミュレーター・事実4項目・構図・山と方位の表・撮影メモ・出典と免責)が欠けるとエラー
-- 通信が要る処理(`--cloud fetch --allow-network`)の前に、`--estimate` の結果と所要時間・リクエスト数の見込みを伝えて承認を得る
+- 通信が要る処理(`--cloud fetch --allow-network`)は、先に `--estimate` を実行し、第5節のとおり所要時間の1行を予告して、承認を待たずに実行する(本人の決定 2026-11-29)
 - 雲量は全天の平均で方角は分からない。取れない日付は省略でき、理由がページに出る
 - `--no-check-text`(時刻の言い回しの照合を省く)は、ユーザーの明示的な許可なしに使わない
 
@@ -151,7 +151,7 @@ py -m venv .venv
    - `--date` は「夜の開始日」(10/17の夜なら 2026-10-17)。
 4. 雲量のキャッシュ
    - ガイドの雲量は既定で、有効期限内(MSM 3時間 / ECMWF 6時間)のキャッシュだけを使う。探索の実行から時間が経つと雲量が省略され、理由がページに出る。省略を「晴れ」と読み替えない。
-   - 雲量を入れたいときは `--estimate` の結果と所要時間・リクエスト数を伝え、承認を得てから `--cloud fetch --allow-network` を使う(第10節と同じ)。
+   - 雲量を入れたいときは `--estimate` のあと1行で予告して、承認を待たずに `--cloud fetch --allow-network` を使う(第10節と同じ)。
 5. 数値の扱いは第10節のとおり(数値を自分で書かない)。
 6. 「今週末(または◯日)の星空撮影に適した所を、HTMLで」と頼まれたら、`scripts/weekend_page.py` を使う(数値・表・カードはコードが作る。読み写さない)。
    - 手順: ①今日の `report.html` を確認(無ければ第5節)②天気図の取得と解説(第12節)③解説JSON(`hoshibiyori-weekend-commentary/2`: `verdict`[`title`/`body`/`tone`=good|neutral|warn、最大4件]と `extra_notes` のみ。`weather` 欄は廃止)を書く ④ `py -X utf8 scripts/weekend_page.py --commentary …` ⑤保存先を伝える。
@@ -168,7 +168,7 @@ py -m venv .venv
 
 ## 12. 天気図の解説を更新するとき
 レポートの地上天気図の解説は `weather_map_commentary.json`(リポジトリ直下、git管理外)から読む。schema `/2`・`based_on` から生成時刻まで12時間以内・`images` の3枚が実在、の3つが揃うときだけ表示し、そのときは気象庁へ取得に行かず、`images` の画像(解説の元にした図)を使う。揃わない場合(超過・未来・無い・壊れている・`/1`・画像が無い)は、従来どおり取得して画像だけを出し、解説は表示しない。
-1. 天気図を取得する(`step5_cloud_forecast/jma_weather_map.py` を実行。`weather_map_cache/fetched_at.txt` に取得時刻が入る。気象庁へ通信する)
+1. 天気図を取得する(`step5_cloud_forecast/jma_weather_map.py` を実行。`weather_map_cache/fetched_at.txt` に取得時刻が入る。気象庁へ通信する。第5節のとおり予告して、承認を待たずに実行する)
 2. 取得した画像を見て、実況と+24h/+48hの高低気圧・前線の配置を事実として書く
 3. 次の形で保存する。`images` は読んだ画像のパス(リポジトリ直下からの相対。絶対パスや `..` は無効、シンボリックリンクで外へ出るものも無効)
    `{"schema": "hoshibiyori-weathermap-commentary/2", "based_on": "<取得時刻 JST・タイムゾーン付き>", "text": "…", "images": {"now": "step5_cloud_forecast/weather_map_cache/….png", "plus24h": "…", "plus48h": "…"}}`
