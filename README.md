@@ -205,7 +205,7 @@ claude plugin install hoshibiyori@hoshibiyori-marketplace
 
 ### 通信を伴う処理
 
-次の処理は、所要時間・通信先・回数・書き込み先を確認し、承認を得てから行います。
+探索(`explore_hoshibiyori.py`)とレポートの生成(`generate_report.py`)は、何をするかと時間の目安を1行で伝えてから、そのまま行います(2026-11-29 から)。星空ガイドの雲量取得・天気図・PyPI・天文暦の取得は、所要時間・通信先・回数・書き込み先を確認し、承認を得てから行います。
 
 - `generate_report.py`: Open-Meteo API 約220回(主要146地点)。加えて気象庁(ひまわり・天気図)へも通信します。光害は同梱の派生データを読むだけで通信しません。
 - `explore_hoshibiyori.py`(全897地点): Open-Meteo API 約620回。
