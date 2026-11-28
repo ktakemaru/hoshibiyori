@@ -47,10 +47,12 @@
 - ブランチ: `fix/asked-night-flow`(main dd2f792 から)。main は dd2f792 のまま。
 - commit:
   1. `7be6d08` 1つの夜を聞かれたときは予告してそのまま探索する、候補に無い理由の1文
-  2. (この報告書の commit)
+  2. `e5cc4ae` 会話の直し(2026-11-29)第2部の報告書
+  3. `d31ae83` 1つの夜の手順を report.html より先にし、JSON の保存先をそろえる
+  4. (この報告書を直した commit)
 - 全テスト(`py -X utf8 -m unittest discover -s tests`)
   - 開始時: Ran 704 tests, OK (skipped=3)
-  - 終了時: Ran 725 tests in 156.397s、OK (skipped=3)(増えた21件 = test_asked_night.py の20件 + test_moon_nights.py の1件。開始時に落ちていたテストは無い)
+  - 終了時: Ran 725 tests in 146.219s、OK (skipped=3)(3つ目の commit のあとにもう一度実行。1回目は 156.397s で同じ結果)(増えた21件 = test_asked_night.py の20件 + test_moon_nights.py の1件。開始時に落ちていたテストは無い)
 
 ## 3. 指示書の類のバイト数
 
