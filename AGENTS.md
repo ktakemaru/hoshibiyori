@@ -160,10 +160,11 @@ py -m venv .venv
    - 解説は、公式の天気図・衛星画像の説明にとどめ、独自の予報(通過時刻の予測など)を書かない。解説の数値は `weekend_page.py` / `report_courses.py` の出力から取る(自分で書かない)。
    - 出力先(既定 `out/weekend_stargazing_<最初の夜>.html`)に同名のファイルがあると、上書きせず終了コード4で止まる。別名(`--out`)にするかユーザーに確認し、`--force` はユーザーの許可なしに使わない。終了コード: 2=古い/無い、3=構造違い、5=解説JSON不正。
    - 「アクセス要確認」の注記は `access_check_notes.json`(確認済みの事実ではない)。追加はユーザーが指示したときだけ。
-7. 1つの夜(「明日のおすすめ」「今夜はどう?」「29日の夜は?」)を聞かれたとき(詳しくは `docs/asked-night-flow.md`)
+7. 1つの夜(「明日のおすすめ」「今夜はどう?」「29日の夜は?」)を聞かれたときは、1〜2より先にこの手順で答える(`report.html` は使わない。詳しくは `docs/asked-night-flow.md`)
    - 月の条件は先に `scripts/moon_nights.py` で出してよい(通信なし)。
-   - `py -X utf8 scripts/asked_night.py --night <夜の開始日>`(`--target` は探索と同じ。通信なし)。終了コード0は保存した探索の JSON で答える。3は `--estimate` の時間で予告して `explore_hoshibiyori.py --nights <夜> --json-out out/explore_<milkyway|stars>.json` を実行し、答える。4はその夜を調べられないと答える。
+   - `py -X utf8 scripts/asked_night.py --night <夜の開始日>`(`--target` は探索と同じ。通信なし)。終了コード0は保存した探索の JSON で答える。3は `--estimate` の時間で予告して `explore_hoshibiyori.py --nights <夜> --json-out <出力の「保存先:」のパス>` を実行し、答える。4はその夜を調べられないと答える。
    - 出力の「理由:」の1文(その夜が候補に無いわけ)はそのまま答えに入れる。理由を自分で作らない。
+   - 場所は JSON の `requested_nights[].sites` の `night_rank` の順に取る(画面のまとめには地点名が出ない)。
 
 ## 12. 天気図の解説を更新するとき
 レポートの地上天気図の解説は `weather_map_commentary.json`(リポジトリ直下、git管理外)から読む。schema `/2`・`based_on` から生成時刻まで12時間以内・`images` の3枚が実在、の3つが揃うときだけ表示し、そのときは気象庁へ取得に行かず、`images` の画像(解説の元にした図)を使う。揃わない場合(超過・未来・無い・壊れている・`/1`・画像が無い)は、従来どおり取得して画像だけを出し、解説は表示しない。

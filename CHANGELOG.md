@@ -6,7 +6,7 @@
 ## [Unreleased]
 
 ### Added
-- **`scripts/asked_night.py`(1つの夜を聞かれたとき。通信しない)**: 保存した探索の JSON(既定はデータ領域の `out/explore_<milkyway|stars>.json`、仮の決まり)で、聞かれた夜に答えてよいか(終了コード 0=使える / 3=`--nights` つきの探索が要る / 4=調べられない)と、その夜が候補に無い理由の1文を出す。理由は `requested_nights`(先に見る)・`scanned_nights`・`thresholds.num_candidate_nights` などの値だけから作り、データが無ければ「…は 11/29 の夜を調べていません」とだけ言う。期限内かは、その夜の予報の区分の雲量の保存の期限(`CACHE_TTL_SEC`、MSM 3時間 / ECMWF 6時間)を JSON の生成時刻に当てはめる(仮の決まり)。`tests/test_asked_night.py`
+- **`scripts/asked_night.py`(1つの夜を聞かれたとき。通信しない)**: 保存した探索の JSON(既定はデータ領域の `out/explore_<milkyway|stars>.json`、仮の決まり)で、聞かれた夜に答えてよいか(終了コード 0=使える / 3=`--nights` つきの探索が要る / 4=調べられない)と、その夜が候補に無い理由の1文と、探索の `--json-out` に渡す保存先の絶対パスを出す。理由は `requested_nights`(先に見る)・`scanned_nights`・`thresholds.num_candidate_nights` などの値だけから作り、データが無ければ「…は 11/29 の夜を調べていません」とだけ言う。期限内かは、その夜の予報の区分の雲量の保存の期限(`CACHE_TTL_SEC`、MSM 3時間 / ECMWF 6時間)を JSON の生成時刻に当てはめる(仮の決まり)。`tests/test_asked_night.py`
 - `docs/asked-night-flow.md`: 1つの夜を聞かれたときの流れ(予告の1行の作り方、仮の値と変える場所)
 - `scripts/moon_nights.py`: 既定の基準(石廊崎)のとき、見出しの次に「範囲の端では月の出が最大で20分ほど早い・遅い」の説明を1行出す(全897地点の端と石廊崎で31日分を計算した差は最大17分。`docs/conversation-fixes-20261129-report.md`)
 - **`--json-out` の `requested_nights[].sites[].night_rank`(聞かれた夜の中の順位)**: `status: passed` の地点だけに、`group`(primary・reference)ごとに1から付ける(ほかは `null`)。決め方は今の一覧と同じ: 星空・星座モードはどの夜も `outlooks` の順位キー(`outlook_rank_key`、「光害(ALR)が小さい→月の影響が小さい時間が長い順」、利用者の決定)、天の川モードはスコア順で、予報が MSM の夜(候補の夜は `regime`、それ以外は `forecast_regime`)は `finals`、ECMWF の夜は `outlooks` の順位キー。並べ方は同じ関数(`explore_json.ranked_groups`。`ranked_records` から分けた)。スコアの式は `final_score`・`outlook_score` に移した(式は変えていない。1.2.0 と夏の夜の候補の全件で同じことを確かめた)。スコアは今までどおり出さない。星空・星座モードで予報が MSM の夜は、`finals`(晴れ時間が先)と並びが違うことがある(直していない)

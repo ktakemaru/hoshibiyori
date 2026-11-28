@@ -6,7 +6,8 @@
     py -X utf8 scripts/asked_night.py --night 2026-11-29 --target stars  # <データ領域>/out/explore_stars.json
     py -X utf8 scripts/asked_night.py --night 2026-11-29 --json out/x.json
 
-出力は2行。1行目「判定: 使える|探索が要る|調べられない」、2行目「理由: <1文>」(言うことが無ければ「理由: なし」)。
+出力は3行。1行目「判定: 使える|探索が要る|調べられない」、2行目「理由: <1文>」(言うことが無ければ「理由: なし」)、
+3行目「保存先: <JSON の絶対パス>」(探索の `--json-out` にはこのパスを渡す。読む所と書く所をそろえるため)。
 終了コード: 0=保存で答えてよい / 3=`--nights` つきの探索が要る(保存が無い・期限切れ・その夜を調べていない) /
             4=探索しても調べられない夜(走査する夜の外・予報の範囲の外・暗い時間帯が無い)。
 
@@ -172,6 +173,7 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
     verdict, sentence = assess(load(path), args.night, now or datetime.now(JST))
     print(f"判定: {verdict}")
     print(f"理由: {sentence or 'なし'}")
+    print(f"保存先: {path.resolve()}")
     return EXIT[verdict]
 
 

@@ -145,13 +145,15 @@ class CommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "explore_stars.json"
             path.write_text(json.dumps(data(), ensure_ascii=False), encoding="utf-8")
-            self.assertEqual(self.run_main(["--night", "2026-12-05", "--json", str(path)]), (0, ["判定: 使える", "理由: なし"]))
+            self.assertEqual(self.run_main(["--night", "2026-12-05", "--json", str(path)]),
+                             (0, ["判定: 使える", "理由: なし", f"保存先: {path.resolve()}"]))
             code, lines = self.run_main(["--night", "2026-11-29", "--json", str(path)])
             self.assertEqual(code, 3)
             self.assertEqual(lines[1], "理由: 今朝の探索では、11/29 の夜は月の条件で上位6夜に入らず、雲を調べていません。")
             self.assertEqual(self.run_main(["--night", "2026-12-02", "--json", str(path)])[0], 4)
-            self.assertEqual(self.run_main(["--night", "2026-11-29", "--json", str(Path(tmp) / "none.json")]),
-                             (3, ["判定: 探索が要る", "理由: なし"]))
+            none = Path(tmp) / "none.json"
+            self.assertEqual(self.run_main(["--night", "2026-11-29", "--json", str(none)]),
+                             (3, ["判定: 探索が要る", "理由: なし", f"保存先: {none.resolve()}"]))
 
     def test_not_an_explore_json_is_treated_as_missing(self):
         with tempfile.TemporaryDirectory() as tmp:

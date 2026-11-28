@@ -15,9 +15,9 @@ AGENTS.md 第11節の7の詳しい説明。「明日のおすすめ」「今夜�
 4. **予告して、そのまま探索する。**
    - 先に `explore_hoshibiyori.py --estimate`(`--target` も同じに。通信なし)を実行する。1行目の地点の数と、4行目「時間の目安:」の最初の「約○分」(または「約○秒」)だけを使う。括弧の中(通信あり)や「この条件は未実測で…」の部分は予告に入れない。「まだ測っていません」のときは「時間の目安はまだ測っていません」と言う。
    - 予告は1行だけ:「全897地点の雲を調べます。約6分かかります。」。通信の回数は添えてよい(「Open-Meteo に約620回」)。スクリプト名・引数・書き込み先・版の違いは書かない。
-   - 許可を待たずに `explore_hoshibiyori.py --nights <夜> --json-out out/explore_<milkyway|stars>.json` を実行する(バックグラウンド実行+出力ファイル。AGENTS.md 第5節)。
+   - 許可を待たずに `explore_hoshibiyori.py --nights <夜> --json-out <asked_night.py の「保存先:」のパス>` を実行する(バックグラウンド実行+出力ファイル。AGENTS.md 第5節)。
    - 終わったら、もう一度 `asked_night.py` を実行して判定と理由を確かめてから答える。
-5. **答える。** その夜の結果は JSON の `requested_nights[]`(AGENTS.md 第5節の `--nights` の説明)から取る。「調べていない」(`not_examined`)と「条件を通らなかった」(`failed`)を混ぜない。
+5. **答える。** その夜の結果は JSON の `requested_nights[]`(AGENTS.md 第5節の `--nights` の説明)から取る。場所は `sites` の `night_rank` の順(画面のまとめには地点名が出ない)。「調べていない」(`not_examined`)と「条件を通らなかった」(`failed`)を混ぜない。
 
 ## 決めごと(仮の値。変えるときの場所)
 
