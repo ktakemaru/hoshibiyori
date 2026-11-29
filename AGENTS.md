@@ -74,7 +74,7 @@ py -m venv .venv
 - `py generate_report.py`(引数なし): **Open-Meteo API 約220回(加えて気象庁へ、ひまわりの時刻一覧1回と赤外タイル最大12枚[3コマ×2×2、basetimeごとにキャッシュ]、天気図1セッション)**。所要時間の実測(2026-11-15、Windows、自宅回線): 主要146地点・天の川モードで雲量がキャッシュ済みなら約2分。**雲量のキャッシュが無い状態のレポート生成は 1.2.0 では未実測**。全897地点の探索(`explore_hoshibiyori.py`、星空モード)は Open-Meteo 約620回で、雲量のキャッシュが無い初回は約6分(通信617回)、同じ日の2回目は約10秒(通信0回)。固定の `report.html`(git管理外、.gitignore 済み)を上書きする。終了コード: 0=出力済み、2=失敗セル率20%以上・中止扱いの HTTP 429(下記)・基準地点(石廊崎)の MSM の予報が取得の失敗で空(`report.html` は更新しない)。429 は本文の `reason` で種類を分け、1分の上限(`minutely`)だけは65秒待って同じセルを取り直して続ける(1回の実行で合計5回まで。`grid_cache.MINUTELY_RETRY_WAIT_SEC`/`MINUTELY_RETRY_MAX`)。6回目と、`hourly`/`daily`/種類不明は中止して終了コード2。`explore_hoshibiyori.py` も同じ条件で終了コード2。
 - ひまわりの「雲域の割合」(表示名は「雲域」)は、赤外の明るさの閾値(`himawari_image.py` `HIGH_CLOUD_BRIGHTNESS_THRESHOLD`)から出す参考値で、**閾値は暫定値**(晴れた夜は未較正)。スコア・足切りには使わない。
 - 探索・レポートの生成は「長い作業の前に伝える」のとおり予告して実行する(承認を待たない)。Open-Meteo の無料枠は同じ回線の他の利用と共有される。
-- 長時間コマンドのタイムアウト対策(Windows の Codex で成り立つ方法)は**未確認**。確認できるまで、バックグラウンド実行+出力ファイルで行う。
+- 長いコマンドは**フォアグラウンドで実行して終わるまで待つ**(Claude Code の Bash・PowerShell は `timeout` を上限の 600000)。バックグラウンド実行・Monitor・「終わるまで待ちます」などの途中の文は使わない。時間切れなら同じコマンドをもう一度(取った雲量は保存済み)。Codex の延ばし方は未確認。
 - `explore_hoshibiyori.py` も引数なし(探索結果をコンソールに出す)。
 - `explore_hoshibiyori.py --json-out <ファイル>`: 探索結果を JSON(スキーマ `hoshibiyori-explore/1`、`schemas/hoshibiyori-explore.schema.json`)で書き出す。近日中(`finals`)・見込み(`outlooks`)の候補を全件、閾値・夜・取得の集計・版と commit とともに入れる。終了コード0のときだけ書き(`fetch.status` が `ok`/`partial`)、2のときは書かず既存のファイルにも触れない。通信の量は付けないときと同じ。`--target`・`--astro-grid` と併用できる。
   - `scanned_nights`: 走査した全部の夜(日付順)。`selected`(候補の夜か)・`regime`(選ばれた夜だけ MSM/ECMWF)・`not_selected_reason`(`no_sunset_or_sunrise`/`no_astronomical_darkness`/`no_moon_free_window`/`not_in_top_n`)。スキーマの必須項目。
@@ -162,7 +162,7 @@ py -m venv .venv
    - 「アクセス要確認」の注記は `access_check_notes.json`(確認済みの事実ではない)。追加はユーザーが指示したときだけ。
 7. 1つの夜(「明日のおすすめ」「今夜はどう?」「29日の夜は?」)を聞かれたときは、1〜2より先にこの手順で答える(`report.html` は使わない。詳しくは `docs/asked-night-flow.md`)
    - 月の条件は先に `scripts/moon_nights.py` で出してよい(通信なし)。
-   - `py -X utf8 scripts/asked_night.py --night <夜の開始日>`(`--target` は探索と同じ。通信なし)。終了コード0は保存した探索の JSON で答える。3は `--estimate` の時間で予告して `explore_hoshibiyori.py --nights <夜> --json-out <出力の「保存先:」のパス>` を実行し、答える。4はその夜を調べられないと答える。
+   - `py -X utf8 scripts/asked_night.py --night <夜の開始日> --plan`(通信なし。終了コードはいつも0)。モード(銀河中心が見えない夜は星空・星座)・「次:」・予告の1行が出る。「次: 探索する」なら予告をそのまま言い、`explore_hoshibiyori.py --target <モード> --nights <夜> --json-out <「保存先:」>` をフォアグラウンドで実行し、同じ `--plan` をもう一度。「答える」まで繰り返す(天の川で0件なら聞かずに星空・星座へ)。「一文:」も答えに入れる。天の川を撮りたいと言われたら `--want-milkyway`。
    - 出力の「理由:」の1文(その夜が候補に無いわけ)はそのまま答えに入れる。理由を自分で作らない。
    - 場所は JSON の `requested_nights[].sites` の `night_rank` の順に取る(画面のまとめには地点名が出ない)。
 

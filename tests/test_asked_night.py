@@ -165,5 +165,156 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(an.DEFAULT_JSON.format(target="stars"), "out/explore_stars.json")
 
 
+class FakeSky:
+    """銀河中心の計算の代わり(見えるかどうかだけを返す)。"""
+    made = 0
+
+    def __init__(self, visible):
+        self._visible = visible
+        FakeSky.made += 1
+
+    def visible(self, night):
+        return self._visible
+
+    def next_sentence(self, night):
+        return "次に見えるのは 2027/1/17 の夜から。"
+
+
+def site(status):
+    return {"site_id": "x", "status": status}
+
+
+class PlanTests(unittest.TestCase):
+    """--plan(どのモードで調べるか・次にすること・予告の1行)。2026-11-29 追加。"""
+
+    def plan(self, tmp, visible=True, target=None, want=False, milkyway=None, stars=None, now=SOON):
+        calls = []
+        an_root = an.DATA_ROOT
+        try:
+            an.DATA_ROOT = Path(tmp)
+            (Path(tmp) / "out").mkdir(exist_ok=True)
+            for name, d in (("milkyway", milkyway), ("stars", stars)):
+                if d is not None:
+                    (Path(tmp) / "out" / f"explore_{name}.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+            lines = an.plan(date(2026, 11, 30), target, want, None, now, sky_factory=lambda: FakeSky(visible),
+                            estimate=lambda t: calls.append(t) or {"stars": "約6分", "milkyway": "約10分"}[t],
+                            count=lambda: 897)
+        finally:
+            an.DATA_ROOT = an_root
+        return dict(line.split(": ", 1) for line in lines), calls
+
+    def test_not_visible_uses_stars_from_the_start(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out, calls = self.plan(tmp, visible=False)
+        self.assertEqual(out["モード"], "stars(星空・星座モード)")
+        self.assertEqual(out["天の川の中心"], "見えない")
+        self.assertEqual(out["一文"], "今の時期は天の川の中心が見えないので、冬の星座や惑星で探しました。")
+        self.assertEqual(out["次"], "探索する")
+        self.assertEqual(out["予告"], "全897地点の雲を調べます。約6分かかります。")
+        self.assertEqual(calls, ["stars"])           # 予告の時間は選んだモードの見積もり
+        self.assertTrue(out["保存先"].endswith("explore_stars.json"))
+        self.assertEqual(out["次に見える"], "なし")   # 天の川を撮りたいと言われていなければ出さない
+
+    def test_visible_uses_milkyway_with_its_estimate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out, calls = self.plan(tmp, visible=True)
+        self.assertEqual(out["モード"], "milkyway(天の川モード)")
+        self.assertEqual(out["一文"], "なし")
+        self.assertEqual(out["予告"], "全897地点の雲を調べます。約10分かかります。")
+        self.assertEqual(calls, ["milkyway"])
+
+    def test_zero_passed_in_milkyway_switches_to_stars_without_asking(self):
+        mw = data(requested_nights=[dict(requested("2026-11-30"), sites=[site("failed"), site("failed")])])
+        with tempfile.TemporaryDirectory() as tmp:
+            out, calls = self.plan(tmp, visible=True, milkyway=mw)
+        self.assertEqual(out["モード"], "stars(星空・星座モード)")
+        self.assertNotEqual(out["切り替え"], "なし")
+        self.assertEqual(out["予告"], "星空・星座モードで調べ直します。約6分かかります。")
+        self.assertEqual(calls, ["stars"])
+        self.assertTrue(out["保存先"].endswith("explore_stars.json"))
+
+    def test_after_the_stars_run_it_answers(self):
+        mw = data(requested_nights=[dict(requested("2026-11-30"), sites=[site("failed")])])
+        st = data(requested_nights=[dict(requested("2026-11-30"), sites=[site("passed"), site("failed")])])
+        with tempfile.TemporaryDirectory() as tmp:
+            out, calls = self.plan(tmp, visible=True, milkyway=mw, stars=st)
+        self.assertEqual(out["次"], "答える")
+        self.assertEqual(out["通った地点"], "1")
+        self.assertEqual(out["予告"], "なし")
+        self.assertEqual(calls, [])
+
+    def test_explicit_stars_does_not_compute_the_galactic_center(self):
+        FakeSky.made = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            out, _calls = self.plan(tmp, target="stars")
+        self.assertEqual(FakeSky.made, 0)
+        self.assertEqual(out["天の川の中心"], "調べていない")
+        self.assertEqual(out["一文"], "なし")
+
+    def test_want_milkyway_says_when_it_is_next_visible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out, _calls = self.plan(tmp, visible=False, want=True)
+        self.assertEqual(out["次に見える"], "次に見えるのは 2027/1/17 の夜から。")
+        self.assertEqual(out["モード"], "stars(星空・星座モード)")
+
+    def test_plan_always_exits_zero(self):
+        # 終了コード 3 は道具の画面で「失敗」に見えた(2026-11-29 の会話)。--plan は「次:」の行で知らせる
+        with tempfile.TemporaryDirectory() as tmp:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = an.main(["--night", "2026-11-30", "--plan", "--target", "stars", "--json", str(Path(tmp) / "none.json")],
+                               now=SOON, estimate=lambda t: "約6分", count=lambda: 897)
+        self.assertEqual(code, 0)
+        self.assertIn("次: 探索する", out.getvalue().splitlines())
+
+    def test_passed_count(self):
+        d = data(requested_nights=[dict(requested("2026-11-30"), sites=[site("passed"), site("not_examined")])])
+        self.assertEqual(an.passed_count(d, date(2026, 11, 30)), 1)
+        self.assertEqual(an.passed_count(data(), date(2026, 12, 5)), 1)     # 候補の夜は finals/outlooks の数
+        self.assertIsNone(an.passed_count(data(), date(2026, 11, 29)))
+        self.assertIsNone(an.passed_count(None, date(2026, 11, 29)))
+
+
+@unittest.skipUnless((an.DATA_ROOT / an.EPHEMERIS_REL).exists(), "天文暦が無い")
+class SkyTests(unittest.TestCase):
+    """暦を使う計算(通信しない)。2026-11-30 の夜は、実際の天の川モードの探索で全地点が方角か光害の条件で外れた夜。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sky = an.Sky()
+
+    def test_points_are_reference_and_edges(self):
+        self.assertEqual([p["name"] for p in self.sky.points],
+                         ["石廊崎", "八丈富士", "ドンデン高原", "三方五湖レインボーライン山頂公園", "マリンタワー"])
+
+    def test_visibility(self):
+        self.assertFalse(self.sky.visible(date(2026, 11, 30)))
+        self.assertTrue(self.sky.visible(date(2026, 11, 10)))
+
+    def test_next_range(self):
+        first, end = self.sky.next_range(date(2026, 11, 30))
+        self.assertEqual(first, date(2027, 1, 17))
+        self.assertEqual(end, date(2027, 11, 21))
+        self.assertFalse(self.sky.visible(first - timedelta(days=1)))
+        self.assertFalse(self.sky.visible(end + timedelta(days=1)))
+        self.assertIn("次に見えるのは 2027/1/17 の夜(明け方の", self.sky.next_sentence(date(2026, 11, 30)))
+
+
+class EstimateTests(unittest.TestCase):
+    def test_same_time_as_estimate_command(self):
+        """予告の時間は `explore_hoshibiyori.py --estimate --target <モード>` の4行目の最初の「約○分」と同じ(通信しない)。"""
+        ex = an._explore()
+        for target in ("milkyway", "stars"):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ex.print_estimate("explore", target, ex.load_candidate_sites(), ex.DEFAULT_ASTRO_GRID)
+            line = out.getvalue().splitlines()[3]
+            got = an.estimate_time(target)
+            if got is None:
+                self.assertIn("まだ測っていません", line)
+            else:
+                self.assertTrue(line.startswith(f"時間の目安: {got}"), (line, got))
+
+
 if __name__ == "__main__":
     unittest.main()
