@@ -5,6 +5,7 @@ when_to_use: '星空・天の川・星景写真の撮影計画、月明かりと
 allowed-tools:
   - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/check_setup.py")
   - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/moon_nights.py" *)
+  - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/asked_night.py" *)
   - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/report_courses.py" *)
   - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/sky_lookup.py" *)
   - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/check_sky_guide_text.py" *)
@@ -21,6 +22,7 @@ allowed-tools:
    - カレントに `hb_paths.py` と `AGENTS.md` があれば、そのフォルダをルートとして使う。
    - 無ければ Glob で `~/.claude/plugins` 配下から `hb_paths.py` を探し、見つかったフォルダを使ってよいかを**ユーザーに確認する**(黙って決めない)。
    - データ領域が決まらないときは、別の場所へ書かずに止めて確認する。
+3. カレントがリポジトリ(`hb_paths.py` と `AGENTS.md` がある)なら、展開されていてもそのフォルダをルートとデータ領域にする(AGENTS.md §5、仮の決まり)。どちらを使うか利用者に聞かない。
 
 ## 1. パスと環境変数
 
@@ -43,7 +45,8 @@ allowed-tools:
 
 | 聞かれたこと | 従う手順 |
 |---|---|
-| 適した日と場所(今週末・直近◯日) | AGENTS.md **§11**(材料は今日の `report.html`。今日でなければ §5 の承認を得て生成を頼む) |
+| 適した日と場所(今週末・直近◯日) | AGENTS.md **§11**(材料は今日の `report.html`。今日でなければ §5 のとおり予告して生成する) |
+| 1つの夜(明日・今夜・◯日の夜) | AGENTS.md §11 の7(`scripts/asked_night.py --plan`) |
 | ◯◯の星空・星空ガイドを作って・天の川はいつ見える | AGENTS.md **§10**(シミュレーター付きのガイド) |
 | 今週末の撮影候補をHTMLで | AGENTS.md §11 の6(`scripts/weekend_page.py`) |
 | 月の条件だけ知りたい | `scripts/moon_nights.py`(通信なし。AGENTS.md §11 の1) |
@@ -51,14 +54,15 @@ allowed-tools:
 
 「天の川にこだわらない」「星座」「冬」「明るい星・惑星を見たい」と言われたら `--target stars`(星空・星座モード。出力は `report_stars.html`)を使う(AGENTS.md §5)。
 
-## 4. 通信・長時間の前の承認
+## 4. 通信・長時間の前の予告と承認
 
-**30 秒以上かかる見込みの作業の前に、何をするかと時間の目安を1行で伝える**(最初の長いコマンドの直前に1回だけ)。目安は AGENTS.md §5「長い作業の前に伝える」の表から引き、自分で見積もらない。探索・レポートの生成は、先に `--estimate`(通信しない)を実行して、その結果の時間を伝える。未実測の作業は「時間の目安はまだ測っていません」と言う。選択肢を出すときは、選択肢ごとに目安を添える。
+**30 秒以上かかる見込みの作業の前に、何をするかと時間の目安を1行で伝え、許可を待たずに実行する**(最初の長いコマンドの直前に1回だけ。途中の実況・内部の事情は書かない。AGENTS.md §5)。目安は AGENTS.md §5「長い作業の前に伝える」の表から引き、自分で見積もらない。探索・レポートの生成は、先に `--estimate`(通信しない)を実行して、その結果の時間を伝える。未実測の作業は「時間の目安はまだ測っていません」と言う。選択肢を出すときは、選択肢ごとに目安を添える。
 
-次の前に、**所要時間・通信先・回数・書き込み先(データ領域の絶対パス)**を伝えて承認を得る(AGENTS.md §5・§7)。
+探索(`explore_hoshibiyori.py`)・`generate_report.py`(Open-Meteo 約220回ほか)・星空ガイドの `--cloud fetch --allow-network`(§10。先に `--estimate`)・天気図の取得(§12、気象庁)は、この予告のあと承認を待たずに、フォアグラウンドで実行して終わるまで待つ(`timeout` 600000。バックグラウンド・Monitor・途中の文は使わない。AGENTS.md §5)。`allowed-tools` には含めていない。
 
-- `generate_report.py`(Open-Meteo 約220回ほか。所要時間の実測は §5。雲量のキャッシュが無い状態は未実測)。`allowed-tools` には含めていない。
-- `--cloud fetch --allow-network`(§10。先に `--estimate`)、天気図の取得(§12、気象庁)、PyPI、JPL。
+次の前は、**所要時間・通信先・回数・書き込み先(データ領域の絶対パス)**を伝えて承認を得る(AGENTS.md §5・§7)。
+
+- PyPI、JPL。
 - **HTTP 429 で中止したら、そのままユーザーに報告する。**1分の上限(`minutely`)はコードが65秒待って取り直す(1回の実行で5回まで)。それ以外の429と回数の上限を超えたときは中止(終了コード2)。別経路・リトライの連打・キャッシュの手作りで回避しない(§7)。
 
 ## 5. 守ること

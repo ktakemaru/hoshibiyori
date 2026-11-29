@@ -77,13 +77,35 @@ class SlotItemsTests(unittest.TestCase):
         self.assertTrue(items[0]["has_first_magnitude"])
 
     def test_moonlight_puts_bright_first_and_marks_faint(self):
+        # 2026-11-29 に書き換え: 1等星を含む対象を先にするのは月の無い時間帯も同じ(以前は月の無いときは ["淡い銀河", "1等星"])
         targets = [(target("淡い銀河", kind="銀河"), AZ, TRANSIT), (target("1等星", first=True), AZ, RISING)]
-        self.assertEqual(self.names([], targets, moon=False), ["淡い銀河", "1等星"])
+        self.assertEqual(self.names([], targets, moon=False), ["1等星", "淡い銀河"])
+        self.assertFalse(sh.slot_items(TIMES, [], targets, 15.0, False)[1]["members"][0]["faint_in_moonlight"])
         items = sh.slot_items(TIMES, [("土星", AZ, RISING)], targets, 15.0, True)
         self.assertEqual([i["name"] for i in items], ["惑星", "1等星", "淡い銀河"])
         self.assertTrue(items[2]["members"][0]["faint_in_moonlight"])
         self.assertFalse(items[1]["members"][0]["faint_in_moonlight"])
         self.assertIn("〈月明かりで見えにくい〉", gr.guide_item_text(items[2], T0.date())[0])
+
+
+    def test_first_magnitude_first_without_moon(self):
+        # 2026-11-29 の利用者の決定: 月の無い宵に、南中する対象が4件を埋めてオリオン座(1等星を含み、南中しない)が落ちていた
+        targets = [(target(f"南中する星{i}"), AZ, TRANSIT) for i in range(4)] + [
+            (target("ベテルギウス", "オリオン座", first=True), AZ, RISING)]
+        for moon in (False, True):
+            self.assertEqual(self.names([("土星", AZ, RISING)], targets, moon=moon),
+                             ["惑星", "オリオン座", "南中する星0", "南中する星1"])
+
+    def test_first_magnitude_then_season_then_file_order(self):
+        targets = [(target("昇る星"), AZ, RISING), (target("南中する星"), AZ, TRANSIT),
+                   (target("昇る1等星", first=True), AZ, RISING), (target("南中する1等星", first=True), AZ, TRANSIT)]
+        for moon in (False, True):
+            self.assertEqual(self.names([], targets, moon=moon), ["南中する1等星", "昇る1等星", "南中する星", "昇る星"])
+
+    def test_item_keys_do_not_change(self):
+        items = sh.slot_items(TIMES, [("土星", AZ, RISING)], [(target("リゲル", "オリオン座", first=True), AZ, RISING)], 15.0, False)
+        self.assertEqual(set(items[0]), {"type", "name", "in_season", "has_first_magnitude", "members"})
+        self.assertEqual(set(items[1]), {"type", "name", "in_season", "has_first_magnitude", "members"})
 
 
 class ShortWindowTests(unittest.TestCase):
@@ -263,6 +285,22 @@ class AstronomyTests(unittest.TestCase):
     def test_december_midnight(self):
         names = self.slot_names(self.guide(2026, 12, 15), "midnight")
         self.assertLessEqual({"オリオン座", "シリウス", "すばる"}, names)
+
+    def test_orion_in_the_moonless_evening_of_november_30(self):
+        # 2026-11-30 の宵は月が無い。オリオン座は宵の中で高度15°以上に昇るので、宵の見どころに入る(11/29 の月のある宵と同じ)
+        for d in (29, 30):
+            guide = self.guide(2026, 11, d)
+            evening = next(s for s in guide["slots"] if s["key"] == "evening")
+            self.assertEqual(evening["moonlit"], d == 29)
+            orion = next(i for i in evening["items"] if i["name"] == "オリオン座")
+            self.assertGreaterEqual(max(m["peak_alt"] for m in orion["members"]), MIN_ALT)
+
+    def test_galactic_center_in_the_moonless_summer_evening_and_midnight(self):
+        # 決めてほしいこと 49: 月の無い 2026-07-14 の夜、天の川銀河中心は宵と夜半の見どころに出る
+        guide = self.guide(2026, 7, 14)
+        for key in ("evening", "midnight"):
+            slot = next(s for s in guide["slots"] if s["key"] == key)
+            self.assertIn("天の川銀河中心", {m["name"] for i in slot["items"] for m in i["members"]}, key)
 
     def test_june_midnight(self):
         guide = self.guide(2027, 6, 15)

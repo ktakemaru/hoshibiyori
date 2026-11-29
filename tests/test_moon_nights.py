@@ -65,7 +65,16 @@ class PureFunctionTest(unittest.TestCase):
         self.assertIn("基準: テスト基準", text)
         self.assertIn("雲量は未評価", text)
         self.assertGreaterEqual(text.count(mn.NOTE), 2)  # 見出しと末尾
-        self.assertIn("generate_report.py の探索を実行する(AGENTS.md 第5節、実行前に承認)", text)
+        self.assertIn("雲量で場所を絞るには探索を実行する(AGENTS.md 第5節・第11節。1行で予告して、そのまま実行)", text)  # 2026-11-29 書き換え
+        self.assertNotIn("承認", text)
+        self.assertNotIn(mn.REF_NOTE, text)          # 基準の説明は既定の基準(石廊崎)のときだけ
+
+    def test_reference_note_only_for_default(self):
+        text = mn.format_table(_rows(), "石廊崎", 2, mn.REF_NOTE)
+        lines = text.splitlines()
+        self.assertEqual(lines[1], mn.REF_NOTE)
+        self.assertIn(f"最大で{mn.REF_SPREAD_MIN}分ほど", mn.REF_NOTE)
+        self.assertEqual(text.count(mn.REF_NOTE), 1)
         self.assertIn("10/17(土)", text)
         self.assertIn("6.8時間", text)
         self.assertIn("なし", text)  # 窓の無い夜
@@ -206,6 +215,7 @@ class EphemerisTest(unittest.TestCase):
             self.assertEqual(len(j["top"]), 5)
             self.assertEqual(j["top"][0], "2026-10-17")  # この期間は新月側ではなく上弦前の10/17が最長
             self.assertIn("雲量は未評価", out.getvalue())
+            self.assertIn(mn.REF_NOTE, out.getvalue())   # 既定の基準(石廊崎)なので説明が出る
 
 
 if __name__ == "__main__":

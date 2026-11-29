@@ -19,7 +19,7 @@
 ```
 
 - `--estimate` を付けると、通信が要る見込み(未キャッシュの雲量セル数・稜線CSVの有無)だけを表示して終了する。
-- 通信が要る処理(`--cloud fetch --allow-network`)は、**所要時間とリクエスト数の見込みをユーザーに伝えて承認を得てから**行う。
+- 通信が要る処理(`--cloud fetch --allow-network`)は、**先に `--estimate` を実行し、所要時間の1行を予告してから、承認を待たずに**行う(2026-11-29 本人の決定。AGENTS.md 第5節)。
 - 一覧(`stargazing_spots.json`)にない地点は `--name --lat --lon --elevation --horizon-csv`。稜線CSVは `step2_terrain` の既存ツールで作る
   (国土地理院のDEMタイルの取得=通信が要る)。
 

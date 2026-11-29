@@ -83,10 +83,22 @@ class SameAsReportTests(unittest.TestCase):
             self.assertEqual(s["caveat"], sh.METEOR_CAVEAT)
 
     def test_summer_night_galactic_center_visible(self):
+        # 2026-11-29 に書き換え(決めてほしいこと 49): 天の川銀河中心は1等星を含む対象と同じく先に並べる。
+        # 月の無い 2026-07-14 は、宵と夜半の見どころに出る(1等星の並びにしたあとも消えない)。出力の has_first_magnitude は False のまま
         _doc, got = self.check(date(2026, 7, 14), datetime(2026, 7, 13, 9, 0, tzinfo=JST))
-        ids = {m["id"] for s in got["slots"] for i in s["items"] for m in i["members"]}
-        self.assertIn("galactic_center", ids)
+        by_slot = {s["key"]: {m["id"] for i in s["items"] for m in i["members"]} for s in got["slots"]}
+        self.assertIn("galactic_center", by_slot["evening"])
+        self.assertIn("galactic_center", by_slot["midnight"])
+        gc = [i for s in got["slots"] for i in s["items"] if any(m["id"] == "galactic_center" for m in i["members"])]
+        self.assertTrue(gc and not any(i["has_first_magnitude"] for i in gc))
         self.assertNotIn("天の川銀河中心", {x["name"] for x in got["not_visible"]})
+
+    def test_orion_in_the_moonless_evening_of_november_30(self):
+        # 決めてほしいこと 41・49: 11/30 の月の無い宵に、オリオン座が見どころに出る(JSON の highlights でも)
+        _doc, got = self.check(date(2026, 11, 30), datetime(2026, 11, 29, 9, 0, tzinfo=JST))
+        evening = next(s for s in got["slots"] if s["key"] == "evening")
+        self.assertFalse(evening["moonlit"])
+        self.assertIn("オリオン座", [i["name"] for i in evening["items"]])
 
     def test_unverified_mark_and_blank_kind(self):
         _doc, got = self.check(date(2026, 11, 28), datetime(2026, 11, 27, 9, 0, tzinfo=JST))

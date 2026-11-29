@@ -37,8 +37,15 @@ SCHEMA = "hoshibiyori-moon-nights/1"
 DEFAULT_REF_SPOT = "石廊崎"  # generate_report.py の概況タイムラインの基準地点
 DEFAULT_TOP = 5
 WEEKDAYS = "月火水木金土日"
-NOTE = ("月の条件のみ。雲量は未評価(予報の取得が要るため)。雲量で場所を絞るには generate_report.py の探索を実行する"
-        "(AGENTS.md 第5節、実行前に承認)。")
+NOTE = ("月の条件のみ。雲量は未評価(予報の取得が要るため)。雲量で場所を絞るには探索を実行する"
+        "(AGENTS.md 第5節・第11節。1行で予告して、そのまま実行)。")
+# 既定の基準(石廊崎)のときだけ、見出しの次に出す説明(2026-11-29)。探索する全897地点の端(北: ドンデン高原、南: 八丈富士、
+# 東: マリンタワー[いわき市。主軸では犬吠埼灯台]、西: 三方五湖レインボーライン山頂公園)と石廊崎で、2026-11-26 から31日分の月の出を
+# 平らな地平線で計算した差は、石廊崎から最大17分、北と南の端どうしで最大24分、東と西の端どうしで最大26分
+# (docs/conversation-fixes-20261129-report.md)。年によって月の通り道の高さが変わるため、丸めて「20分ほど」とする。
+REF_SPREAD_MIN = 20
+REF_NOTE = (f"基準の石廊崎は伊豆半島の南端です。探索する範囲の端(北は佐渡、南は八丈島、西は福井、東は千葉・福島の海岸)では、月の出と、"
+            f"月の影響が小さい時間帯の終わりが、この表より最大で{REF_SPREAD_MIN}分ほど早い・遅いことがあります(東ほど早く、西ほど遅い)。")
 
 
 class MoonNightsError(Exception):
@@ -95,8 +102,8 @@ def top_rows(rows: list[NightRow], n: int = DEFAULT_TOP) -> list[NightRow]:
     return sorted(withwin, key=lambda r: r.moon_free_hours, reverse=True)[:n]
 
 
-def format_table(rows: list[NightRow], ref_label: str, top: int = DEFAULT_TOP) -> str:
-    lines = [f"月の条件で見た夜の一覧(基準: {ref_label})", NOTE, ""]
+def format_table(rows: list[NightRow], ref_label: str, top: int = DEFAULT_TOP, ref_note: str | None = None) -> str:
+    lines = [f"月の条件で見た夜の一覧(基準: {ref_label})"] + ([ref_note] if ref_note else []) + [NOTE, ""]
     header = ["日付", "月相", "輝面", "暗い時間帯", "月の影響が小さい時間帯", "長さ", "月の出", "月の入り"]
     table = [header]
     for r in rows:
@@ -236,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[エラー] {e}", file=sys.stderr)
         return 1
     label = f"{ref['name']}(北緯{ref['lat']:.3f}°・東経{ref['lon']:.3f}°)、{start.isoformat()} から{a.days}夜"
-    print(format_table(rows, label, a.top))
+    print(format_table(rows, label, a.top, REF_NOTE if ref["kind"] == "default" else None))
     if a.json_out:
         out = Path(a.json_out)
         out.parent.mkdir(parents=True, exist_ok=True)

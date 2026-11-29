@@ -4,8 +4,8 @@
 - 基準の地点・平らな地平線の目安で、地形・雲は見ない。候補の選び方・順位・スコアには使わない。
 - 対象は step1_astronomy/targets.json(星・星団など。座標の出どころは各項目の source)、惑星は de421.bsp、
   流星群は step1_astronomy/meteor_showers.json。
-- 並べ方は「惑星 → 今が季節(その時間帯の中で南中する)→ そのほか」。同じ中では targets.json の並び順。
-  月明かりのある時間帯は、1等星を含む対象を先にする。人気の順は作らない。
+- 並べ方は「惑星 → 1等星を含む対象 → 今が季節(その時間帯の中で南中する)→ そのほか」。同じ中では targets.json の並び順。
+  1等星を含む対象を先にするのは月の有無によらない(2026-11-29 から。以前は月明かりのある時間帯だけ)。人気の順は作らない。
 """
 from __future__ import annotations
 
@@ -23,6 +23,9 @@ SAMPLE_MIN = 15
 EVENING_END_HOUR = 22          # 宵と夜半の境(仮の値)
 MIDNIGHT_END_HOUR = 2          # 夜半と明け方の境(翌日。仮の値)
 MAX_ITEMS_PER_SLOT = 4         # 時間帯ごとの件数の上限(仮の値)
+# 1等星を含む対象と同じく先に並べる対象(1等星は含まないが、利用者の決定で同じ扱いにする。2026-11-29 決めてほしいこと 49)。
+# 月の無い夏の夜に、天の川銀河中心が1等星を含む星座に4件の枠を取られて見どころから消えていた
+BRIGHT_LIKE_IDS = frozenset({"galactic_center"})
 METEOR_DAYS_AHEAD = 30         # これ以内に極大がある流星群を出す(仮の値)
 RADIANT_MIN_ALT_DEG = 20.0     # 放射点がこの高度以上の時間帯を出す(指示書の値)
 NEXT_VISIBLE_MONTHS = 12       # 「次に見えるのは○月ごろ」を探す月数
@@ -143,16 +146,19 @@ def slot_items(times, planets, targets, min_alt: float, moon_up: bool) -> list[d
             continue
         label = target.group or target.name
         g = groups.setdefault(label, {"type": "target", "name": label, "in_season": False, "has_first_magnitude": False,
-                                      "members": [], "_order": order})
+                                      "members": [], "_order": order, "_bright": False})
         g["members"].append({"id": target.id, "name": target.name, "kind": target.kind,
                              "faint_in_moonlight": moon_up and target.kind in FAINT_KINDS,
                              "coordinates_unverified": coordinates_unverified(target), **r})
         g["in_season"] = g["in_season"] or _transits_inside(alt)
         g["has_first_magnitude"] = g["has_first_magnitude"] or target.first_magnitude
-    ordered = sorted(groups.values(), key=lambda g: ((not g["has_first_magnitude"]) if moon_up else False,
-                                                     not g["in_season"], g["_order"]))
+        g["_bright"] = g["_bright"] or target.first_magnitude or target.id in BRIGHT_LIKE_IDS
+    # 1等星を含む対象を先にする(月の有無によらない。2026-11-29 利用者の決定。月の無い宵にオリオン座が4件から落ちていた)
+    # 天の川銀河中心(BRIGHT_LIKE_IDS)も同じ扱い(決めてほしいこと 49)。出力の has_first_magnitude は本当の値のまま
+    ordered = sorted(groups.values(), key=lambda g: (not g["_bright"], not g["in_season"], g["_order"]))
     for g in ordered:
         g.pop("_order")
+        g.pop("_bright")
     return (items + ordered)[:MAX_ITEMS_PER_SLOT]
 
 

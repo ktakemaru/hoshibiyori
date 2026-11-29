@@ -6,8 +6,8 @@
     py -X utf8 scripts/make_sky_guide.py --spot 戦場ヶ原 --estimate      # 通信が要る見込みだけを表示して終了(通信しない)
 
 既定では通信しない: 雲量はディスクキャッシュ(有効期限内)だけを使い、無ければ理由つきで省略する。
-通信が要る経路(--cloud fetch)は --allow-network が必要で、実行前に所要時間・リクエスト数の見込みを
-ユーザーに伝えて承認を得ること(AGENTS.md)。
+通信が要る経路(--cloud fetch)は --allow-network が必要で、実行前に --estimate の所要時間を1行で
+ユーザーに予告してから、承認を待たずに実行する(AGENTS.md 第5節。2026-11-29)。
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def main() -> int:
     ap.add_argument("--date", help="夜の開始日 YYYY-MM-DD")
     ap.add_argument("--json-out")
     ap.add_argument("--cloud", choices=("cache", "fetch", "off"), default="cache", help="cache=通信せずキャッシュのみ(既定) / fetch=取得(通信) / off")
-    ap.add_argument("--allow-network", action="store_true", help="通信を伴う処理を許可する(承認を得てから)")
+    ap.add_argument("--allow-network", action="store_true", help="通信を伴う処理を許可する(先に --estimate の所要時間を予告してから)")
     ap.add_argument("--estimate", action="store_true", help="通信の見込みだけ表示して終了")
     a = ap.parse_args()
     try:
