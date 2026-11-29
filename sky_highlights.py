@@ -4,8 +4,8 @@
 - 基準の地点・平らな地平線の目安で、地形・雲は見ない。候補の選び方・順位・スコアには使わない。
 - 対象は step1_astronomy/targets.json(星・星団など。座標の出どころは各項目の source)、惑星は de421.bsp、
   流星群は step1_astronomy/meteor_showers.json。
-- 並べ方は「惑星 → 今が季節(その時間帯の中で南中する)→ そのほか」。同じ中では targets.json の並び順。
-  月明かりのある時間帯は、1等星を含む対象を先にする。人気の順は作らない。
+- 並べ方は「惑星 → 1等星を含む対象 → 今が季節(その時間帯の中で南中する)→ そのほか」。同じ中では targets.json の並び順。
+  1等星を含む対象を先にするのは月の有無によらない(2026-11-29 から。以前は月明かりのある時間帯だけ)。人気の順は作らない。
 """
 from __future__ import annotations
 
@@ -149,8 +149,8 @@ def slot_items(times, planets, targets, min_alt: float, moon_up: bool) -> list[d
                              "coordinates_unverified": coordinates_unverified(target), **r})
         g["in_season"] = g["in_season"] or _transits_inside(alt)
         g["has_first_magnitude"] = g["has_first_magnitude"] or target.first_magnitude
-    ordered = sorted(groups.values(), key=lambda g: ((not g["has_first_magnitude"]) if moon_up else False,
-                                                     not g["in_season"], g["_order"]))
+    # 1等星を含む対象を先にする(月の有無によらない。2026-11-29 利用者の決定。月の無い宵にオリオン座が4件から落ちていた)
+    ordered = sorted(groups.values(), key=lambda g: (not g["has_first_magnitude"], not g["in_season"], g["_order"]))
     for g in ordered:
         g.pop("_order")
     return (items + ordered)[:MAX_ITEMS_PER_SLOT]

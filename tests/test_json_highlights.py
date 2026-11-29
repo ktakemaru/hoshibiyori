@@ -83,9 +83,12 @@ class SameAsReportTests(unittest.TestCase):
             self.assertEqual(s["caveat"], sh.METEOR_CAVEAT)
 
     def test_summer_night_galactic_center_visible(self):
+        # 2026-11-29 に書き換え: 1等星を含む対象を月の有無によらず先にするようにしたので、月の無い 2026-07-14 は
+        # 天の川銀河中心(1等星を含まない)が4件に入らなくなった(以前は宵・夜半に入っていた)。今夜は見えない対象にも入れない
         _doc, got = self.check(date(2026, 7, 14), datetime(2026, 7, 13, 9, 0, tzinfo=JST))
         ids = {m["id"] for s in got["slots"] for i in s["items"] for m in i["members"]}
-        self.assertIn("galactic_center", ids)
+        self.assertNotIn("galactic_center", ids)
+        self.assertTrue(all(i["has_first_magnitude"] for s in got["slots"] for i in s["items"][:3]))
         self.assertNotIn("天の川銀河中心", {x["name"] for x in got["not_visible"]})
 
     def test_unverified_mark_and_blank_kind(self):
