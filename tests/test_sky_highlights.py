@@ -295,6 +295,13 @@ class AstronomyTests(unittest.TestCase):
             orion = next(i for i in evening["items"] if i["name"] == "オリオン座")
             self.assertGreaterEqual(max(m["peak_alt"] for m in orion["members"]), MIN_ALT)
 
+    def test_galactic_center_in_the_moonless_summer_evening_and_midnight(self):
+        # 決めてほしいこと 49: 月の無い 2026-07-14 の夜、天の川銀河中心は宵と夜半の見どころに出る
+        guide = self.guide(2026, 7, 14)
+        for key in ("evening", "midnight"):
+            slot = next(s for s in guide["slots"] if s["key"] == key)
+            self.assertIn("天の川銀河中心", {m["name"] for i in slot["items"] for m in i["members"]}, key)
+
     def test_june_midnight(self):
         guide = self.guide(2027, 6, 15)
         names = self.slot_names(guide, "midnight")

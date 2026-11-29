@@ -253,3 +253,14 @@
 - 見どころ・レポートの関係(6ファイル): Ran 110 tests — OK
 - 全テスト(`py -X utf8 -m unittest discover -s tests`): `Ran 741 tests in 248.157s` / `OK (skipped=3)`
 - commit: becc082(コード・README・テスト)
+
+## 13. 返事の反映4(2026-11-29)
+
+決めてほしいこと 49(天の川銀河中心が見どころから消える)は (b)。銀河中心も1等星を含む対象と同じ扱いにした。
+
+- `sky_highlights.py`: `BRIGHT_LIKE_IDS = {"galactic_center"}` を足し、`slot_items()` の並びの1つ目の鍵を「1等星を含む、または BRIGHT_LIKE_IDS の対象」にした。出力の `has_first_magnitude` は本当の値のまま(銀河中心は False)。JSON の形・件数の上限・高度の基準は変えていない。
+- テスト:
+  - `tests/test_json_highlights.py` の `test_summer_night_galactic_center_visible` を書き換えた(返事の反映3 で「消える」を確かめる形にしていたものを、2026-07-14 の宵と夜半に出ることを確かめる形へ)。
+  - 同じファイルに `test_orion_in_the_moonless_evening_of_november_30` を足した(JSON の highlights で、11/30 の月の無い宵にオリオン座が出る)。
+  - `tests/test_sky_highlights.py` に `test_galactic_center_in_the_moonless_summer_evening_and_midnight` を足した。11/30 の宵のオリオン座は、前からある `test_orion_in_the_moonless_evening_of_november_30` が確かめる。
+- README の並びの説明に「天の川銀河中心も同じ扱い」を足した。
