@@ -131,6 +131,17 @@ class RenderTest(unittest.TestCase):
             with self.assertRaises(SkyGuideError):
                 render_html(self.data, c)
 
+    def test_initial_facing_is_optional_and_range_checked(self):
+        c = copy.deepcopy(self.comm)
+        c["initial_facing"] = 106
+        self.assertIn('"initial_facing"', render_html(self.data, c))  # 解説JSONとして埋め込まれる
+        for bad in (360, -1, "東"):
+            c["initial_facing"] = bad
+            with self.assertRaisesRegex(SkyGuideError, "initial_facing"):
+                render_html(self.data, c)
+        js = (ROOT / "skyguide" / "sky_guide.js").read_text(encoding="utf-8")
+        self.assertIn(': 270;', js)  # 省略時は従来どおり西
+
     def test_peak_without_basis_or_candidate_is_rejected(self):
         c = copy.deepcopy(self.comm)
         del c["peaks"][0]["basis"]

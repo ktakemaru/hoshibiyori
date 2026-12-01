@@ -20,7 +20,8 @@
   var el = function (id) { return document.getElementById(id); };
   var initial = Math.max(0, D.times.indexOf(COMM.initial_time));
   if (COMM.initial_time === undefined || D.times.indexOf(COMM.initial_time) < 0) initial = Math.floor(D.times.length / 2);
-  var state = { ti: initial, facing: 270, fr: null, card: null, timer: null };
+  var facing0 = (typeof COMM.initial_facing === "number") ? COMM.initial_facing : 270;
+  var state = { ti: initial, facing: facing0, fr: null, card: null, timer: null };
   var wrap = function (d) { return ((d + 180) % 360 + 360) % 360 - 180; };
 
   // --- cloud bars ---

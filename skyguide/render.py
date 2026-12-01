@@ -88,6 +88,9 @@ def validate(data: dict, commentary: dict) -> None:
               f"card {c['id']} の frame が範囲外です")
     if "initial_time" in commentary:
         _need(commentary["initial_time"] in times, "initial_time が times にありません")
+    if "initial_facing" in commentary:
+        _need(_num(commentary["initial_facing"]) and 0 <= commentary["initial_facing"] < 360,
+              "initial_facing は0以上360未満の数値です")
     peaks = commentary.get("peaks", [])
     for p in peaks:
         _need(p.get("basis") in BASIS_VALUES, f"山名 {p.get('name')} の basis は {BASIS_VALUES} のいずれかが必要です")
