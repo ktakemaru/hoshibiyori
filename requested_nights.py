@@ -334,6 +334,20 @@ def evaluate(ex, ts, eph, requested: list[date], scan: list, selected_dates: set
                          "reference": _counts([r for r in records if not r["is_primary"]])}
         # 地点が多いので、条件を通った地点は全部、通らなかった・調べていない地点は主軸だけを1件ずつ出す(残りは件数)
         rec["sites"] = [r for r in records if r["status"] == "passed" or r["is_primary"]]
+        # 2026-12-07: その夜に雲を調べた全部の地点の、夜の窓の平均の視界遮蔽雲量(小数 1 桁)。地図の雲の元(ビヨリコンシェル)。
+        # sites は変えない。調べていない地点(not_examined)は入れない。形は {site_id: 値} に詰める(1 夜 約 900 地点)
+        rec["cloud_all"] = cloud_all(records)
+    return out
+
+
+def cloud_all(records: list[dict]) -> dict:
+    """雲を調べた全部の地点 → {site_id: mean_obstruction_window(小数 1 桁。値が無ければ None)}(調べていない地点・site_id の無い地点は入れない)。"""
+    out = {}
+    for r in records:
+        if r.get("status") == "not_examined" or not r.get("site_id"):
+            continue
+        v = r.get("mean_obstruction_window")
+        out[r["site_id"]] = None if v is None else round(float(v), 1)
     return out
 
 
