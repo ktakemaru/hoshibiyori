@@ -36,7 +36,7 @@ commit: `1fd4f6c`(実装とテスト)、`7ef9272`(新しい 3 ファイルの改
 
 ## 5. JSON の見本
 
-項目: `schema`、`generated_at`、`version`、`commit`、`dirty`、`target`、`astro_grid`、`thresholds`(`cloud_obstruction_threshold_pct`・`min_clear_window_hours`・`lp_alr_threshold`・`lp_index_limit`・`moon_phase_negligible_deg`・`num_nights_to_scan`・`num_candidate_nights`・`milkyway_few_results`・`failed_cell_rate_abort`)、`reference_site`(`name`・`lat`・`lon`)、`sites`(`primary`・`reference`・`total`・`with_horizon`)、`nights`(`NightCandidate` の全項目 + `regime`)、`finals`・`outlooks`(データクラスの全項目 + `score_kind`・`is_primary`・`group`・`rank`)、`fetch`(`status`・`total_cells`・`failed_cells`・`failed_rate`・`cache_hits`・`api_calls`・`rate_limited`・`retries`・`failure_reasons`)、`notes`(指示書 4.4 の 3 文)。
+項目: `schema`、`generated_at`、`version`、`commit`、`dirty`、`target`、`astro_grid`、`thresholds`(`cloud_obstruction_threshold_pct`・`min_clear_window_hours`・`lp_alr_threshold`・`lp_index_limit`・`moon_phase_negligible_deg`・`num_nights_to_scan`・`num_candidate_nights`・`milkyway_few_results`・`failed_cell_rate_abort`)、`reference_site`(`name`・`lat`・`lon`)、`sites`(`primary`・`reference`・`total`・`with_horizon`)、`nights`(`NightCandidate` の全項目 + `regime`)、`finals`・`outlooks`(データクラスの全項目 + `score_kind`・`is_primary`・`group`・`rank`)、`fetch`(`status`・`total_cells`・`failed_cells`・`failed_rate`・`cache_hits`・`api_calls`・`rate_limited`・`retries`・`failure_reasons`・`oldest_fetched_at`(2026-12-07 追加))、`notes`(指示書 4.4 の 3 文)。
 
 候補 1 件分の例(**数値は見本**。7 章の固定キャッシュでの実行から形だけを写し、値は短くした):
 
@@ -57,6 +57,7 @@ commit: `1fd4f6c`(実装とテスト)、`7ef9272`(新しい 3 ファイルの改
 - **並びと順位**: 画面と同じく「主要候補(順位キーの降順)→ 参考候補(同じ)」の順に並べ、`rank` は各 `group` の中で 1 から(画面の「[N位]」と同じ)。同点は Python の安定ソートで画面と同じ順。
 - **`nights`**: 第 1 段階が返す**候補の夜**(月の条件で上位 `num_candidate_nights` 夜)だけを入れた。走査した 14 夜の全部は、探索の中で保持されていないため入れていない(入れるには計算を足す必要がある)。並びは第 1 段階の戻り値の順(月の影響が小さい時間の長い順)。
 - **`dirty`**: 追跡しているファイルの変更だけを見る(`git status --porcelain --untracked-files=no`)。追跡していないファイルは数えない。
+- **`oldest_fetched_at`**(2026-12-07 追加): この回に使った雲量の予報(API で取った分と、ディスクキャッシュから読んだ分)のうち、いちばん古い取得の時刻(日本時間・秒まで)。キャッシュの分は、キャッシュのファイルの更新時刻(取得した直後に書くので、取得の時刻と同じ)。取得に失敗したセルは数えない。使った予報が無ければ `null`。`generated_at` は出力を作った時刻で、予報を取った時刻ではない。
 - **`failure_reasons`**: 失敗の理由の文字列の、最初の「:」より前だけを種類として数える(例 `ConnectionResetError`、`client_error (HTTP 404)`、`HTTP 429 (minutely)`)。理由の本文に URL や座標が入りうるため。
 - **時差の無い datetime**: 探索のコードでは作られない(すべて `astimezone(JST)` か `tzinfo=JST` 由来であることを読んで確かめた)。万一あれば推測で `+09:00` を付けず `null` にする。
 - **秒以下**: 天文計算の時刻はマイクロ秒を含む。丸めないという決まりに従い、そのまま出した。`generated_at` は秒まで。

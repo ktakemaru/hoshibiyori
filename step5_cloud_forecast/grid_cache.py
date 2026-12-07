@@ -29,7 +29,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from cloud_forecast import ECMWF_MODEL, MSM_MODEL, OpenMeteoDailyLimitError, _fetch_hourly_detailed
 
@@ -85,6 +85,9 @@ class FetchSummary:
     pacing_sec: float = 0.0
     minutely_waits: int = 0
     minutely_wait_sec: float = 0.0
+    # 2026-12-07: この回に使った予報(API で取った分とディスクキャッシュから読んだ分)のうち、いちばん古い取得の時刻(UNIX 秒)。
+    # 使った予報が無ければ None。ディスクキャッシュの分はファイルの更新時刻(取得した直後に書くため、取得の時刻と同じ)。
+    oldest_fetched_at: float | None = field(default=None, compare=False)   # 回の数の比べ(==)には入れない
 
     @property
     def wait_sec(self) -> float:
@@ -177,7 +180,10 @@ class GridCloudCache:
         self.minutely_waits = 0
         self.minutely_wait_sec = 0.0
         self.rate_limit_events: list[tuple[str, str]] = []
+        # 2026-12-07: キーごとの取得の時刻(UNIX 秒)。API で取った分は取得した時刻、ディスクキャッシュから読んだ分はファイルの更新時刻
+        self.fetched_at: dict[tuple, float] = {}
         self._sleep = time.sleep  # テストで差し替える
+        self._now = time.time    # テストで差し替える
         self.disk_cache_enabled = disk_cache
         self.cache_dir = Path(cache_dir)
         if self.disk_cache_enabled:
@@ -219,6 +225,10 @@ class GridCloudCache:
             cached = self._read_disk(key, model)
             if cached is not None:
                 self._cache[key] = cached
+                try:
+                    self.fetched_at[key] = self._disk_path(key).stat().st_mtime
+                except OSError:
+                    pass
                 self.disk_hit_count += 1
                 self.cache_hit_count += 1
                 return cached
@@ -253,6 +263,8 @@ class GridCloudCache:
                 f"{extra}、以降の取得を中止します")
         hourly = outcome.hourly
         self._cache[key] = hourly
+        if hourly is not None:
+            self.fetched_at[key] = self._now()
         if hourly is None:
             self.failures.append(FailedCell(model, cell_lat, cell_lon, outcome.reason or "unknown"))
         if self.disk_cache_enabled:
@@ -268,7 +280,13 @@ class GridCloudCache:
             failed_attempt_sec=self.failed_attempt_sec,
             pacing_sec=self.pacing_sec, minutely_waits=self.minutely_waits,
             minutely_wait_sec=self.minutely_wait_sec,
+            oldest_fetched_at=self.oldest_fetched_at(),
         )
+
+    def oldest_fetched_at(self) -> float | None:
+        """この回に使った予報のうち、いちばん古い取得の時刻(UNIX 秒)。取得に失敗したセルは数えない。無ければ None(2026-12-07)。"""
+        vals = [t for k, t in self.fetched_at.items() if self._cache.get(k) is not None]
+        return min(vals) if vals else None
 
     def fetch_failed(self, lat: float, lon: float, model: str, forecast_days: int, variables: str) -> bool:
         """このセルを取りに行って失敗した(メモリに None がある)なら True。通信も、キャッシュヒットの計上もしない。

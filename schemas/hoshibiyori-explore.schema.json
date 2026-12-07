@@ -78,6 +78,7 @@
         "api_calls": {"type": "integer"},
         "rate_limited": {"type": "boolean"},
         "retries": {"type": "integer"},
+        "oldest_fetched_at": {"type": ["string", "null"], "format": "date-time", "description": "この回に使った雲量の予報(API で取った分とキャッシュから読んだ分)のうち、いちばん古い取得の時刻(日本時間)。キャッシュの分はキャッシュのファイルの更新時刻。使った予報が無ければ null。generated_at(出力を作った時刻)とは別。2026-12-07 追加"},
         "failure_reasons": {"type": "object", "additionalProperties": {"type": "integer"},
                             "description": "失敗の理由の種類ごとの件数(座標は入れない)"}
       }

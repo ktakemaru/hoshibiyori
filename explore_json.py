@@ -234,7 +234,18 @@ def fetch_record(summary, failures: Iterable) -> dict:
         "rate_limited": bool(summary.rate_limited),
         "retries": summary.retries,
         "failure_reasons": {k: kinds[k] for k in sorted(kinds)},
+        "oldest_fetched_at": fetched_at_iso(getattr(summary, "oldest_fetched_at", None)),
     }
+
+
+JST = timezone(timedelta(hours=9))
+
+
+def fetched_at_iso(ts) -> str | None:
+    """取得の時刻(UNIX 秒)→ 日本時間の ISO 8601(秒まで)。無ければ None(2026-12-07)。"""
+    if ts is None:
+        return None
+    return datetime.fromtimestamp(float(ts), JST).replace(microsecond=0).isoformat()
 
 
 def build_explore_json(*, generated_at: datetime, version: str | None, commit: str | None, dirty: bool | None,

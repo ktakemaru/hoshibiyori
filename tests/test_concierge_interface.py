@@ -206,6 +206,9 @@ class RequestedNightsTests(unittest.TestCase):
                 self.assertIn("[指定した夜]", text2)
                 self.assertNotIn("[指定した夜]", text)
                 a, b = self.doc(base, target, cache, now), self.doc(asked, target, cache2, now)
+                for d in (a, b):                             # 取得の時刻(2026-12-07)は実行ごとに変わる(実際の時計)ので比べない
+                    self.assertIn("oldest_fetched_at", d["fetch"].keys())
+                    d["fetch"].pop("oldest_fetched_at")
                 self.assertEqual(b.pop("requested_nights")[0]["night_date"], now.date().isoformat())
                 self.assertEqual(b["notes"].pop(), ej.REQUESTED_NOTE)
                 self.assertEqual(a, b)
