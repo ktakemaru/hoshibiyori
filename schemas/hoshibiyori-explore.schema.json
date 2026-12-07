@@ -78,6 +78,7 @@
         "api_calls": {"type": "integer"},
         "rate_limited": {"type": "boolean"},
         "retries": {"type": "integer"},
+        "oldest_fetched_at": {"type": ["string", "null"], "format": "date-time", "description": "この回に使った雲量の予報(API で取った分とキャッシュから読んだ分)のうち、いちばん古い取得の時刻(日本時間)。キャッシュの分はキャッシュのファイルの更新時刻。使った予報が無ければ null。generated_at(出力を作った時刻)とは別。2026-12-07 追加"},
         "failure_reasons": {"type": "object", "additionalProperties": {"type": "integer"},
                             "description": "失敗の理由の種類ごとの件数(座標は入れない)"}
       }
@@ -310,6 +311,7 @@
             "reference": {"$ref": "#/$defs/requested_counts"}
           }
         },
+        "cloud_all": {"type": "object", "additionalProperties": {"type": ["number", "null"]}, "description": "その夜に雲を調べた全部の地点(status が not_examined でない地点。雲・光害・方角で落ちた参考の地点も入る)の、夜の窓の平均の視界遮蔽雲量 mean_obstruction_window(%。小数 1 桁)。キーは site_id。sites とは別(sites は変えない)。夜を調べなかった(window_kind が none)ときは無い。2026-12-07 追加(ビヨリコンシェルの答えの地図の雲の元)"},
         "sites": {"type": "array", "items": {"$ref": "#/$defs/requested_site"},
                   "description": "条件を通った地点は全部、それ以外は主軸の地点だけ(残りは counts の件数)"}
       }

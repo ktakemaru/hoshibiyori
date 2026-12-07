@@ -206,6 +206,9 @@ class RequestedNightsTests(unittest.TestCase):
                 self.assertIn("[指定した夜]", text2)
                 self.assertNotIn("[指定した夜]", text)
                 a, b = self.doc(base, target, cache, now), self.doc(asked, target, cache2, now)
+                for d in (a, b):                             # 取得の時刻(2026-12-07)は実行ごとに変わる(実際の時計)ので比べない
+                    self.assertIn("oldest_fetched_at", d["fetch"].keys())
+                    d["fetch"].pop("oldest_fetched_at")
                 self.assertEqual(b.pop("requested_nights")[0]["night_date"], now.date().isoformat())
                 self.assertEqual(b["notes"].pop(), ej.REQUESTED_NOTE)
                 self.assertEqual(a, b)
@@ -242,6 +245,35 @@ class RequestedNightsTests(unittest.TestCase):
         index = {r["site_id"] for r in doc["site_index"]}
         for r in doc["finals"] + doc["outlooks"] + doc["requested_nights"][0]["sites"]:
             self.assertIn(r["site_id"], index)
+
+    def test_cloud_all_has_every_examined_site(self):
+        # 2026-12-07: cloud_all は雲を調べた全部の地点(not_examined でない地点)。sites は変わらない
+        base, _, _, _ = self.explore(self.NEW_MOON, "stars")
+        night = next(n for n in self.not_selected(base) if (n.moon_free_hours or 0) >= 1.0)
+        result, _, _, cache = self.explore(self.NEW_MOON, "stars", [night.night_date], cloud=lambda t: 12.34)
+        rec = result["requested_nights"][0]
+        c = rec["counts"]["all"]
+        self.assertEqual(len(rec["cloud_all"]), c["total"] - c["not_examined"])
+        self.assertEqual(len(rec["cloud_all"]), 5)
+        for s in rec["sites"]:                                            # sites の地点は全部入り、値は小数 1 桁に丸めたもの
+            self.assertEqual(rec["cloud_all"][s["site_id"]], round(s["mean_obstruction_window"], 1))
+        self.assertEqual({s["site_id"] for s in rec["sites"]},
+                         {"curated:irozaki", "curated:a", "viewpoint:b", "curated:d"})      # sites は前と同じ(通った地点と主軸だけ)
+        doc = self.doc(result, "stars", cache, self.NEW_MOON)
+        self.assertEqual(validate(doc, SCHEMA, SCHEMA), [])
+        self.assertIn("cloud_all", doc["requested_nights"][0])
+
+    def test_cloud_all_leaves_out_unexamined_sites(self):
+        recs = [{"site_id": "a", "status": "passed", "mean_obstruction_window": 3.04},
+                {"site_id": "b", "status": "failed", "mean_obstruction_window": 88.88},
+                {"site_id": "c", "status": "not_examined", "mean_obstruction_window": None},
+                {"site_id": None, "status": "passed", "mean_obstruction_window": 1.0},
+                {"site_id": "d", "status": "failed", "mean_obstruction_window": None}]
+        self.assertEqual(rn.cloud_all(recs), {"a": 3.0, "b": 88.9, "d": None})
+
+    def test_no_nights_no_cloud_all(self):
+        base, _, _, cache = self.explore(self.NEW_MOON, "stars")
+        self.assertNotIn("requested_nights", self.doc(base, "stars", cache, self.NEW_MOON))
 
     def test_summary_separates_the_window_and_the_moon(self):
         counts = {k: {"total": 5, "passed": 3, "failed": 2, "not_examined": 0, "cloud_examined": 5, "clear": 4,
