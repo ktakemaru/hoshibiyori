@@ -339,7 +339,7 @@ def _other_svg(rid):
 WIDE_PANEL_CLASS = "hmap-wide"
 WIDE_LAYOUT_CLASS = "hmap-wide-layout"
 WIDE_CSS = (
-    ".tier2-layout.hmap-wide-layout{grid-template-columns:minmax(0,1fr) minmax(400px,46%)}"
+    ".tier2-layout.hmap-wide-layout{grid-template-columns:minmax(0,1fr) minmax(416px,46%)}"
     "@media (min-width:821px) and (min-height:600px){"
     ".map-panel.hmap-wide{position:sticky;top:8px;align-self:start;max-height:calc(100vh - 16px);overflow-y:auto}}"
     "@media (max-width:820px){.tier2-layout.hmap-wide-layout{grid-template-columns:minmax(0,1fr)}"

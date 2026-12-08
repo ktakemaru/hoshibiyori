@@ -282,11 +282,11 @@ class WideMap(unittest.TestCase):
     def test_wide_rules(self):
         """目標(幅 380 で 320 px 以上・幅 900 で 400 px 以上)に合う値になっていること(数字の確かめ)。
         幅 380: 380 − 本文の左右 40 − 段の枠の左 56・右 20・線 2 = 262、そこから左 48・右 14 広げて 324。
-        幅 900: 段の中身 900 − 40 − 78 = 782。地図の列は 46 % と 400 px の大きい方 → 400。"""
-        self.assertIn("minmax(400px,46%)", rm.WIDE_CSS)
+        幅 900: 段の中身 900 − 40 − 78 = 782。地図の列は 46 % と 416 px の大きい方 → 416(枠の中の送りの線 15 px を引いて 401)。"""
+        self.assertIn("minmax(416px,46%)", rm.WIDE_CSS)
         self.assertIn(".map-panel.hmap-wide{margin:0 -14px 0 -48px}", rm.WIDE_CSS)
         self.assertGreaterEqual(380 - 40 - 78 + 48 + 14, 320)
-        self.assertGreaterEqual(max(400, 0.46 * (900 - 40 - 78)), 400)
+        self.assertGreaterEqual(max(416, 0.46 * (900 - 40 - 78)) - 15, 400)      # 地図を画面に残すときの枠の中の送りの線 15 px を引いても 400 以上
         self.assertEqual(gr._wide(None, "x"), "")
 
 
