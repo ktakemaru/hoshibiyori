@@ -41,11 +41,16 @@ CLOUD_NONE = "雲の値を取れなかったため、雲は出していません
 # (調べ C:/temp/cloud-check-20261209/result.md の候補 4)。night_cloud・point_means(夜全体の平均・ECMWF だけ)は、そのまま残す。
 BEST_HOURS = 3                                         # いちばん晴れる続きの時間の長さ(仮置き)
 CLOUD_PRIORITY = ("MSM", "ECMWF")                      # 時刻ごとの値の優先の順(一覧の計算と同じ。仮置き)
+SEA_MARK_PCT = 50.0                                    # 「雲の上」の印: 見頃の区間の雲海指数(観測者より下の雲)の平均がこれ以上(仮置き)
+SEA_RING = "#2F86D1"                                   # 「雲の上」の印の輪の色(ピンの絵・色は変えない)
 CLOUD_TEXT_BEST = ("雲の色は、その夜の暗い時間帯のうち、いちばん晴れる続きの {h} 時間の雲量の予報です"
                    "(全部の層。0.25 度のマスごと。{src})。夜じゅう晴れるという意味ではありません。雲は予報です(今の観測ではありません)。")
 CLOUD_SRC_BEST = "MSM、無い時刻は ECMWF"
 CLOUD_SRC_ECMWF_ONLY = "MSM の値を取れなかったため、ECMWF だけ"
 CLOUD_SRC_PARTIAL = "MSM、無い時刻は ECMWF。MSM の値を取れなかった所は ECMWF だけ"
+SEA_SENTENCE = "雲海の上に出る見込みです(地点より下の雲 {v:.0f} %)。地図の雲の色は地上から見上げた雲なので、この地点には当てはまりません。"
+SEA_LEGEND = "雲の上に出る見込みの地点"
+SEA_BADGE = "雲海の上の見込み"
 TIER_TEXT = ("", "一覧の地点だけ", "その夜に条件を通った、ほかの主な地点も")
 HINT = "地点を押すと、予報と、近くの代わりの候補が出ます。"
 
@@ -303,7 +308,20 @@ def night_sites(listed, others, fr, origin):
         alts = sorted((km(p["lat"], p["lon"], q["lat"], q["lon"]), j) for j, q in enumerate(ps) if j != k)
         out.append({"x": round(x, 1), "y": round(y, 1), "t": p["t"], "n": p.get("n", 0), "nm": p["name"], "mu": p.get("muni", ""),
                     "i": p["info"], "h": f"{p['hours']:.1f}", "a": [[j, round(d)] for d, j in alts if d >= ALT_MIN_KM][:ALT_COUNT]})
+        if sea_mark(p.get("sea")):          # 2026-12-09: 「雲の上」の印(ある地点だけ。無い地点の形は今までと同じ)
+            out[-1]["u"] = 1
     return out
+
+
+def sea_mark(value):
+    """見頃の区間の雲海指数(観測者より下の雲 %)→ 「雲の上」の印を付けるか。"""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value >= SEA_MARK_PCT
+
+
+def _sea_ring(r):
+    """「雲の上」の印: ピンの外側の輪(白い縁どりつき)。ピンの絵・色は変えない。"""
+    return (f'<circle r="{r}" fill="none" stroke="#fff" stroke-width="3.4"/>'
+            f'<circle r="{r}" fill="none" stroke="{SEA_RING}" stroke-width="2"/>')
 
 
 def _pin_svg(n):
@@ -430,6 +448,8 @@ def render(gid, listed, others, cloud=None, origin=None):
                 if p["t"] != t:
                     continue
                 inner = _pin_svg(p["n"]) if t == 1 else '<circle r="11" fill="#fff" fill-opacity="0"/>' + _other_svg(rid)
+                if p.get("u"):
+                    inner = _sea_ring(PIN_R + 3 if t == 1 else OTHER_R + 3) + inner
                 marks.append(f'<g class="mk t{t}" data-k="{k}" transform="translate({B.f1(p["x"])},{B.f1(p["y"])})">{inner}</g>')
         svg.append(f'<g data-n="{ni}"{off}>{"".join(marks)}</g>')
     svg.append(B.origin_svg(ox, oy, origin["name"]))
@@ -456,6 +476,8 @@ def render(gid, listed, others, cloud=None, origin=None):
     legend = (f'<span>{lg(_pin_svg(1))} 一覧の地点(番号は一覧と同じ)</span>'
               f'<span>{lg(f"""<g transform="scale(.46)">{B.MARKS["stars"]}</g>""")} ほかの主な地点</span>'
               f'<span>{lg(B.MARKS["origin"], 10)} 出発地</span>')
+    if any(p.get("u") for ss in per for p in ss):          # 2026-12-09: 印のある地点があるときだけ
+        legend += f'<span>{lg(_sea_ring(PIN_R + 3) + _pin_svg(1), 15)} {SEA_LEGEND}</span>'
     if usable:
         cloud_html = ('<label class="hmap-ck"><input type="checkbox" class="hmap-cc" checked> 雲を表示する</label>'
                       f'<div class="hmap-cl"><div class="hmap-lg"><span>{B.swatch(0)} 雲が少ない({B.CLOUD_LOW_PCT} % 未満)</span>'

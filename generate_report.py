@@ -523,7 +523,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
     weather_map_html += build_himawari_html()
     # 2026-12-09: --map real のときだけ、一覧の横の図を地図「星空レーダー」に替える(夜の雲を取る。失敗しても結果・終了コードは変えない)
     real_maps = (build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, target_mode == "stars",
-                                 cloud_paint="best")
+                                 cloud_paint="best", sea=sea_index_by_site(finals, sites, cache))
                  if map_mode == "real" else None)
 
     html_out = render_html(
@@ -743,29 +743,55 @@ def render_tier1(all_nights, night_icons, summary_text, sky_guide: dict | None =
 MAP_MODES = ("schema", "real")
 
 
-def _map_site(c, n: int = 0) -> dict:
-    """候補(FinalCandidate)→ 地図に置く 1 地点(押したときの文の数字は、カードと同じ値)。"""
+def _map_site(c, n: int = 0, sea: dict | None = None) -> dict:
+    """候補(FinalCandidate)→ 地図に置く 1 地点(押したときの文の数字は、カードと同じ値)。
+    sea: {(夜の日付 iso, 地点の名前): 見頃の区間の雲海指数}(2026-12-09。「雲の上」の印。無ければ印なし)。"""
     info = (f"見頃 {fmt_range(c.window_start, c.window_end)}(晴れ間 {c.clear_hours:.1f} 時間)。"
             f"視界遮蔽雲量 平均{c.mean_obstruction:.0f}%。"
             f"光害 {describe_alr(getattr(c, 'alr', None), getattr(c, 'alr_rank_pct', None))}。"
             f"{report_map.ORIGIN_NAME}から直線 {distance_from_tokyo_km(c.site_lat, c.site_lon):.0f} km。")
-    return {"n": n, "night": c.night_date, "name": c.site_name, "muni": c.municipality, "lat": c.site_lat, "lon": c.site_lon,
-            "info": info, "hours": c.clear_hours}
+    out = {"n": n, "night": c.night_date, "name": c.site_name, "muni": c.municipality, "lat": c.site_lat, "lon": c.site_lon,
+           "info": info, "hours": c.clear_hours}
+    v = (sea or {}).get((c.night_date.isoformat(), c.site_name))
+    if report_map.sea_mark(v):
+        out["sea"] = v
+        out["info"] += report_map.SEA_SENTENCE.format(v=v)
+    return out
+
+
+def sea_index_by_site(finals, sites, cache) -> dict:
+    """地図に出る地点(条件を通った主な地点。一覧の地点を含む)ごとの、見頃の区間の雲海指数(観測者より下の雲)の平均。
+    → {(夜の日付 iso, 地点の名前): 値}(2026-12-09。「雲の上」の印のため)。予報は探索が読んだ格子セル(保存)から読む。
+    区間は見頃の時刻(各行は「その時刻から 1 時間分」)。値の欠けた時刻がある地点は入れない。"""
+    elev = {(s["lat"], s["lon"]): s["elevation_m"] for s in sites}
+    out = {}
+    for f in finals:
+        e = elev.get((f.site_lat, f.site_lon))
+        if e is None or f.window_start is None or f.window_end is None:
+            continue
+        levels = get_level_cloud_forecast(f.site_lat, f.site_lon, f.window_start, f.window_end, cache=cache)
+        rows = [r for r in hourly_sky_obstruction_and_cloud_sea(levels, e)
+                if f.window_start - timedelta(hours=1) < r["dt_local"] < f.window_end]
+        vals = [r["cloud_sea_index"] for r in rows]
+        if vals and all(v is not None for v in vals):
+            out[(f.night_date.isoformat(), f.site_name)] = sum(vals) / len(vals)
+    return out
 
 
 def build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, stars_mode: bool = False, *,
-                    cloud_paint: str = "mean") -> dict:
+                    cloud_paint: str = "mean", sea: dict | None = None) -> dict:
     """気軽コース・硬派コースの地図(--map real)。→ {"casual": HTML, "hardcore": HTML}。
     夜の雲は、地図の枠のマスの四隅の ECMWF の格子点を、探索と同じ引数(モデル・日数・変数の並び)で GridCloudCache から読む
     (探索が取った格子点は通信しない)。429 などで取れなくても、レポートの結果・終了コードは変えない(取れた分だけを塗る)。
     cloud_paint: "mean"(2026-12-09 より前の塗り方: ECMWF だけ・夜全体の平均)か "best"(利用者の決定 2026-12-09: MSM 優先・
-    夜のうち、いちばん晴れる続きの 3 時間。report_map.night_cloud_best。四隅の MSM も同じ引数の並びで GridCloudCache から読む)。"""
+    夜のうち、いちばん晴れる続きの 3 時間。report_map.night_cloud_best。四隅の MSM も同じ引数の並びで GridCloudCache から読む)。
+    sea: sea_index_by_site の返り値(「雲の上」の印とカードの印。無ければ印なし)。返り値の "sea" は印を付けた (夜, 地点) の set。"""
     origin = {"name": report_map.ORIGIN_NAME, "lat": TOKYO_LAT, "lon": TOKYO_LON}
-    listed = {"casual": [_map_site(c, i) for i, c in enumerate(tier2_casual, 1)],
-              "hardcore": [_map_site(c, i) for i, c in enumerate(tier2_hardcore, 1)]}
+    listed = {"casual": [_map_site(c, i, sea) for i, c in enumerate(tier2_casual, 1)],
+              "hardcore": [_map_site(c, i, sea) for i, c in enumerate(tier2_hardcore, 1)]}
     others: dict = {}
     for f in finals:
-        others.setdefault(f.night_date, []).append(_map_site(f))
+        others.setdefault(f.night_date, []).append(_map_site(f, 0, sea))
     frames = [report_map.frame_for(v, origin) for v in listed.values() if v]
     used = {s["night"] for v in listed.values() for s in v}
     windows = {n.night_date.isoformat(): (n.window_start, n.window_end) for n in msm_nights if n.night_date in used}
@@ -784,7 +810,10 @@ def build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, sta
                 lambda lat, lon: cache.get_hourly(lat, lon, ECMWF_MODEL, ECMWF_MAX_FORECAST_DAYS, variables),
                 frames, windows, stop_errors=(OpenMeteoDailyLimitError,))
             print(report_map.summary_line(cloud, cache.call_count - calls_before))
-    return {k: report_map.render(k, v, others, cloud, origin) for k, v in listed.items()}
+    maps = {k: report_map.render(k, v, others, cloud, origin) for k, v in listed.items()}
+    if sea:
+        maps["sea"] = {(s["night"].isoformat(), s["name"]) for v in listed.values() for s in v if "sea" in s}
+    return maps
 
 
 def _schema_panel(cards) -> str:
@@ -832,9 +861,19 @@ def _sky_openness_stat(c) -> str:
     return f'<div><dt>空の開け</dt><dd>{html.escape(text)}</dd></div>' if text is not None else ""
 
 
+def _sea_badge(c, sea) -> str:
+    """カードの「雲海の上の見込み」の印(地図の「雲の上」の印と同じ地点。印が無ければ "")。"""
+    if not sea or (c.night_date.isoformat(), c.site_name) not in sea:
+        return ""
+    return ('\n                '
+            f'<span class="badge sea" style="background:#E8F2FB;border:1px solid {report_map.SEA_RING};'
+            f'color:#1F5F99">{html.escape(report_map.SEA_BADGE)}</span>')
+
+
 def render_candidate_group(cards, group_title: str, group_note: str, empty_note: str, weather_note: str = "",
-                           stars_mode: bool = False, map_panel: str | None = None) -> str:
-    """map_panel: 図の枠(map-panel)の中身。None なら今までの模式図(--map schema)。--map real のときは report_map の地図。"""
+                           stars_mode: bool = False, map_panel: str | None = None, sea: set | None = None) -> str:
+    """map_panel: 図の枠(map-panel)の中身。None なら今までの模式図(--map schema)。--map real のときは report_map の地図。
+    sea: 「雲海の上の見込み」の印を付ける (夜の日付 iso, 地点の名前) の set(2026-12-09。--map real のときだけ。無ければ今までと同じ)。"""
     weather_html = f'<p class="weather-note">🌤 {html.escape(weather_note)}</p>' if weather_note else ""
 
     if not cards:
@@ -858,7 +897,7 @@ def render_candidate_group(cards, group_title: str, group_note: str, empty_note:
               <div class="cand-badges">
                 {"" if stars_mode else f'<span class="badge score">スコア {c.score:.0f}</span>'}
                 <span class="badge origin">{html.escape(origin_label)}</span>
-                <span class="badge dist">東京から直線{dist_km:.0f}km</span>
+                <span class="badge dist">東京から直線{dist_km:.0f}km</span>{_sea_badge(c, sea)}
               </div>
               <dl class="cand-stats">
                 <div><dt>見頃</dt><dd>{fmt_range(c.window_start, c.window_end)}{f"(晴れ間 {c.clear_hours:.1f}時間)" if stars_mode else f"(狙い目 {fmt_hm(c.best_time)})"}</dd></div>
@@ -1180,7 +1219,7 @@ def render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count: int,
         f"東京から直線距離{CASUAL_RADIUS_KM:.0f}km圏内(車で概ね4〜5時間の目安)・離島や本格的な登山・"
         "リフト等の交通機関を要する地点は除く。",
         empty_note, weather_note=casual_weather_note, stars_mode=stars_mode,
-        map_panel=(real_maps or {}).get("casual"),
+        map_panel=(real_maps or {}).get("casual"), sea=(real_maps or {}).get("sea"),
     )
     hardcore_html = render_candidate_group(
         tier2_hardcore, f"硬派コース TOP{len(tier2_hardcore) or TOP_N_TIER2}",
@@ -1188,7 +1227,7 @@ def render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count: int,
          if stars_mode else
          "距離・アクセス方法を問わず、条件(月・地形・光害)だけで見た全国TOP。遠征・登山・離島渡航が前提の地点も含む。"),
         empty_note, stars_mode=stars_mode,
-        map_panel=(real_maps or {}).get("hardcore"),
+        map_panel=(real_maps or {}).get("hardcore"), sea=(real_maps or {}).get("sea"),
     )
     # 星空・星座モードでも夜景系は候補から除外する(別枠の「星空観賞向き」も天の川向けの文面のため出さない)
     night_view_html = "" if stars_mode else render_night_view_group(night_view_items or [])

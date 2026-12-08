@@ -1,4 +1,5 @@
-"""星空レーダーの雲の新しい塗り方(MSM 優先・夜のうち、いちばん晴れる続きの 3 時間。report_map.night_cloud_best)のテスト(通信しない)。
+"""星空レーダーの雲の新しい塗り方(MSM 優先・夜のうち、いちばん晴れる続きの 3 時間。report_map.night_cloud_best)と、
+「雲の上」の印(見頃の区間の雲海指数 50 以上。地図のピン・凡例・吹き出し・カード)のテスト(通信しない)。
 
 利用者の決定(2026-12-09)。今までの塗り方(night_cloud・ECMWF だけ・夜全体の平均)のテストは tests/test_report_map.py のまま。
 """
@@ -148,7 +149,7 @@ class BuildRealMapsBest(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             maps = gr.build_real_maps(cache, fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
-                                      base.msm_nights(), True, cloud_paint="best")
+                                      base.msm_nights(), True, cloud_paint="best", sea=sea)
         return maps, out.getvalue()
 
     def test_cache_keys(self):
@@ -189,6 +190,71 @@ class BuildRealMapsBest(unittest.TestCase):
         self.assertTrue(all(c[2] == gr.ECMWF_MODEL for c in cache.calls))
         self.assertIn("状態 partial", out)
         self.assertIn('<div class="hmap" id="hmap-casual">', maps["casual"])
+
+
+class SeaMark(unittest.TestCase):
+    SEA = {(D17.isoformat(), "奥只見ダム"): 85.0, (D17.isoformat(), "枝折峠"): 49.9, (D17.isoformat(), "尾瀬"): 70.0}
+
+    def build(self, sea):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return gr.build_real_maps(base.FakeCache(), fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
+                                      base.msm_nights(), True, cloud_paint="best", sea=sea)
+
+    def test_border(self):
+        self.assertTrue(rm.sea_mark(50.0))
+        self.assertFalse(rm.sea_mark(49.9))
+        self.assertFalse(rm.sea_mark(None))
+
+    def test_pin_ring_legend_and_sentence(self):
+        maps = self.build(self.SEA)
+        p = maps["casual"]
+        self.assertEqual(maps["sea"], {(D17.isoformat(), "奥只見ダム")})          # 一覧の地点で印が付いたもの(49.9 は付かない)
+        self.assertIn(rm.SEA_LEGEND, p)
+        self.assertEqual(p.count(f'stroke="{rm.SEA_RING}" stroke-width="2"/><circle r="{rm.PIN_R}"'), 1 + 1)   # ピン 1 つ + 凡例
+        self.assertIn(f'<circle r="{rm.OTHER_R + 3}" fill="none" stroke="{rm.SEA_RING}"', p)               # ほかの主な地点(尾瀬)にも輪
+        self.assertIn(rm.SEA_SENTENCE.format(v=85.0), p)
+        self.assertIn("雲海の上に出る見込みです(地点より下の雲 85 %)。地図の雲の色は地上から見上げた雲なので、この地点には当てはまりません。", p)
+        self.assertNotIn("地点より下の雲 50 %", p)
+
+    def test_no_sea_values_no_mark(self):
+        maps = self.build(None)
+        self.assertNotIn(rm.SEA_LEGEND, maps["casual"])
+        self.assertNotIn(rm.SEA_RING, maps["casual"])
+        self.assertNotIn("sea", maps)
+
+    def test_card_badge_only_with_real_map(self):
+        maps = self.build(self.SEA)
+        nights = fx.moon_nights()
+        icons = {n.night_date: "🌓" for n in nights}
+        gen = datetime.strptime("2026-10-17 11:20", "%Y-%m-%d %H:%M")
+
+        def page(real):
+            return gr.render_html(base.SimpleNamespace(name="天の川銀河中心"), gen, nights, icons, {}, 0, 3, fx.CASUAL, fx.HARDCORE,
+                                  "首都圏は晴れ間が多い見込みです。", {}, [], {}, "概況", target_mode="stars", real_maps=real)
+        html_real = page(maps)
+        self.assertEqual(html_real.count(rm.SEA_BADGE + "</span>"), 1)
+        self.assertNotIn(rm.SEA_BADGE, page(None))
+        self.assertEqual(page(None), fx.build_html("stars"))                      # --map real なしは今までと同じ
+        # report_courses.py・weekend_page.py が、印つきのカードも今までどおり読める(印の無いページと同じ結果)
+        with base.tempfile.TemporaryDirectory() as d:
+            outs, weeks = [], []
+            for k, html_text in enumerate((page(None), html_real)):
+                p = Path(d) / "report_stars.html"
+                p.write_text(html_text, encoding="utf-8")
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                    code = rc.main(["--report", str(p), "--json-out", str(Path(d) / "c.json")], now=fx.SAT)
+                outs.append((code, out.getvalue(), (Path(d) / "c.json").read_text(encoding="utf-8")))
+                out_html = Path(d) / f"w{k}.html"
+                args = ["--report", str(p), "--access-notes", str(Path(d) / "no.json"), "--weather-commentary", str(Path(d) / "no2.json"),
+                        "--spots", str(Path(d) / "no3.json"), "--out", str(out_html)]
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    wcode = base.wp.main(args, now=fx.SAT)
+                weeks.append((wcode, re.sub(r"w\d\.html", "", out_html.read_text(encoding="utf-8")) if out_html.exists() else None))
+            self.assertEqual(outs[0][0], 0)
+            self.assertEqual(outs[0], outs[1])
+            self.assertIsNotNone(weeks[0][1])
+            self.assertEqual(weeks[0], weeks[1])
 
 
 if __name__ == "__main__":
