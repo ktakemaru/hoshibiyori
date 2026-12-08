@@ -65,6 +65,7 @@ py -m venv .venv
 | レポートの生成・天の川モード・主軸146地点(雲量が保存済み) | `generate_report.py` | 約2分 | 2026-11-15、Windows・自宅回線、利用者の実測(1.9分、通信0回) |
 | レポートの生成・星空・星座モード・主軸146地点(保存が足りない) | `generate_report.py` `--target stars` | 未実測 | — |
 | レポートの生成・星空・星座モード・主軸146地点(雲量が保存済み) | `generate_report.py` `--target stars` | 約21秒 | 2026-11-24、Windows、利用者の実測1回(20.9秒、API 0回) |
+| レポートの生成・星空・星座モード・主軸146地点・`--map real`(雲量は保存済み・地図の雲の MSM は保存なし) | `generate_report.py` `--target stars --map real` | 約2分 | 2026-12-09、Windows、Claude Code の中で実測1回(142.9秒、通信266回はすべて地図の雲の MSM で125.5秒、探索は通信0回) |
 | 星空ガイド(数値JSON・描画) | `scripts/make_sky_guide.py`・`scripts/render_sky_guide.py` | 未実測 | — |
 | コースの取り出し | `scripts/report_courses.py` | 未実測 | — |
 | 週末ページ | `scripts/weekend_page.py` | 未実測 | — |
