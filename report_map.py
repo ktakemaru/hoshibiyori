@@ -333,7 +333,19 @@ def _other_svg(rid):
     return f'<use href="#{rid}-st" transform="scale({OTHER_R / 12:.3f})"/>'
 
 
-CSS = (
+# 2026-12-09 昼(仮 3): 地図を大きくする。generate_report が --map real のときだけ図の枠に WIDE_PANEL_CLASS を付ける
+# (既定のページの CSS は変えない)。スマホの幅では枠をカードの字下げの外まで広げ、PC の幅では地図の列を広げて、
+# 一覧を下へ送っても地図が画面に残るようにする。地図の中の絵の比は変えない(svg は幅に合わせて同じ比で大きくなる)。
+WIDE_PANEL_CLASS = "hmap-wide"
+WIDE_LAYOUT_CLASS = "hmap-wide-layout"
+WIDE_CSS = (
+    ".tier2-layout.hmap-wide-layout{grid-template-columns:minmax(0,1fr) minmax(400px,46%)}"
+    "@media (min-width:821px) and (min-height:600px){"
+    ".map-panel.hmap-wide{position:sticky;top:8px;align-self:start;max-height:calc(100vh - 16px);overflow-y:auto}}"
+    "@media (max-width:820px){.tier2-layout.hmap-wide-layout{grid-template-columns:minmax(0,1fr)}"
+    ".map-panel.hmap-wide{margin:0 -14px 0 -48px}}"
+)
+CSS = WIDE_CSS + (
     ".hmap{width:100%;max-width:460px;margin:0 auto}"
     ".hmap-h{font-size:1rem;margin:0}.hmap-tag{font-size:.78rem;color:var(--text-muted);margin:0 0 6px}"
     ".hmap-chips{display:grid;grid-template-columns:repeat(var(--hmap-n,7),minmax(0,1fr));gap:4px;padding:2px 0 8px}"

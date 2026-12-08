@@ -257,5 +257,38 @@ class SeaMark(unittest.TestCase):
             self.assertEqual(weeks[0], weeks[1])
 
 
+class WideMap(unittest.TestCase):
+    """2026-12-09 昼(仮 3): --map real のときだけ、図の枠を広げるクラスと CSS が付く。模式図のページは今までと同じ。"""
+
+    def page(self, real):
+        nights = fx.moon_nights()
+        icons = {n.night_date: "🌓" for n in nights}
+        gen = datetime.strptime("2026-10-17 11:20", "%Y-%m-%d %H:%M")
+        return gr.render_html(base.SimpleNamespace(name="天の川銀河中心"), gen, nights, icons, {}, 0, 3, fx.CASUAL, fx.HARDCORE,
+                              "首都圏は晴れ間が多い見込みです。", {}, [], {}, "概況", target_mode="stars", real_maps=real)
+
+    def test_classes_and_css_only_with_real_map(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            maps = gr.build_real_maps(base.FakeCache(), fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
+                                      base.msm_nights(), True, cloud_paint="best")
+        real = self.page(maps)
+        self.assertEqual(real.count(f'<div class="tier2-layout {rm.WIDE_LAYOUT_CLASS}">'), 2)       # 気軽・硬派
+        self.assertEqual(real.count(f'<div class="map-panel {rm.WIDE_PANEL_CLASS}">'), 2)
+        self.assertIn(rm.WIDE_CSS, real)
+        plain = self.page(None)
+        self.assertNotIn("hmap-wide", plain)
+        self.assertEqual(plain, fx.build_html("stars"))
+
+    def test_wide_rules(self):
+        """目標(幅 380 で 320 px 以上・幅 900 で 400 px 以上)に合う値になっていること(数字の確かめ)。
+        幅 380: 380 − 本文の左右 40 − 段の枠の左 56・右 20・線 2 = 262、そこから左 48・右 14 広げて 324。
+        幅 900: 段の中身 900 − 40 − 78 = 782。地図の列は 46 % と 400 px の大きい方 → 400。"""
+        self.assertIn("minmax(400px,46%)", rm.WIDE_CSS)
+        self.assertIn(".map-panel.hmap-wide{margin:0 -14px 0 -48px}", rm.WIDE_CSS)
+        self.assertGreaterEqual(380 - 40 - 78 + 48 + 14, 320)
+        self.assertGreaterEqual(max(400, 0.46 * (900 - 40 - 78)), 400)
+        self.assertEqual(gr._wide(None, "x"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

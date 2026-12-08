@@ -74,6 +74,14 @@ py -X utf8 generate_report.py --map real --out out/report-map.html   # ふだん
 - **一覧のカード**: 同じ地点に「雲海の上の見込み」の印(`badge sea`。`--map real` のときだけ。`report_courses.py`・`weekend_page.py` は印つきのカードも同じに読む)。
 - `--map real` を付けないときの出力(模式図)は、1 バイトも変わらない。
 
+## 地図の大きさ(2026-12-09 昼。仮 3)
+
+`--map real` のときだけ、図の枠と一覧の段に `hmap-wide`・`hmap-wide-layout` のクラスを付け、地図の CSS(`report_map.WIDE_CSS`)で広げる(既定のページの CSS は変えない)。
+
+- スマホの幅(820 px 以下): 枠をカードの字下げの外まで広げる(左 48・右 14 px)。幅 380 で地図の横幅 262 → 324 px(計算)。
+- PC の幅: 地図の列を「46 % と 400 px の大きい方」にする(今は 340 px)。幅 900 で 400 px、一覧の列は 362 px。画面の高さが 600 px 以上なら、一覧を下へ送っても地図が画面に残る(はみ出す分は地図の枠の中で送る)。
+- 地図の中の絵の比は変えない(svg は枠の幅に合わせて同じ比で大きくなる)。
+
 ## 仮置きの値(`report_map.py` の先頭)
 
 `ALT_MIN_KM`(10)、`ALT_COUNT`(3)、`RINGS_KM`(100・200)、`PIN_GAP_PX`(19)、`START_TIER`(2)、雲の段階の境(30・60。`biyori_map`)、`BEST_HOURS`(3)、`CLOUD_PRIORITY`(MSM → ECMWF)、`SEA_MARK_PCT`(50)。

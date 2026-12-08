@@ -861,6 +861,11 @@ def _sky_openness_stat(c) -> str:
     return f'<div><dt>空の開け</dt><dd>{html.escape(text)}</dd></div>' if text is not None else ""
 
 
+def _wide(map_panel, cls) -> str:
+    """--map real のときだけ、図の枠を広げるクラスを付ける(2026-12-09 昼。仮 3。模式図のときは "" で今までと同じ)。"""
+    return "" if map_panel is None else " " + cls
+
+
 def _sea_badge(c, sea) -> str:
     """カードの「雲海の上の見込み」の印(地図の「雲の上」の印と同じ地点。印が無ければ "")。"""
     if not sea or (c.night_date.isoformat(), c.site_name) not in sea:
@@ -915,9 +920,9 @@ def render_candidate_group(cards, group_title: str, group_note: str, empty_note:
           <h3 class="group-title">{html.escape(group_title)}</h3>
           <p class="group-note">{html.escape(group_note)}</p>
           {weather_html}
-          <div class="tier2-layout">
+          <div class="tier2-layout{_wide(map_panel, report_map.WIDE_LAYOUT_CLASS)}">
             <div class="cand-grid">{"".join(cards_html)}</div>
-            <div class="map-panel">
+            <div class="map-panel{_wide(map_panel, report_map.WIDE_PANEL_CLASS)}">
               {_schema_panel(cards) if map_panel is None else map_panel}
             </div>
           </div>
