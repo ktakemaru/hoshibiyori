@@ -779,13 +779,15 @@ def sea_index_by_site(finals, sites, cache) -> dict:
 
 
 def build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, stars_mode: bool = False, *,
-                    cloud_paint: str = "mean", sea: dict | None = None) -> dict:
+                    cloud_paint: str = "best", sea: dict | None = None) -> dict:
     """気軽コース・硬派コースの地図(--map real)。→ {"casual": HTML, "hardcore": HTML}。
-    夜の雲は、地図の枠のマスの四隅の ECMWF の格子点を、探索と同じ引数(モデル・日数・変数の並び)で GridCloudCache から読む
+    夜の雲は、地図の枠のマスの四隅の ECMWF・MSM の格子点を、探索と同じ引数(モデル・日数・変数の並び)で GridCloudCache から読む
     (探索が取った格子点は通信しない)。429 などで取れなくても、レポートの結果・終了コードは変えない(取れた分だけを塗る)。
-    cloud_paint: "mean"(2026-12-09 より前の塗り方: ECMWF だけ・夜全体の平均)か "best"(利用者の決定 2026-12-09: MSM 優先・
-    夜のうち、いちばん晴れる続きの 3 時間。report_map.night_cloud_best。四隅の MSM も同じ引数の並びで GridCloudCache から読む)。
+    塗り方は 1 つ(利用者の決定 2026-12-09: MSM 優先・夜のうち、いちばん晴れる続きの 3 時間。report_map.night_cloud_best)。
+    cloud_paint: "best" だけを受ける(今までの塗り方 "mean" は 2026-12-09 夜の利用者の決定で消した。ほかの値は ValueError)。
     sea: sea_index_by_site の返り値(「雲の上」の印とカードの印。無ければ印なし)。返り値の "sea" は印を付けた (夜, 地点) の set。"""
+    if cloud_paint != "best":
+        raise ValueError(f"cloud_paint は \"best\" だけです(今までの塗り方は消しました): {cloud_paint!r}")
     origin = {"name": report_map.ORIGIN_NAME, "lat": TOKYO_LAT, "lon": TOKYO_LON}
     listed = {"casual": [_map_site(c, i, sea) for i, c in enumerate(tier2_casual, 1)],
               "hardcore": [_map_site(c, i, sea) for i, c in enumerate(tier2_hardcore, 1)]}
@@ -797,19 +799,12 @@ def build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, sta
     windows = {n.night_date.isoformat(): (n.window_start, n.window_end) for n in msm_nights if n.night_date in used}
     cloud = None
     if frames and windows:
-        calls_before = cache.call_count
         variables = level_hourly_vars()
-        if cloud_paint == "best":
-            cloud = report_map.night_cloud_best(
-                lambda lat, lon: cache.get_hourly(lat, lon, ECMWF_MODEL, ECMWF_MAX_FORECAST_DAYS, variables),
-                lambda lat, lon: cache.get_hourly(lat, lon, MSM_MODEL, MSM_MAX_FORECAST_DAYS, variables),
-                frames, windows, stop_errors=(OpenMeteoDailyLimitError,), call_count=lambda: cache.call_count)
-            print(report_map.summary_line(cloud))
-        else:
-            cloud = report_map.night_cloud(
-                lambda lat, lon: cache.get_hourly(lat, lon, ECMWF_MODEL, ECMWF_MAX_FORECAST_DAYS, variables),
-                frames, windows, stop_errors=(OpenMeteoDailyLimitError,))
-            print(report_map.summary_line(cloud, cache.call_count - calls_before))
+        cloud = report_map.night_cloud_best(
+            lambda lat, lon: cache.get_hourly(lat, lon, ECMWF_MODEL, ECMWF_MAX_FORECAST_DAYS, variables),
+            lambda lat, lon: cache.get_hourly(lat, lon, MSM_MODEL, MSM_MAX_FORECAST_DAYS, variables),
+            frames, windows, stop_errors=(OpenMeteoDailyLimitError,), call_count=lambda: cache.call_count)
+        print(report_map.summary_line(cloud))
     maps = {k: report_map.render(k, v, others, cloud, origin) for k, v in listed.items()}
     if sea:
         maps["sea"] = {(s["night"].isoformat(), s["name"]) for v in listed.values() for s in v if "sea" in s}

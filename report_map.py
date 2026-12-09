@@ -1,8 +1,8 @@
 """レポートの地図「星空レーダー」(呼び名は利用者の決定 2026-12-08)。generate_report.py --map real を付けたときだけ使う(2026-12-09)。
 
 気軽コース・硬派コースの候補の一覧の横の図(map-panel の中)を、海岸線つきの地図に替える。カード・表・数値は変えない。
-- night_cloud(...): 地図の全面の夜の雲(ECMWF IFS 0.25 度の全部の層の雲量 cloud_cover を、その夜の暗い時間帯で平均)。
-  GridCloudCache は呼ぶだけ(探索と同じモデル・日数・変数の並びで呼ぶので、探索が取ったマスはそのまま使われる)。
+- night_cloud_best(...): 地図の全面の夜の雲(全部の層の雲量 cloud_cover。MSM 優先・無い時刻は ECMWF。その夜の暗い時間帯のうち、
+  いちばん晴れる続きの 3 時間の平均。利用者の決定 2026-12-09)。GridCloudCache は呼ぶだけ(探索と同じモデル・日数・変数の並びで呼ぶので、探索が取ったマスはそのまま使われる)。
 - render(...): 1 つで完結した HTML の部品(図・夜のボタン・つまみ・押したときの文・凡例。外のファイルを読まない)。
 描く部分は biyori_map(ビヨリコンシェルの地図の写し。ヤマビヨリの写しと同じ中身)。説明は docs/report-map.md。
 標準ライブラリだけ。render は通信しない・同じ入力なら同じ出力。
@@ -31,14 +31,12 @@ NIGHT, YELLOW, PICKED, ALT_INK = "#26215C", "#F6C945", "#E0562B", "#2C2C2A"
 WD = "月火水木金土日"
 
 CLOUD_VARIABLE = "cloud_cover"                         # 全部の層の雲量(星を隠す雲)
-CLOUD_TEXT = ("雲の色は、全部の層の雲量の予報を、夜の暗い時間帯で平均したものです(0.25 度のマスごと。ECMWF)。"
-              "雲は予報です(今の観測ではありません)。地点ごとの視界遮蔽雲量とは別の値です。")
 CLOUD_PARTIAL = "雲の値を取れなかったマスがあります(斜線)。"
 CLOUD_NIGHT_NONE = "この夜は、雲の値がありません(斜線)。"
 CLOUD_NONE = "雲の値を取れなかったため、雲は出していません。"
 # 2026-12-09(利用者の決定): 雲の塗り方を「MSM 優先・全部の層・夜のうち、いちばん晴れる続きの 3 時間」にする(night_cloud_best)。
 # 一覧は地点ごとの「いちばん長い晴れ間(見頃)」で選ぶのに、夜全体の平均・ECMWF だけで塗ると、一覧の地点が全部「多い」になったため
-# (調べ C:/temp/cloud-check-20261209/result.md の候補 4)。night_cloud・point_means(夜全体の平均・ECMWF だけ)は、そのまま残す。
+# (調べ C:/temp/cloud-check-20261209/result.md の候補 4)。今までの塗り方(ECMWF だけ・夜全体の平均)は、利用者の決定(2026-12-09 夜)で消した。
 BEST_HOURS = 3                                         # いちばん晴れる続きの時間の長さ(仮置き)
 CLOUD_PRIORITY = ("MSM", "ECMWF")                      # 時刻ごとの値の優先の順(一覧の計算と同じ。仮置き)
 SEA_MARK_PCT = 50.0                                    # 「雲の上」の印: 見頃の区間の雲海指数(観測者より下の雲)の平均がこれ以上(仮置き)
@@ -80,68 +78,9 @@ def corner_points(frames, cell=B.CELL_DEG):
     return sorted(pts)
 
 
-def point_means(hourly, windows, variable=CLOUD_VARIABLE):
-    """1 つの格子点の 1 時間ごとの値 → {夜の日付: 暗い時間帯の平均}。windows: {夜の日付: (始まり, 終わり)}(JST)。
-    時刻は始まりの時(分を切り捨て)から終わりまで 1 時間ごと(elevation_cloud.get_level_cloud_forecast と同じ数え方)。
-    値の欠けた時刻がある夜は入れない。"""
-    times = (hourly or {}).get("time") or []
-    values = (hourly or {}).get(variable) or []
-    by_time = {}
-    for t, v in zip(times, values):
-        try:
-            by_time[datetime.fromisoformat(t)] = v
-        except (TypeError, ValueError):
-            continue
-    out = {}
-    for night, (start, end) in windows.items():
-        if start is None or end is None:
-            continue
-        t = start.replace(minute=0, second=0, microsecond=0, tzinfo=None)
-        last = end.replace(tzinfo=None)
-        vs = []
-        while t <= last:
-            vs.append(by_time.get(t))
-            t += timedelta(hours=1)
-        if vs and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in vs):
-            out[night] = sum(vs) / len(vs)
-    return out
-
-
-def night_cloud(get_hourly, frames, windows, stop_errors=(), cell=B.CELL_DEG, clock=time.perf_counter):
-    """地図の全面の夜の雲。get_hourly(緯度, 経度) は 1 つの格子点の 1 時間ごとの値(GridCloudCache.get_hourly を探索と同じ引数で包んだもの)。
-    マスの値は、四隅の格子点の夜の平均を、さらに平均したもの(四隅のどれかが無いマスは値なし = 斜線)。
-    stop_errors を受けたら、そこでやめる(残りの格子点は取りに行かない)。例外は外へ出さない(レポートの結果・終了コードを変えないため)。
-    → {"status", "stopped", "points", "fetched", "seconds", "nights": {夜の日付: {マスの id: 雲量 %}}}"""
-    pts = corner_points(frames, cell)
-    t0 = clock()
-    means, fetched, stopped = {}, 0, None
-    for j, i in pts:
-        try:
-            hourly = get_hourly(round(j * cell, 6), round(i * cell, 6))
-        except stop_errors as e:
-            stopped = str(e)
-            break
-        if hourly is None:
-            continue
-        fetched += 1
-        means[(j, i)] = point_means(hourly, windows)
-    nights = {}
-    for night in windows:
-        vals = {}
-        for fr in frames:
-            for c in B.frame_cells(fr, cell):
-                j, i = (int(v) for v in c["id"][1:].split("_"))
-                corners = [means.get(p, {}).get(night) for p in ((j, i), (j + 1, i), (j, i + 1), (j + 1, i + 1))]
-                if all(v is not None for v in corners):
-                    vals[c["id"]] = round(sum(corners) / 4, 1)
-        nights[night] = vals
-    status = "ok" if pts and fetched == len(pts) else "partial" if fetched else "failed"
-    return {"status": status, "stopped": stopped, "points": len(pts), "fetched": fetched,
-            "seconds": clock() - t0, "nights": nights}
-
-
 def point_series(hourly, windows, variable=CLOUD_VARIABLE):
-    """1 つの格子点の 1 時間ごとの値 → {夜の日付: [暗い時間帯の 1 時間ごとの値(欠けは None)]}。時刻の数え方は point_means と同じ。"""
+    """1 つの格子点の 1 時間ごとの値 → {夜の日付: [暗い時間帯の 1 時間ごとの値(欠けは None)]}。windows: {夜の日付: (始まり, 終わり)}(JST)。
+    時刻は始まりの時(分を切り捨て)から終わりまで 1 時間ごと(elevation_cloud.get_level_cloud_forecast と同じ数え方)。"""
     times = (hourly or {}).get("time") or []
     values = (hourly or {}).get(variable) or []
     by_time = {}
@@ -198,7 +137,8 @@ def night_cloud_best(get_ecmwf, get_msm, frames, windows, stop_errors=(), cell=B
     四隅で選ばれる続きの時間は、点ごとに違うことがある。
     取る順は ECMWF を全部の点 → MSM を全部の点。stop_errors を受けたらそこでやめる(ECMWF の途中なら MSM は取らない。
     MSM の途中なら、残りの点は ECMWF だけで同じ計算をする)。例外は外へ出さない。
-    → night_cloud と同じ形({"status", "stopped", "points", "fetched", "seconds", "nights"})に、塗り方の説明の項目を足したもの。
+    → {"status", "stopped", "points", "fetched", "seconds", "nights": {夜の日付: {マスの id: 雲量 %}}}(今までの塗り方と同じ形)に、
+    塗り方の説明の項目を足したもの。
     status・fetched は今までどおり ECMWF の点で数え、MSM は msm_fetched で数える。"""
     pts = corner_points(frames, cell)
     t0 = clock()
@@ -255,22 +195,8 @@ def night_cloud_best(get_ecmwf, get_msm, frames, windows, stop_errors=(), cell=B
             "ecmwf_new_calls": None if calls0 is None else calls1 - calls0, "msm_new_calls": None if calls1 is None else calls2 - calls1}
 
 
-def summary_line(cloud, new_calls=None):
-    """generate_report の最後に出す 1 行。"""
-    if str(cloud.get("method", "")).startswith("best"):
-        return _summary_line_best(cloud)
-    text = (f"星空レーダーの雲(全部の層・{B.CELL_DEG} 度): 格子点 {cloud['points']} 点のうち {cloud['fetched']} 点を取得"
-            f"(状態 {cloud['status']})")
-    if new_calls is not None:
-        text += f" / 新しく取った格子点 {new_calls} 点(通信 {new_calls} 回)"
-    text += f" / {cloud['seconds']:.1f} 秒"
-    if cloud.get("stopped"):
-        text += f" / 途中でやめました: {cloud['stopped']}"
-    return text
-
-
-def _summary_line_best(cloud):
-    """night_cloud_best の 1 行(2026-12-09。ECMWF と MSM の取得の数・新しい通信・時間を分けて出す)。"""
+def summary_line(cloud):
+    """generate_report の最後に出す 1 行(night_cloud_best の返り値。2026-12-09。ECMWF と MSM の取得の数・新しい通信・時間を分けて出す)。"""
     e_new, m_new = cloud.get("ecmwf_new_calls"), cloud.get("msm_new_calls")
     text = (f"星空レーダーの雲(全部の層・{B.CELL_DEG} 度・いちばん晴れる続きの {cloud['best_hours']} 時間・MSM 優先): "
             f"格子点 {cloud['points']} 点のうち ECMWF {cloud['fetched']} 点・MSM {cloud['msm_fetched']} 点を取得(状態 {cloud['status']})")
@@ -403,10 +329,8 @@ JS = (
 
 
 def _cloud_text(cloud):
-    """雲の説明の文(塗り方で選ぶ。night_cloud の dict なら今までの文のまま)。"""
-    if str(cloud.get("method", "")).startswith("best"):
-        return CLOUD_TEXT_BEST.format(h=cloud.get("best_hours", BEST_HOURS), src=cloud.get("source_text") or CLOUD_SRC_BEST)
-    return CLOUD_TEXT
+    """雲の説明の文(night_cloud_best の返り値から)。"""
+    return CLOUD_TEXT_BEST.format(h=cloud.get("best_hours", BEST_HOURS), src=cloud.get("source_text") or CLOUD_SRC_BEST)
 
 
 def render(gid, listed, others, cloud=None, origin=None):
@@ -414,7 +338,7 @@ def render(gid, listed, others, cloud=None, origin=None):
     gid: ページの中で地図を見分ける名前(例 "casual")。
     listed: 一覧の地点 [{"n"(一覧の番号), "night"(date), "name", "muni", "lat", "lon", "info"(押したときの文), "hours"(晴れ間の時間)}]。
     others: {夜(date): [同じ形の dict(n なし)]}(その夜に条件を通った、一覧に無い主な地点)。
-    cloud: night_cloud(...) の返り値(無ければ None)。origin: {"name", "lat", "lon"}。"""
+    cloud: night_cloud_best(...) の返り値(無ければ None)。origin: {"name", "lat", "lon"}。"""
     if not listed:
         return ""
     origin = origin or {"name": ORIGIN_NAME, "lat": 35.681, "lon": 139.767}
@@ -496,8 +420,7 @@ def render(gid, listed, others, cloud=None, origin=None):
                       f'<span>{B.swatch(1)} 半分ほど</span><span>{B.swatch(2)} 多い({B.CLOUD_MANY_PCT} % 以上)</span>'
                       f'<span>{B.swatch(None)} 値が無い</span></div>'
                       f'<p class="hmap-sub" style="margin-top:4px">{escape(_cloud_text(cloud))}<span class="hmap-cn">{escape(data_n[start]["cnote"])}</span></p></div>')
-        cloud_src = ("雲は Open-Meteo(気象庁 MSM と ECMWF IFS 0.25 度)の全部の層の雲量の予報。"
-                     if str(cloud.get("method", "")).startswith("best") else "雲は Open-Meteo(ECMWF IFS 0.25 度)の全部の層の雲量の予報。")
+        cloud_src = "雲は Open-Meteo(気象庁 MSM と ECMWF IFS 0.25 度)の全部の層の雲量の予報。"
     else:
         why = f"({cloud['stopped']})" if cloud and cloud.get("stopped") else ""
         cloud_html = f'<p class="hmap-sub" style="margin-top:8px">{escape(CLOUD_NONE + why)}</p>'

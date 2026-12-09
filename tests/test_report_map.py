@@ -164,30 +164,13 @@ class NightCloud(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             gr.build_real_maps(cache, fx.CASUAL, fx.HARDCORE, [], msm_nights(), True)
         self.assertTrue(cache.calls)
+        # 2026-12-09 夜(利用者の決定): 塗り方は MSM 優先の 1 つだけ。ECMWF・MSM とも、探索と同じモデル・日数・変数の並びで読む
         for lat, lon, model, days, variables in cache.calls:
-            self.assertEqual((model, days, variables), (gr.ECMWF_MODEL, gr.ECMWF_MAX_FORECAST_DAYS, gr.level_hourly_vars()))
-            self.assertAlmostEqual(lat / 0.25, round(lat / 0.25))     # ECMWF の格子点(0.25 度の倍数)。探索の格子セルと同じ点
+            self.assertIn((model, days), {(gr.ECMWF_MODEL, gr.ECMWF_MAX_FORECAST_DAYS), (gr.MSM_MODEL, gr.MSM_MAX_FORECAST_DAYS)})
+            self.assertEqual(variables, gr.level_hourly_vars())
+            self.assertAlmostEqual(lat / 0.25, round(lat / 0.25))     # 0.25 度の倍数の格子点。探索の格子セルと同じ点
             self.assertAlmostEqual(lon / 0.25, round(lon / 0.25))
-        self.assertEqual(len(cache.calls), len({(c[0], c[1]) for c in cache.calls}))   # 同じ点を 2 回読まない
-
-    def test_night_mean_and_levels(self):
-        fr = B.Frame([(35.0, 138.0), (36.0, 139.0)], pad_deg=0.0)
-        windows = {"2026-10-17": WINDOWS[D17]}
-        cloud = rm.night_cloud(lambda lat, lon: hourly_for({D17: 45.0}), [fr], windows)
-        self.assertEqual(cloud["status"], "ok")
-        vals = cloud["nights"]["2026-10-17"]
-        self.assertEqual(set(vals.values()), {45.0})
-        self.assertEqual(len(vals), len(B.frame_cells(fr)))
-        cells = B.cloud_cells(vals, {c["id"]: c for c in B.frame_cells(fr)}, fr)
-        self.assertEqual({lv for *_, lv in cells}, {1})                # 45 % → 半分ほど
-
-    def test_point_means_window_and_missing_hour(self):
-        h = hourly_for({D17: 70.0})
-        w = {"n": (datetime(2026, 10, 17, 21, 30, tzinfo=JST), datetime(2026, 10, 18, 2, 0, tzinfo=JST))}
-        self.assertEqual(rm.point_means(h, w), {"n": 70.0})
-        i = h["time"].index("2026-10-17T23:00")
-        h["cloud_cover"][i] = None
-        self.assertEqual(rm.point_means(h, w), {})                       # 値の欠けた時刻がある夜は値なし
+        self.assertEqual(len(cache.calls), len({(c[0], c[1], c[2]) for c in cache.calls}))   # モデルごとに、同じ点を 2 回読まない
 
     def test_rate_limit_stops_and_report_still_renders(self):
         err = gr.OpenMeteoDailyLimitError("429 daily")
@@ -209,14 +192,6 @@ class NightCloud(unittest.TestCase):
             maps = gr.build_real_maps(cache, fx.CASUAL, fx.HARDCORE, [], msm_nights(), True)
         self.assertNotIn('class="hmap-cw"', maps["casual"])
         self.assertIn(rm.CLOUD_NONE, maps["casual"])
-
-    def test_hatched_cells_when_a_point_is_missing(self):
-        fr = B.Frame([(35.0, 138.0), (36.0, 139.0)], pad_deg=0.0)
-        cloud = rm.night_cloud(lambda lat, lon: None if (lat, lon) == (35.5, 138.5) else hourly_for({D17: 80.0}),
-                               [fr], {"2026-10-17": WINDOWS[D17]})
-        self.assertEqual(cloud["status"], "partial")
-        vals = cloud["nights"]["2026-10-17"]
-        self.assertEqual(len(vals), len(B.frame_cells(fr)) - 4)          # その点を四隅に持つ 4 マスは値なし(斜線)
 
 
 class ReadersStillWork(unittest.TestCase):

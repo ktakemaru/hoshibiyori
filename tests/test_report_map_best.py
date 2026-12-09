@@ -1,7 +1,8 @@
 """星空レーダーの雲の新しい塗り方(MSM 優先・夜のうち、いちばん晴れる続きの 3 時間。report_map.night_cloud_best)と、
 「雲の上」の印(見頃の区間の雲海指数 50 以上。地図のピン・凡例・吹き出し・カード)のテスト(通信しない)。
 
-利用者の決定(2026-12-09)。今までの塗り方(night_cloud・ECMWF だけ・夜全体の平均)のテストは tests/test_report_map.py のまま。
+利用者の決定(2026-12-09)。今までの塗り方(ECMWF だけ・夜全体の平均)は、2026-12-09 夜の利用者の決定で消した。
+その塗り方で確かめていたこと(マスの段階・時間帯の数え方・取れない点の斜線)は、新しい塗り方で同じことをここで確かめる。
 """
 import contextlib
 import io
@@ -64,6 +65,15 @@ class BestRun(unittest.TestCase):
         h = series(night_hours([5, 6, 7, 8, 9, 10, 11, 12]))
         self.assertEqual(rm.point_series(h, {"n": W17})["n"], [5, 6, 7, 8, 9, 10, 11, 12])
 
+    def test_point_series_window_start_minutes_and_missing_hour(self):
+        # tests/test_report_map.py の test_point_means_window_and_missing_hour から移した(2026-12-09 夜)。
+        # 始まりの分は切り捨てて、その時から数える(21:30 → 21 時)。値の欠けた時刻は None のまま残す
+        h = series(night_hours([70] * 8))
+        w = {"n": (datetime(2026, 10, 17, 21, 30, tzinfo=base.JST), datetime(2026, 10, 18, 2, 0, tzinfo=base.JST))}
+        self.assertEqual(rm.point_series(h, w)["n"], [70] * 6)                    # 21〜2 時の 6 時間
+        h["cloud_cover"][h["time"].index("2026-10-17T23:00")] = None
+        self.assertEqual(rm.point_series(h, w)["n"], [70, 70, None, 70, 70, 70])
+
 
 class NightCloudBest(unittest.TestCase):
     FR = B.Frame([(35.0, 138.0), (36.0, 139.0)], pad_deg=0.0)
@@ -82,12 +92,32 @@ class NightCloudBest(unittest.TestCase):
 
     def test_same_shape_as_night_cloud(self):
         ecm = series(night_hours([45] * 8))
-        old = rm.night_cloud(lambda la, lo: ecm, [self.FR], {"2026-10-17": W17})
         new = self.run_best(lambda la, lo: ecm, lambda la, lo: None)
         for k in ("status", "stopped", "points", "fetched", "seconds", "nights"):
             self.assertIn(k, new)
-        self.assertEqual(new["nights"], old["nights"])                    # 夜じゅう同じ値なら、今までの平均と同じ
+        # 夜じゅう同じ値なら、全部のマスがその値(今までの塗り方の夜の平均と同じ値。今までの塗り方は 2026-12-09 夜に消した)
+        self.assertEqual(new["nights"], {"2026-10-17": {c["id"]: 45.0 for c in B.frame_cells(self.FR)}})
         self.assertEqual(new["source_text"], rm.CLOUD_SRC_ECMWF_ONLY)    # MSM が 1 点も取れない → ECMWF だけで同じ計算
+
+    def test_levels(self):
+        # tests/test_report_map.py の test_night_mean_and_levels から移した(2026-12-09 夜)
+        h = series(night_hours([45] * 8))
+        cloud = self.run_best(lambda la, lo: h, lambda la, lo: h)
+        self.assertEqual(cloud["status"], "ok")
+        vals = cloud["nights"]["2026-10-17"]
+        self.assertEqual(set(vals.values()), {45.0})
+        self.assertEqual(len(vals), len(B.frame_cells(self.FR)))
+        cells = B.cloud_cells(vals, {c["id"]: c for c in B.frame_cells(self.FR)}, self.FR)
+        self.assertEqual({lv for *_, lv in cells}, {1})                # 45 % → 半分ほど
+
+    def test_hatched_cells_when_a_point_is_missing(self):
+        # tests/test_report_map.py の同じ名前のテストから移した(2026-12-09 夜)。ECMWF・MSM とも取れない点がある
+        h = series(night_hours([80] * 8))
+        get = lambda la, lo: None if (la, lo) == (35.5, 138.5) else h  # noqa: E731
+        cloud = self.run_best(get, get)
+        self.assertEqual(cloud["status"], "partial")
+        vals = cloud["nights"]["2026-10-17"]
+        self.assertEqual(len(vals), len(B.frame_cells(self.FR)) - 4)      # その点を四隅に持つ 4 マスは値なし(斜線)
 
     def test_msm_stopped_on_the_way_uses_ecmwf_for_the_rest(self):
         err = gr.OpenMeteoDailyLimitError("429 daily")
@@ -170,7 +200,7 @@ class BuildRealMapsBest(unittest.TestCase):
         self.assertIn("夜じゅう晴れるという意味ではありません。", maps["casual"])
         self.assertIn("雲は予報です(今の観測ではありません)。", maps["casual"])
         self.assertIn("気象庁 MSM と ECMWF IFS 0.25 度", maps["casual"])
-        self.assertNotIn(rm.CLOUD_TEXT, maps["casual"])
+        self.assertNotIn("夜の暗い時間帯で平均したもの", maps["casual"])     # 今までの塗り方の説明の文(2026-12-09 夜に消した)は出ない
 
     def test_msm_failed_says_ecmwf_only(self):
         class NoMsm(base.FakeCache):
