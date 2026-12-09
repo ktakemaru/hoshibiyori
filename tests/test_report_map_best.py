@@ -3,6 +3,7 @@
 
 利用者の決定(2026-12-09)。今までの塗り方(ECMWF だけ・夜全体の平均)は、2026-12-09 夜の利用者の決定で消した。
 その塗り方で確かめていたこと(マスの段階・時間帯の数え方・取れない点の斜線)は、新しい塗り方で同じことをここで確かめる。
+取る順は 2026-12-10(利用者の決定)から「MSM を全部の点 → ECMWF は MSM が欠けた点だけ」(EcmwfOnlyWhereMsmIsMissing)。
 """
 import contextlib
 import io
@@ -119,41 +120,63 @@ class NightCloudBest(unittest.TestCase):
         vals = cloud["nights"]["2026-10-17"]
         self.assertEqual(len(vals), len(B.frame_cells(self.FR)) - 4)      # その点を四隅に持つ 4 マスは値なし(斜線)
 
-    def test_msm_stopped_on_the_way_uses_ecmwf_for_the_rest(self):
+    def test_msm_stopped_on_the_way_stops_without_ecmwf(self):
+        # 2026-12-10(利用者の決定): 取る順は MSM → ECMWF。MSM の途中で 429 を受けたら、そこでやめて ECMWF は取りに行かない
+        # (止められたあとに通信を足さない)。取れた分だけを塗る
         err = gr.OpenMeteoDailyLimitError("429 daily")
-        n = {"msm": 0}
-        ecm = series(night_hours([90] * 8))
+        n = {"msm": 0, "ecm": 0}
         msm = series(night_hours([10] * 8))
+        pts = rm.corner_points([self.FR])
+        ok = 2 * sum(1 for p in pts if p[0] == pts[0][0]) + 1              # 南の 2 列と 1 点を取れたところで 429
 
         def get_msm(la, lo):
             n["msm"] += 1
-            if n["msm"] > 3:
+            if n["msm"] > ok:
                 raise err
             return msm
-        cloud = self.run_best(lambda la, lo: ecm, get_msm, stop_errors=(gr.OpenMeteoDailyLimitError,))
-        self.assertEqual((cloud["status"], cloud["msm_fetched"], cloud["source_text"]), ("ok", 3, rm.CLOUD_SRC_PARTIAL))
-        self.assertIn("429", cloud["msm_stopped"])
-        self.assertEqual(n["msm"], 4)                                    # 4 回目で止まり、残りは取りに行かない
-        self.assertEqual(len(cloud["nights"]["2026-10-17"]), len(B.frame_cells(self.FR)))   # 値は全部のマスにある(ECMWF だけの所も)
-        line = rm.summary_line(cloud)
-        self.assertIn("MSM は途中でやめました(残りは ECMWF だけ)", line)
 
-    def test_ecmwf_stopped_stops_everything(self):
+        def get_ecm(la, lo):
+            n["ecm"] += 1
+            return series(night_hours([90] * 8))
+        cloud = self.run_best(get_ecm, get_msm, stop_errors=(gr.OpenMeteoDailyLimitError,))
+        self.assertEqual((n["msm"], n["ecm"]), (ok + 1, 0))              # 429 を受けた所で止まり、残りも ECMWF も取りに行かない
+        self.assertEqual((cloud["status"], cloud["msm_fetched"], cloud["fetched"], cloud["ecmwf_points"]), ("partial", ok, ok, 0))
+        self.assertIn("429", cloud["stopped"])
+        got = set(pts[:ok])
+        painted = {c["id"] for c in B.frame_cells(self.FR)
+                   if {(j, i) for j0, i0 in [tuple(int(v) for v in c["id"][1:].split("_"))]
+                       for j, i in ((j0, i0), (j0 + 1, i0), (j0, i0 + 1), (j0 + 1, i0 + 1))} <= got}
+        self.assertTrue(painted)
+        self.assertEqual(cloud["nights"]["2026-10-17"], {k: 10.0 for k in painted})   # 四隅の MSM が取れたマスだけ。ほかは斜線
+        self.assertIn("途中でやめました(ECMWF は取りに行きません)", rm.summary_line(cloud))
+
+    def test_ecmwf_stopped_on_the_way_keeps_msm_for_the_rest(self):
+        # ECMWF の途中で 429 を受けたら、残りの点は MSM だけで同じ計算をする(今までの「2 つめに取るほうの途中でやめたら、
+        # 1 つめの値だけで計算する」と同じ扱い。2026-12-10 から 2 つめは ECMWF)
         err = gr.OpenMeteoDailyLimitError("429 daily")
         calls = {"e": 0, "m": 0}
+        msm = series(night_hours([None, 30, 30, 30, 30, 30, 30, 30]))  # 21 時だけ MSM が無い → 全部の点で ECMWF が要る
 
         def get_ecm(la, lo):
             calls["e"] += 1
             if calls["e"] > 5:
                 raise err
-            return series(night_hours([45] * 8))
+            return series(night_hours([0] * 8))
 
         def get_msm(la, lo):
             calls["m"] += 1
-            return None
+            return msm
         cloud = self.run_best(get_ecm, get_msm, stop_errors=(gr.OpenMeteoDailyLimitError,))
-        self.assertEqual((cloud["status"], calls["m"]), ("partial", 0))
-        self.assertIn("途中でやめました", rm.summary_line(cloud))
+        p = cloud["points"]
+        self.assertEqual((calls["m"], calls["e"]), (p, 6))
+        self.assertEqual((cloud["status"], cloud["fetched"], cloud["ecmwf_points"], cloud["ecmwf_fetched"]), ("partial", 5, p, 5))
+        self.assertIn("429", cloud["ecmwf_stopped"])
+        self.assertIsNone(cloud["stopped"])
+        vals = cloud["nights"]["2026-10-17"]
+        self.assertEqual(len(vals), len(B.frame_cells(self.FR)))          # MSM だけの点も値がある(21 時を除いた続きの 3 時間)
+        self.assertIn(30.0, vals.values())                                # 四隅とも MSM だけ = 30
+        self.assertTrue(any(v < 30.0 for v in vals.values()))             # ECMWF で 21 時を埋めた点(0・30・30 の 20)を四隅に持つ
+        self.assertIn("ECMWF は途中でやめました(残りは MSM だけ)", rm.summary_line(cloud))
 
     def test_missing_hour_in_every_run_gives_no_value(self):
         ecm = series(night_hours([0, 0, None, 0, 0, None, 0, 0]))
@@ -161,6 +184,7 @@ class NightCloudBest(unittest.TestCase):
         self.assertEqual(cloud["nights"]["2026-10-17"], {})               # どの続きにも欠けがある → 値なし(斜線)
 
     def test_summary_line_counts_new_calls(self):
+        # 2026-12-10: MSM がそろえば ECMWF は取らない。1 行は「MSM → MSM が欠けた点だけ ECMWF」の形
         cnt = {"n": 0}
 
         def get(la, lo):
@@ -169,9 +193,100 @@ class NightCloudBest(unittest.TestCase):
         cloud = self.run_best(get, get, call_count=lambda: cnt["n"])
         line = rm.summary_line(cloud)
         p = cloud["points"]
-        self.assertIn(f"格子点 {p} 点のうち ECMWF {p} 点・MSM {p} 点を取得(状態 ok)", line)
-        self.assertIn(f"新しく取った格子点 ECMWF {p} 点・MSM {p} 点(通信 {2 * p} 回)", line)
+        self.assertIn(f"格子点 {p} 点のうち MSM {p} 点を取得 / ECMWF は MSM が欠けた 0 点だけ(取得 0 点)(状態 ok)", line)
+        self.assertIn(f"新しく取った格子点 MSM {p} 点・ECMWF 0 点(通信 {p} 回)", line)
         self.assertIn("いちばん晴れる続きの 3 時間・MSM 優先", line)
+
+    def test_summary_line_counts_ecmwf_for_missing_points(self):
+        cnt = {"n": 0}
+        h = series(night_hours([45] * 8))
+
+        def get_msm(la, lo):
+            cnt["n"] += 1
+            return None if (la, lo) == (35.5, 138.5) else h
+
+        def get_ecm(la, lo):
+            cnt["n"] += 1
+            return h
+        cloud = self.run_best(get_ecm, get_msm, call_count=lambda: cnt["n"])
+        line = rm.summary_line(cloud)
+        p = cloud["points"]
+        self.assertIn(f"格子点 {p} 点のうち MSM {p - 1} 点を取得 / ECMWF は MSM が欠けた 1 点だけ(取得 1 点)(状態 ok)", line)
+        self.assertIn(f"新しく取った格子点 MSM {p} 点・ECMWF 1 点(通信 {p + 1} 回)", line)
+
+
+class EcmwfOnlyWhereMsmIsMissing(unittest.TestCase):
+    """2026-12-10(利用者の決定): ECMWF は、MSM が欠けた点だけ取る。値の作り方は変えない。"""
+    FR = NightCloudBest.FR
+
+    def run_best(self, msm_for, ecm_for, **kw):
+        calls = {"m": [], "e": []}
+
+        def get_msm(la, lo):
+            calls["m"].append((la, lo))
+            return msm_for(la, lo)
+
+        def get_ecm(la, lo):
+            calls["e"].append((la, lo))
+            return ecm_for(la, lo)
+        cloud = rm.night_cloud_best(get_ecm, get_msm, [self.FR], {"2026-10-17": W17}, **kw)
+        return cloud, calls
+
+    def test_full_msm_never_reads_ecmwf(self):
+        h = series(night_hours([20] * 8))
+        cloud, calls = self.run_best(lambda la, lo: h, lambda la, lo: self.fail("ECMWF を取りに行った"))
+        self.assertEqual((len(calls["m"]), calls["e"]), (cloud["points"], []))
+        self.assertEqual((cloud["status"], cloud["fetched"], cloud["ecmwf_points"], cloud["source_text"]), ("ok", cloud["points"], 0, rm.CLOUD_SRC_BEST))
+        self.assertEqual(set(cloud["nights"]["2026-10-17"].values()), {20.0})
+
+    def test_only_missing_points_read_ecmwf_and_values_unchanged(self):
+        a, b = (35.5, 138.5), (35.75, 138.25)
+        full = series(night_hours([10] * 8))
+        gap = series(night_hours([30, None, 30, 30, 30, 30, 30, 30]))   # 22 時(塗るのに使う時刻)が無い
+        msm_for = lambda la, lo: None if (la, lo) == a else gap if (la, lo) == b else full  # noqa: E731
+        ecm_for = lambda la, lo: series(night_hours([50] * 8)) if (la, lo) == a else series(night_hours([0] * 8))  # noqa: E731
+        cloud, calls = self.run_best(msm_for, ecm_for)
+        self.assertEqual(sorted(calls["e"]), sorted([a, b]))              # その 2 点だけ
+        self.assertEqual((cloud["status"], cloud["ecmwf_points"], cloud["ecmwf_fetched"]), ("ok", 2, 2))
+        self.assertEqual(cloud["source_text"], rm.CLOUD_SRC_PARTIAL)      # MSM を取れなかった点がある(説明の文は今までと同じ決め方)
+        # 今までの作り方(時刻ごとに MSM → 無い時刻だけ ECMWF、いちばん晴れる続きの 3 時間、四隅の平均)で出した値と同じ
+        point = {a: 50.0, b: rm.best_run_mean(rm.merge_first([30, None] + [30] * 6, [0] * 8))}
+        self.assertEqual(point[b], 20.0)                                  # 30・0(ECMWF)・30
+        expected = {}
+        for c in B.frame_cells(self.FR):
+            j, i = (int(v) for v in c["id"][1:].split("_"))
+            corners = [point.get((round(jj * 0.25, 6), round(ii * 0.25, 6)), 10.0)
+                       for jj, ii in ((j, i), (j + 1, i), (j, i + 1), (j + 1, i + 1))]
+            expected[c["id"]] = round(sum(corners) / 4, 1)
+        self.assertEqual(cloud["nights"]["2026-10-17"], expected)
+
+    def test_missing_hours_outside_the_dark_window_do_not_read_ecmwf(self):
+        # 暗い時間帯(21〜4 時)の外の時刻(20 時・5 時)だけが欠ける → ECMWF を取りに行かない
+        h = series(night_hours([20] * 8))
+        for t in ("2026-10-17T20:00", "2026-10-18T05:00"):
+            h["cloud_cover"][h["time"].index(t)] = None
+        cloud, calls = self.run_best(lambda la, lo: h, lambda la, lo: self.fail("ECMWF を取りに行った"))
+        self.assertEqual((calls["e"], cloud["status"], cloud["ecmwf_points"]), ([], "ok", 0))
+
+    def test_msm_rate_limit_reads_no_ecmwf(self):
+        err = gr.OpenMeteoDailyLimitError("429 daily")
+
+        def msm_for(la, lo):
+            raise err
+        cloud, calls = self.run_best(msm_for, lambda la, lo: self.fail("ECMWF を取りに行った"),
+                                     stop_errors=(gr.OpenMeteoDailyLimitError,))
+        self.assertEqual((len(calls["m"]), calls["e"]), (1, []))
+        self.assertEqual((cloud["status"], cloud["nights"]["2026-10-17"]), ("failed", {}))
+        self.assertIn("429", cloud["stopped"])
+
+    def test_no_msm_at_all_reads_ecmwf_everywhere(self):
+        # MSM が 1 点も取れない(429 ではない)→ 全部の点で ECMWF を取り、ECMWF だけで塗る。説明の文が変わる
+        h = series(night_hours([45] * 8))
+        cloud, calls = self.run_best(lambda la, lo: None, lambda la, lo: h)
+        self.assertEqual(len(calls["e"]), cloud["points"])
+        self.assertEqual((cloud["status"], cloud["msm_fetched"], cloud["ecmwf_fetched"]), ("ok", 0, cloud["points"]))
+        self.assertEqual(cloud["source_text"], rm.CLOUD_SRC_ECMWF_ONLY)
+        self.assertEqual(set(cloud["nights"]["2026-10-17"].values()), {45.0})
 
 
 class BuildRealMapsBest(unittest.TestCase):
@@ -191,10 +306,10 @@ class BuildRealMapsBest(unittest.TestCase):
             self.assertAlmostEqual(lat / 0.25, round(lat / 0.25))
             self.assertAlmostEqual(lon / 0.25, round(lon / 0.25))
             by_model.setdefault((model, days), []).append((lat, lon))
-        self.assertEqual(set(by_model), {(gr.ECMWF_MODEL, gr.ECMWF_MAX_FORECAST_DAYS), (gr.MSM_MODEL, gr.MSM_MAX_FORECAST_DAYS)})
+        # 2026-12-10: MSM が全部の点・全部の時刻でそろうので、ECMWF は読まない(MSM が欠けたときの ECMWF の読み方は下の test_msm_failed_says_ecmwf_only)
+        self.assertEqual(set(by_model), {(gr.MSM_MODEL, gr.MSM_MAX_FORECAST_DAYS)})
         for pts in by_model.values():
             self.assertEqual(len(pts), len(set(pts)))                     # モデルごとに、同じ点を 2 回読まない
-        self.assertEqual(by_model[(gr.ECMWF_MODEL, gr.ECMWF_MAX_FORECAST_DAYS)], by_model[(gr.MSM_MODEL, gr.MSM_MAX_FORECAST_DAYS)])
         self.assertIn("いちばん晴れる続きの 3 時間", out)
         self.assertIn(rm.CLOUD_TEXT_BEST.format(h=3, src=rm.CLOUD_SRC_BEST), maps["casual"])
         self.assertIn("夜じゅう晴れるという意味ではありません。", maps["casual"])
@@ -209,15 +324,23 @@ class BuildRealMapsBest(unittest.TestCase):
                     self.calls.append((lat, lon, model, forecast_days, variables))
                     return None
                 return super().get_hourly(lat, lon, model, forecast_days, variables)
-        maps, out = self.build(NoMsm())
+        cache = NoMsm()
+        maps, out = self.build(cache)
         self.assertIn(rm.CLOUD_TEXT_BEST.format(h=3, src=rm.CLOUD_SRC_ECMWF_ONLY), maps["casual"])
+        # ECMWF は、MSM と同じ点を、探索と同じモデル・日数・変数の並びで読む(同じ点を 2 回読まない)
+        msm_pts = [(c[0], c[1]) for c in cache.calls if c[2] == gr.MSM_MODEL]
+        ecm = [c for c in cache.calls if c[2] == gr.ECMWF_MODEL]
+        self.assertEqual([(c[0], c[1]) for c in ecm], msm_pts)
+        self.assertEqual(len(msm_pts), len(set(msm_pts)))
+        self.assertTrue(all((c[3], c[4]) == (gr.ECMWF_MAX_FORECAST_DAYS, gr.level_hourly_vars()) for c in ecm))
         self.assertIn(rm.CLOUD_SRC_ECMWF_ONLY, out)
 
-    def test_rate_limit_in_ecmwf_still_renders(self):
+    def test_rate_limit_in_msm_still_renders(self):
+        # 2026-12-10: 先に取るのは MSM。MSM の途中で 429 → そこでやめ、ECMWF は取りに行かない
         cache = base.FakeCache(fail_after=60, error=gr.OpenMeteoDailyLimitError("429 daily"))
         maps, out = self.build(cache)
         self.assertEqual(len(cache.calls), 61)
-        self.assertTrue(all(c[2] == gr.ECMWF_MODEL for c in cache.calls))
+        self.assertTrue(all(c[2] == gr.MSM_MODEL for c in cache.calls))
         self.assertIn("状態 partial", out)
         self.assertIn('<div class="hmap" id="hmap-casual">', maps["casual"])
 

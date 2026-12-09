@@ -135,39 +135,44 @@ def night_cloud_best(get_ecmwf, get_msm, frames, windows, stop_errors=(), cell=B
     格子点ごとに、時刻ごとの全部の層の雲量(MSM の値がある時刻は MSM、無い時刻は ECMWF)から、暗い時間帯のうち
     いちばん晴れる続きの hours 時間の平均を出し、マスの値はその四隅の平均(四隅のどれかが無いマスは値なし = 斜線)。
     四隅で選ばれる続きの時間は、点ごとに違うことがある。
-    取る順は ECMWF を全部の点 → MSM を全部の点。stop_errors を受けたらそこでやめる(ECMWF の途中なら MSM は取らない。
-    MSM の途中なら、残りの点は ECMWF だけで同じ計算をする)。例外は外へ出さない。
+    取る順(利用者の決定 2026-12-10): 先に MSM を全部の点で取り、ECMWF は「MSM を取れなかった点」と「塗るのに使う時刻
+    (その夜の暗い時間帯)のうち、MSM の値が無い時刻が 1 つでもある点」だけで取る(ecmwf_points。0 点なら ECMWF は 1 回も読まない)。
+    値の作り方(時刻ごとに MSM → 無い時刻だけ ECMWF)は変わらないので、MSM がそろった点の値は ECMWF を読まなくても同じ。
+    stop_errors を受けたらそこでやめる(MSM の途中なら ECMWF は取らない。取れた分だけを塗る。ECMWF の途中なら、残りの点は
+    MSM だけで同じ計算をする)。例外は外へ出さない。
     → {"status", "stopped", "points", "fetched", "seconds", "nights": {夜の日付: {マスの id: 雲量 %}}}(今までの塗り方と同じ形)に、
     塗り方の説明の項目を足したもの。
-    status・fetched は今までどおり ECMWF の点で数え、MSM は msm_fetched で数える。"""
+    fetched は「塗るのに使う時刻の値が、MSM か ECMWF のどちらかでそろった点」の数(2026-12-10 から。ECMWF を取らなかった点を、
+    取れなかった点として数えない)。status は fetched が全部なら ok、そろわない点があっても値を取れた点があれば partial、無ければ failed。
+    MSM は msm_fetched、ECMWF は ecmwf_points(取りに行く点)・ecmwf_fetched(取れた点)で数える。"""
     pts = corner_points(frames, cell)
     t0 = clock()
     calls0 = call_count() if call_count else None
-    ecm, fetched, stopped = {}, 0, None
+    msm, msm_fetched, stopped = {}, 0, None
     for j, i in pts:
         try:
-            hourly = get_ecmwf(round(j * cell, 6), round(i * cell, 6))
+            hourly = get_msm(round(j * cell, 6), round(i * cell, 6))
         except stop_errors as e:
             stopped = str(e)
             break
         if hourly is None:
             continue
-        fetched += 1
-        ecm[(j, i)] = point_series(hourly, windows)
+        msm_fetched += 1
+        msm[(j, i)] = point_series(hourly, windows)
     t1 = clock()
     calls1 = call_count() if call_count else None
-    msm, msm_fetched, msm_stopped = {}, 0, None
-    if stopped is None:
-        for j, i in pts:
-            try:
-                hourly = get_msm(round(j * cell, 6), round(i * cell, 6))
-            except stop_errors as e:
-                msm_stopped = str(e)
-                break
-            if hourly is None:
-                continue
-            msm_fetched += 1
-            msm[(j, i)] = point_series(hourly, windows)
+    need = [] if stopped is not None else [p for p in pts if p not in msm or any(None in v for v in msm[p].values())]
+    ecm, ecmwf_fetched, ecmwf_stopped = {}, 0, None
+    for j, i in need:
+        try:
+            hourly = get_ecmwf(round(j * cell, 6), round(i * cell, 6))
+        except stop_errors as e:
+            ecmwf_stopped = str(e)
+            break
+        if hourly is None:
+            continue
+        ecmwf_fetched += 1
+        ecm[(j, i)] = point_series(hourly, windows)
     t2 = clock()
     calls2 = call_count() if call_count else None
     point_vals = {}
@@ -184,29 +189,36 @@ def night_cloud_best(get_ecmwf, get_msm, frames, windows, stop_errors=(), cell=B
                 if all(v is not None for v in corners):
                     vals[c["id"]] = round(sum(corners) / 4, 1)
         nights[night] = vals
-    status = "ok" if pts and fetched == len(pts) else "partial" if fetched else "failed"
+    got = set(ecm) | set(msm)
+    fetched = sum(1 for p in pts if p in got and all(
+        None not in merge_first(msm.get(p, {}).get(night), ecm.get(p, {}).get(night)) for night in windows))
+    status = "ok" if pts and fetched == len(pts) else "partial" if got else "failed"
     src = CLOUD_SRC_BEST if pts and msm_fetched == len(pts) else CLOUD_SRC_ECMWF_ONLY if msm_fetched == 0 else CLOUD_SRC_PARTIAL
     return {"status": status, "stopped": stopped, "points": len(pts), "fetched": fetched,
             "seconds": t2 - t0, "nights": nights,
-            # 2026-12-09 に足した説明の項目(今ある項目の名前・意味は変えていない)
+            # 2026-12-09 に足した説明の項目(今ある項目の名前は変えていない)
             "method": f"best{hours}h", "best_hours": hours, "priority": list(CLOUD_PRIORITY), "variable": CLOUD_VARIABLE,
-            "source_text": src, "msm_points": len(pts) if stopped is None else 0, "msm_fetched": msm_fetched, "msm_stopped": msm_stopped,
-            "ecmwf_seconds": t1 - t0, "msm_seconds": t2 - t1,
-            "ecmwf_new_calls": None if calls0 is None else calls1 - calls0, "msm_new_calls": None if calls1 is None else calls2 - calls1}
+            "source_text": src, "msm_points": len(pts), "msm_fetched": msm_fetched, "msm_stopped": stopped,
+            "ecmwf_seconds": t2 - t1, "msm_seconds": t1 - t0,
+            "ecmwf_new_calls": None if calls1 is None else calls2 - calls1, "msm_new_calls": None if calls0 is None else calls1 - calls0,
+            # 2026-12-10 に足した項目(ECMWF は MSM が欠けた点だけ取る)
+            "ecmwf_points": len(need), "ecmwf_fetched": ecmwf_fetched, "ecmwf_stopped": ecmwf_stopped}
 
 
 def summary_line(cloud):
-    """generate_report の最後に出す 1 行(night_cloud_best の返り値。2026-12-09。ECMWF と MSM の取得の数・新しい通信・時間を分けて出す)。"""
+    """generate_report の最後に出す 1 行(night_cloud_best の返り値。2026-12-10 から MSM → MSM が欠けた点だけ ECMWF の順。
+    MSM と ECMWF の取得の数・新しい通信・時間を分けて出す)。"""
     e_new, m_new = cloud.get("ecmwf_new_calls"), cloud.get("msm_new_calls")
     text = (f"星空レーダーの雲(全部の層・{B.CELL_DEG} 度・いちばん晴れる続きの {cloud['best_hours']} 時間・MSM 優先): "
-            f"格子点 {cloud['points']} 点のうち ECMWF {cloud['fetched']} 点・MSM {cloud['msm_fetched']} 点を取得(状態 {cloud['status']})")
+            f"格子点 {cloud['points']} 点のうち MSM {cloud['msm_fetched']} 点を取得 / "
+            f"ECMWF は MSM が欠けた {cloud['ecmwf_points']} 点だけ(取得 {cloud['ecmwf_fetched']} 点)(状態 {cloud['status']})")
     if e_new is not None and m_new is not None:
-        text += f" / 新しく取った格子点 ECMWF {e_new} 点・MSM {m_new} 点(通信 {e_new + m_new} 回)"
-    text += f" / ECMWF {cloud['ecmwf_seconds']:.1f} 秒・MSM {cloud['msm_seconds']:.1f} 秒(計 {cloud['seconds']:.1f} 秒)"
+        text += f" / 新しく取った格子点 MSM {m_new} 点・ECMWF {e_new} 点(通信 {e_new + m_new} 回)"
+    text += f" / MSM {cloud['msm_seconds']:.1f} 秒・ECMWF {cloud['ecmwf_seconds']:.1f} 秒(計 {cloud['seconds']:.1f} 秒)"
     if cloud.get("stopped"):
-        text += f" / 途中でやめました: {cloud['stopped']}"
-    if cloud.get("msm_stopped"):
-        text += f" / MSM は途中でやめました(残りは ECMWF だけ): {cloud['msm_stopped']}"
+        text += f" / 途中でやめました(ECMWF は取りに行きません): {cloud['stopped']}"
+    if cloud.get("ecmwf_stopped"):
+        text += f" / ECMWF は途中でやめました(残りは MSM だけ): {cloud['ecmwf_stopped']}"
     if cloud.get("source_text") != CLOUD_SRC_BEST:
         text += f" / {cloud.get('source_text')}"
     return text
