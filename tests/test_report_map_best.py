@@ -345,6 +345,115 @@ class BuildRealMapsBest(unittest.TestCase):
         self.assertIn('<div class="hmap" id="hmap-casual">', maps["casual"])
 
 
+class LimitText(unittest.TestCase):
+    """2026-12-10(利用者の決定): 利用の上限で止められて、ECMWF が要る点で ECMWF が無いときだけ、雲の説明の文を実際に合う形にする。
+    ほかの場合の文は 1 文字も変えない。"""
+    FR = NightCloudBest.FR
+    ERR = gr.OpenMeteoDailyLimitError("429 daily")
+    OLD = ("MSM の値を取れなかった所は ECMWF だけ", "無い時刻は ECMWF", rm.CLOUD_SRC_ECMWF_ONLY)
+
+    def run_best(self, get_ecm, get_msm):
+        return rm.night_cloud_best(get_ecm, get_msm, [self.FR], {"2026-10-17": W17}, stop_errors=(gr.OpenMeteoDailyLimitError,))
+
+    def msm_stops_after(self, ok, values):
+        n = {"m": 0}
+
+        def get_msm(la, lo):
+            n["m"] += 1
+            if n["m"] > ok:
+                raise self.ERR
+            return series(night_hours(values))
+        return get_msm
+
+    def ecm_stops_after(self, ok):
+        n = {"e": 0}
+
+        def get_ecm(la, lo):
+            n["e"] += 1
+            if n["e"] > ok:
+                raise self.ERR
+            return series(night_hours([0] * 8))
+        return get_ecm
+
+    def two_rows(self):
+        pts = rm.corner_points([self.FR])
+        return 2 * sum(1 for p in pts if p[0] == pts[0][0]) + 1             # 南の 2 列と 1 点を取れたところで 429
+
+    def assert_no_old_words(self, text):
+        for w in self.OLD:
+            self.assertNotIn(w, text)
+
+    def test_msm_stopped_says_limit(self):
+        # MSM の途中で 429 → その先の点は値なし(斜線)。新しい文が出て、「ECMWF だけ」「無い時刻は ECMWF」とは言わない
+        cloud = self.run_best(lambda la, lo: self.fail("ECMWF を取りに行った"), self.msm_stops_after(self.two_rows(), [10] * 8))
+        self.assertEqual((cloud["status"], cloud["msm_fetched"], cloud["source_text"]), ("partial", self.two_rows(), rm.CLOUD_SRC_CUT_MSM))
+        self.assertEqual(cloud["limit_text"], rm.CLOUD_CUT)               # 取れた点は MSM で時刻がそろう → MSM だけの計算の文は出ない
+        vals = cloud["nights"]["2026-10-17"]
+        self.assertTrue(0 < len(vals) < len(B.frame_cells(self.FR)))     # 値のあるマスと斜線のマスがある
+        text = rm._cloud_text(cloud)
+        self.assertEqual(text, rm.CLOUD_TEXT_BEST.format(h=3, src="MSM") + rm.CLOUD_CUT)
+        self.assertIn("斜線のマスは雲の値を取れていません(雲が無いという意味ではありません)。", text)
+        self.assert_no_old_words(text)
+
+    def test_msm_stopped_with_missing_hours_says_msm_only(self):
+        # MSM の途中で 429。取れた点にも、使う時刻(22 時)の MSM が無い → その点は MSM のある時刻だけで計算した、と書く
+        cloud = self.run_best(lambda la, lo: self.fail("ECMWF を取りに行った"), self.msm_stops_after(self.two_rows(), [30, None] + [30] * 6))
+        self.assertEqual(cloud["limit_text"], rm.CLOUD_CUT + rm.CLOUD_CUT_MSM_ONLY)
+        self.assertEqual(set(cloud["nights"]["2026-10-17"].values()), {30.0})
+        self.assert_no_old_words(rm._cloud_text(cloud))
+
+    def test_ecmwf_stopped_with_points_left_says_limit(self):
+        # ECMWF の途中で 429。ECMWF が要る点が残り、その点は MSM のある時刻だけで計算した
+        msm = series(night_hours([None, 30, 30, 30, 30, 30, 30, 30]))     # 21 時だけ MSM が無い → 全部の点で ECMWF が要る
+        cloud = self.run_best(self.ecm_stops_after(5), lambda la, lo: msm)
+        self.assertEqual((cloud["ecmwf_fetched"], cloud["source_text"]), (5, rm.CLOUD_SRC_CUT_SOME))
+        self.assertEqual(cloud["limit_text"], rm.CLOUD_CUT + rm.CLOUD_CUT_MSM_ONLY)
+        self.assert_no_old_words(rm._cloud_text(cloud))
+
+    def test_ecmwf_stopped_at_the_first_point_says_msm(self):
+        msm = series(night_hours([None, 30, 30, 30, 30, 30, 30, 30]))
+        cloud = self.run_best(self.ecm_stops_after(0), lambda la, lo: msm)
+        self.assertEqual((cloud["ecmwf_fetched"], cloud["source_text"]), (0, rm.CLOUD_SRC_CUT_MSM))
+        self.assertEqual(cloud["limit_text"], rm.CLOUD_CUT + rm.CLOUD_CUT_MSM_ONLY)
+
+    def test_ecmwf_stopped_at_the_last_needed_point_still_says_limit(self):
+        # ECMWF を取りに行くのは MSM が欠けた点だけなので、ECMWF の途中で止められると、止められた点そのものが「ECMWF が要るのに
+        # 無い点」になる(残りの点がどれも MSM だけでそろう、という場合は起こらない)。最後の 1 点で止められても新しい文
+        a, b = (35.5, 138.5), (35.75, 138.25)
+        full = series(night_hours([10] * 8))
+        gap = series(night_hours([30, None, 30, 30, 30, 30, 30, 30]))
+        cloud = self.run_best(self.ecm_stops_after(1), lambda la, lo: gap if (la, lo) in (a, b) else full)
+        self.assertEqual((cloud["ecmwf_points"], cloud["ecmwf_fetched"]), (2, 1))
+        self.assertEqual(cloud["limit_text"], rm.CLOUD_CUT + rm.CLOUD_CUT_MSM_ONLY)
+        self.assertEqual(cloud["source_text"], rm.CLOUD_SRC_CUT_SOME)
+
+    def test_other_cases_keep_the_text(self):
+        # ふだん・MSM が 1 点も取れない(429 ではない)・一部の点だけ ECMWF で埋めた → 文は前と同じ。足す文は無い
+        h = series(night_hours([20] * 8))
+        a = (35.5, 138.5)
+        cases = [
+            (lambda la, lo: h, lambda la, lo: h, rm.CLOUD_SRC_BEST),
+            (lambda la, lo: h, lambda la, lo: None, rm.CLOUD_SRC_ECMWF_ONLY),
+            (lambda la, lo: h, lambda la, lo: None if (la, lo) == a else h, rm.CLOUD_SRC_PARTIAL),
+        ]
+        for get_ecm, get_msm, src in cases:
+            cloud = self.run_best(get_ecm, get_msm)
+            self.assertEqual((cloud["source_text"], cloud["limit_text"]), (src, ""))
+            self.assertEqual(rm._cloud_text(cloud), rm.CLOUD_TEXT_BEST.format(h=3, src=src))
+
+    def test_rate_limit_in_msm_map_text(self):
+        # レポートの地図の中の文(MSM の途中で 429。tests の BuildRealMapsBest.test_rate_limit_in_msm_still_renders と同じ形)
+        cache = base.FakeCache(fail_after=60, error=self.ERR)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            maps = gr.build_real_maps(cache, fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
+                                      base.msm_nights(), True)
+        self.assertIn(rm.CLOUD_CUT, maps["casual"])
+        self.assertIn(rm.CLOUD_TEXT_BEST.format(h=3, src=rm.CLOUD_SRC_CUT_MSM), maps["casual"])
+        self.assert_no_old_words(maps["casual"])
+        self.assertIn("途中でやめました(ECMWF は取りに行きません)", out.getvalue())
+
+
 class SeaMark(unittest.TestCase):
     SEA = {(D17.isoformat(), "奥只見ダム"): 85.0, (D17.isoformat(), "枝折峠"): 49.9, (D17.isoformat(), "尾瀬"): 70.0}
 

@@ -46,6 +46,12 @@ CLOUD_TEXT_BEST = ("雲の色は、その夜の暗い時間帯のうち、いち
 CLOUD_SRC_BEST = "MSM、無い時刻は ECMWF"
 CLOUD_SRC_ECMWF_ONLY = "MSM の値を取れなかったため、ECMWF だけ"
 CLOUD_SRC_PARTIAL = "MSM、無い時刻は ECMWF。MSM の値を取れなかった所は ECMWF だけ"
+# 2026-12-10(利用者の決定): 利用の上限(stop_errors)で止められて、ECMWF が要る点で ECMWF が無いときだけ、説明の文を実際に合う形にする
+# (「無い時刻は ECMWF」「ECMWF だけ」と言い切らない)。ほかの場合の文は変えない。
+CLOUD_SRC_CUT_MSM = "MSM"                                  # ECMWF を 1 点も取れなかった
+CLOUD_SRC_CUT_SOME = "MSM、無い時刻は取れた所だけ ECMWF"   # ECMWF を取れた点もある
+CLOUD_CUT = "予報の取得が利用の上限で途中で止まったため、斜線のマスは雲の値を取れていません(雲が無いという意味ではありません)。"
+CLOUD_CUT_MSM_ONLY = "MSM の値が無い時刻があり ECMWF を取れなかった所は、MSM のある時刻だけで計算しています。"
 SEA_SENTENCE = "雲海の上に出る見込みです(地点より下の雲 {v:.0f} %)。地図の雲の色は地上から見上げた雲なので、この地点には当てはまりません。"
 SEA_LEGEND = "雲の上に出る見込みの地点"
 SEA_BADGE = "雲海の上の見込み"
@@ -144,7 +150,10 @@ def night_cloud_best(get_ecmwf, get_msm, frames, windows, stop_errors=(), cell=B
     塗り方の説明の項目を足したもの。
     fetched は「塗るのに使う時刻の値が、MSM か ECMWF のどちらかでそろった点」の数(2026-12-10 から。ECMWF を取らなかった点を、
     取れなかった点として数えない)。status は fetched が全部なら ok、そろわない点があっても値を取れた点があれば partial、無ければ failed。
-    MSM は msm_fetched、ECMWF は ecmwf_points(取りに行く点)・ecmwf_fetched(取れた点)で数える。"""
+    MSM は msm_fetched、ECMWF は ecmwf_points(取りに行く点)・ecmwf_fetched(取れた点)で数える。
+    説明の文(2026-12-10 の利用者の決定): stop_errors で止められて、ECMWF が要る点(MSM を取れなかった点・塗るのに使う時刻の
+    MSM が欠けた点)で ECMWF が無いときだけ、source_text を CLOUD_SRC_CUT_*、limit_text を CLOUD_CUT(+ MSM のある時刻だけで
+    計算した点があれば CLOUD_CUT_MSM_ONLY)にする。ほかの場合は source_text を今までと同じに決め、limit_text は ""。"""
     pts = corner_points(frames, cell)
     t0 = clock()
     calls0 = call_count() if call_count else None
@@ -193,7 +202,14 @@ def night_cloud_best(get_ecmwf, get_msm, frames, windows, stop_errors=(), cell=B
     fetched = sum(1 for p in pts if p in got and all(
         None not in merge_first(msm.get(p, {}).get(night), ecm.get(p, {}).get(night)) for night in windows))
     status = "ok" if pts and fetched == len(pts) else "partial" if got else "failed"
-    src = CLOUD_SRC_BEST if pts and msm_fetched == len(pts) else CLOUD_SRC_ECMWF_ONLY if msm_fetched == 0 else CLOUD_SRC_PARTIAL
+    lacking = [p for p in pts if p not in ecm and (p not in msm or any(None in v for v in msm[p].values()))]
+    cut = (stopped is not None or ecmwf_stopped is not None) and bool(lacking)
+    if cut:
+        src = CLOUD_SRC_CUT_SOME if ecmwf_fetched else CLOUD_SRC_CUT_MSM
+        limit_text = CLOUD_CUT + (CLOUD_CUT_MSM_ONLY if any(p in msm for p in lacking) else "")
+    else:
+        src = CLOUD_SRC_BEST if pts and msm_fetched == len(pts) else CLOUD_SRC_ECMWF_ONLY if msm_fetched == 0 else CLOUD_SRC_PARTIAL
+        limit_text = ""
     return {"status": status, "stopped": stopped, "points": len(pts), "fetched": fetched,
             "seconds": t2 - t0, "nights": nights,
             # 2026-12-09 に足した説明の項目(今ある項目の名前は変えていない)
@@ -202,7 +218,9 @@ def night_cloud_best(get_ecmwf, get_msm, frames, windows, stop_errors=(), cell=B
             "ecmwf_seconds": t2 - t1, "msm_seconds": t1 - t0,
             "ecmwf_new_calls": None if calls1 is None else calls2 - calls1, "msm_new_calls": None if calls0 is None else calls1 - calls0,
             # 2026-12-10 に足した項目(ECMWF は MSM が欠けた点だけ取る)
-            "ecmwf_points": len(need), "ecmwf_fetched": ecmwf_fetched, "ecmwf_stopped": ecmwf_stopped}
+            "ecmwf_points": len(need), "ecmwf_fetched": ecmwf_fetched, "ecmwf_stopped": ecmwf_stopped,
+            # 2026-12-10 に足した項目(上限で止められたときの説明の文。それ以外は "")
+            "limit_text": limit_text}
 
 
 def summary_line(cloud):
@@ -341,8 +359,9 @@ JS = (
 
 
 def _cloud_text(cloud):
-    """雲の説明の文(night_cloud_best の返り値から)。"""
-    return CLOUD_TEXT_BEST.format(h=cloud.get("best_hours", BEST_HOURS), src=cloud.get("source_text") or CLOUD_SRC_BEST)
+    """雲の説明の文(night_cloud_best の返り値から。上限で止められたときは、その文を後ろに足す)。"""
+    return (CLOUD_TEXT_BEST.format(h=cloud.get("best_hours", BEST_HOURS), src=cloud.get("source_text") or CLOUD_SRC_BEST)
+            + (cloud.get("limit_text") or ""))
 
 
 def render(gid, listed, others, cloud=None, origin=None):
