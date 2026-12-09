@@ -523,7 +523,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
     weather_map_html += build_himawari_html()
     # 2026-12-09: --map real のときだけ、一覧の横の図を地図「星空レーダー」に替える(夜の雲を取る。失敗しても結果・終了コードは変えない)
     real_maps = (build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, target_mode == "stars",
-                                 cloud_paint="best", sea=sea_index_by_site(finals, sites, cache))
+                                 sea=sea_index_by_site(finals, sites, cache))
                  if map_mode == "real" else None)
 
     html_out = render_html(
@@ -779,15 +779,13 @@ def sea_index_by_site(finals, sites, cache) -> dict:
 
 
 def build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, stars_mode: bool = False, *,
-                    cloud_paint: str = "best", sea: dict | None = None) -> dict:
+                    sea: dict | None = None) -> dict:
     """気軽コース・硬派コースの地図(--map real)。→ {"casual": HTML, "hardcore": HTML}。
     夜の雲は、地図の枠のマスの四隅の ECMWF・MSM の格子点を、探索と同じ引数(モデル・日数・変数の並び)で GridCloudCache から読む
     (探索が取った格子点は通信しない)。429 などで取れなくても、レポートの結果・終了コードは変えない(取れた分だけを塗る)。
     塗り方は 1 つ(利用者の決定 2026-12-09: MSM 優先・夜のうち、いちばん晴れる続きの 3 時間。report_map.night_cloud_best)。
-    cloud_paint: "best" だけを受ける(今までの塗り方 "mean" は 2026-12-09 夜の利用者の決定で消した。ほかの値は ValueError)。
+    塗り方を選ぶ引数は無い(2026-12-10 の利用者の決定で、1 つの値しか受けない引数を無くした)。
     sea: sea_index_by_site の返り値(「雲の上」の印とカードの印。無ければ印なし)。返り値の "sea" は印を付けた (夜, 地点) の set。"""
-    if cloud_paint != "best":
-        raise ValueError(f"cloud_paint は \"best\" だけです(今までの塗り方は消しました): {cloud_paint!r}")
     origin = {"name": report_map.ORIGIN_NAME, "lat": TOKYO_LAT, "lon": TOKYO_LON}
     listed = {"casual": [_map_site(c, i, sea) for i, c in enumerate(tier2_casual, 1)],
               "hardcore": [_map_site(c, i, sea) for i, c in enumerate(tier2_hardcore, 1)]}

@@ -61,7 +61,7 @@ py -X utf8 generate_report.py --map real --out out/report-map.html   # ふだん
 - **出力**: 2026-12-09 より前と同じ形(`status`・`stopped`・`points`・`fetched`・`seconds`・`nights`。`nights` はホシビヨリの `cloud_all` と同じ `{夜: {マスの id: 雲量 %}}`)。説明の項目(`method`・`best_hours`・`priority`・`source_text`・`msm_fetched`・`msm_stopped`・ECMWF と MSM の新しい通信の数と秒)を足した。`status`・`fetched` は今までどおり ECMWF の点で数える。
 - **説明の文**: 「雲の色は、その夜の暗い時間帯のうち、いちばん晴れる続きの 3 時間の雲量の予報です(全部の層。0.25 度のマスごと。MSM、無い時刻は ECMWF)。夜じゅう晴れるという意味ではありません。雲は予報です(今の観測ではありません)。」(MSM が取れなかったときは「MSM の値を取れなかったため、ECMWF だけ」、一部だけのときは「MSM、無い時刻は ECMWF。MSM の値を取れなかった所は ECMWF だけ」)。出典の行は「雲は Open-Meteo(気象庁 MSM と ECMWF IFS 0.25 度)の全部の層の雲量の予報。」。
 - **画面の 1 行**: 「星空レーダーの雲(全部の層・0.25 度・いちばん晴れる続きの 3 時間・MSM 優先): 格子点 N 点のうち ECMWF M 点・MSM K 点を取得(状態 ok) / 新しく取った格子点 ECMWF a 点・MSM b 点(通信 a+b 回) / ECMWF x 秒・MSM y 秒(計 s 秒)」。
-- **つなぎ方**: `build_real_maps(…, sea=…)`。`generate_report.py --map real` はこの塗り方を使う。キーワードだけの引数 `cloud_paint` は `"best"`(既定)だけを受け、ほかの値は `ValueError`(2026-12-09 夜、利用者の決定で今までの塗り方を消した。呼ぶ所の書き方を変えずに済むよう、引数は残した)。
+- **つなぎ方**: `build_real_maps(…, sea=…)`。`generate_report.py --map real` はこの塗り方を使う。塗り方を選ぶ引数は無い(2026-12-10、利用者の決定で `cloud_paint` を引数ごと無くした)。
 
 ## 「雲の上」の印(2026-12-09)
 

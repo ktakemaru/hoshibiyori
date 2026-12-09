@@ -179,7 +179,7 @@ class BuildRealMapsBest(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             maps = gr.build_real_maps(cache, fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
-                                      base.msm_nights(), True, cloud_paint="best", sea=sea)
+                                      base.msm_nights(), True, sea=sea)
         return maps, out.getvalue()
 
     def test_cache_keys(self):
@@ -228,7 +228,7 @@ class SeaMark(unittest.TestCase):
     def build(self, sea):
         with contextlib.redirect_stdout(io.StringIO()):
             return gr.build_real_maps(base.FakeCache(), fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
-                                      base.msm_nights(), True, cloud_paint="best", sea=sea)
+                                      base.msm_nights(), True, sea=sea)
 
     def test_border(self):
         self.assertTrue(rm.sea_mark(50.0))
@@ -300,7 +300,7 @@ class WideMap(unittest.TestCase):
     def test_classes_and_css_only_with_real_map(self):
         with contextlib.redirect_stdout(io.StringIO()):
             maps = gr.build_real_maps(base.FakeCache(), fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
-                                      base.msm_nights(), True, cloud_paint="best")
+                                      base.msm_nights(), True)
         real = self.page(maps)
         self.assertEqual(real.count(f'<div class="tier2-layout {rm.WIDE_LAYOUT_CLASS}">'), 2)       # 気軽・硬派
         self.assertEqual(real.count(f'<div class="map-panel {rm.WIDE_PANEL_CLASS}">'), 2)
