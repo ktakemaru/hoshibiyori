@@ -237,7 +237,9 @@ def summary_line(cloud):
         text += f" / 途中でやめました(ECMWF は取りに行きません): {cloud['stopped']}"
     if cloud.get("ecmwf_stopped"):
         text += f" / ECMWF は途中でやめました(残りは MSM だけ): {cloud['ecmwf_stopped']}"
-    if cloud.get("source_text") != CLOUD_SRC_BEST:
+    # 2026-12-10(利用者の決定): 上限で止められて説明の文を変えたとき(limit_text があるとき)は、「途中でやめました」が
+    # もう出ているので、かっこの中身(「MSM」など)を後ろに付けない
+    if cloud.get("source_text") != CLOUD_SRC_BEST and not cloud.get("limit_text"):
         text += f" / {cloud.get('source_text')}"
     return text
 

@@ -552,5 +552,43 @@ class WideMap(unittest.TestCase):
         self.assertEqual(gr._wide(None, "x"), "")
 
 
+class SummaryLineAtLimit(unittest.TestCase):
+    """2026-12-10(利用者の決定): 上限で止められて説明の文を変えたとき(limit_text があるとき)は、画面の 1 行の後ろに
+    かっこの中身(「MSM」など)を付けない。ほかの場合の 1 行は変えない。"""
+    FR, ERR = LimitText.FR, LimitText.ERR
+    run_best, msm_stops_after, ecm_stops_after, two_rows = (LimitText.run_best, LimitText.msm_stops_after,
+                                                           LimitText.ecm_stops_after, LimitText.two_rows)
+
+    def test_msm_stopped_line_does_not_end_with_msm(self):
+        cloud = self.run_best(lambda la, lo: self.fail("ECMWF を取りに行った"), self.msm_stops_after(self.two_rows(), [10] * 8))
+        self.assertTrue(cloud["limit_text"])
+        line = rm.summary_line(cloud)
+        self.assertTrue(line.endswith("途中でやめました(ECMWF は取りに行きません): 429 daily"), line)
+
+    def test_ecmwf_stopped_line_does_not_end_with_source(self):
+        msm = series(night_hours([None, 30, 30, 30, 30, 30, 30, 30]))
+        for ok, src in ((5, rm.CLOUD_SRC_CUT_SOME), (0, rm.CLOUD_SRC_CUT_MSM)):
+            cloud = self.run_best(self.ecm_stops_after(ok), lambda la, lo: msm)
+            self.assertEqual(cloud["source_text"], src)
+            line = rm.summary_line(cloud)
+            self.assertTrue(line.endswith("ECMWF は途中でやめました(残りは MSM だけ): 429 daily"), line)
+
+    def test_other_cases_keep_the_line(self):
+        # ふだん(後ろに何も付けない)・MSM が 1 点も取れない(429 ではない)・一部の点だけ ECMWF → 今までどおり後ろに付ける
+        h = series(night_hours([20] * 8))
+        a = (35.5, 138.5)
+        cases = [
+            (lambda la, lo: h, lambda la, lo: h, None),
+            (lambda la, lo: h, lambda la, lo: None, rm.CLOUD_SRC_ECMWF_ONLY),
+            (lambda la, lo: h, lambda la, lo: None if (la, lo) == a else h, rm.CLOUD_SRC_PARTIAL),
+        ]
+        for get_ecm, get_msm, src in cases:
+            line = rm.summary_line(self.run_best(get_ecm, get_msm))
+            if src is None:
+                self.assertTrue(line.endswith("秒)"), line)
+            else:
+                self.assertTrue(line.endswith(f" / {src}"), line)
+
+
 if __name__ == "__main__":
     unittest.main()
