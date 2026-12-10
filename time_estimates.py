@@ -284,10 +284,30 @@ def start_notice(kind: str, target: str, sites: list[dict], state: CacheState) -
     return f"{len(sites)} 地点の{what}(時間の目安: {_time_text(kind, target, state)})"
 
 
-def print_start_notice(ex, kind: str, target: str, load_sites, astro_grid: str) -> None:
-    """探索・レポート生成の始まりに標準エラーへ1行。見積もりに失敗しても本体は止めない。"""
+# 2026-12-10(利用者の決定): `--map real` のときの始まりの予告。地図の雲の保存があるかは見積もりで見ていない(地点のセルだけを
+# 見ている)ので、地点の保存がそろっていても足りなくても、地図つきの実測(予報の保存が無いとき)を出す
+MAP_NOTE = "予報の保存が無いとき。保存が残っていれば短くなります"
+
+
+def map_time_text(kind: str, target: str) -> str | None:
+    """`--map real` のときの時間の目安(ESTIMATES の「…/map」の行から)。その行が無い・未実測なら None(今までの予告のまま)。"""
+    e = BY_KEY.get(f"{kind}/{target}/map")
+    if e is None or e.sec is None:
+        return None
+    return f"{e.text}({MAP_NOTE})"
+
+
+def print_start_notice(ex, kind: str, target: str, load_sites, astro_grid: str, map_mode: str = "schema") -> None:
+    """探索・レポート生成の始まりに標準エラーへ1行。見積もりに失敗しても本体は止めない。
+    map_mode が "real"(generate_report の `--map real`)で、地図つきの実測があるときは、その目安を出す(2026-12-10)。
+    map_mode は、位置で渡す(main にあるテストが、この関数を位置の引数だけを受ける関数に差し替えるため)。"""
     try:
         sites = load_sites()
+        map_text = map_time_text(kind, target) if map_mode == "real" else None
+        if map_text is not None:
+            what = "星空の条件を調べます" if kind == "explore" else "星空の条件を調べてレポートを作ります"
+            print(f"{len(sites)} 地点の{what}(時間の目安: {map_text})", file=sys.stderr, flush=True)
+            return
         ref = next(s for s in sites if s["name"] == "石廊崎")
         state = cache_state(ex, kind, sites, ref, stop_at_first_missing=True, astro_cache_dir=ex.ASTRO_CACHE_DIR)
         if astro_grid == "site":        # 従来の地点ごとの計算は保存を読まない

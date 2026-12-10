@@ -372,7 +372,8 @@ def main(argv=None) -> int:
         return print_estimate("report", args.target, _report_sites(), args.astro_grid)
     t0 = time.perf_counter()
     # 2026-11-24: 始まりの予告(標準エラーへ1行。標準出力とレポートは変わらない)
-    time_estimates.print_start_notice(_explore_module, "report", args.target, _report_sites, args.astro_grid)
+    # 2026-12-10: `--map real` のときは地図つきの目安(map_mode は位置で渡す。time_estimates.print_start_notice の説明)
+    time_estimates.print_start_notice(_explore_module, "report", args.target, _report_sites, args.astro_grid, args.map)
     cache = GridCloudCache()
     astro = make_astro_cache(args.astro_grid)
     out_path = OUTPUT_PATH_STARS if args.target == "stars" else OUTPUT_PATH
