@@ -65,6 +65,7 @@ py -m venv .venv
 | レポートの生成・天の川モード・主軸146地点(雲量が保存済み) | `generate_report.py` | 約2分 | 2026-11-15、Windows・自宅回線、利用者の実測(1.9分、通信0回) |
 | レポートの生成・星空・星座モード・主軸146地点(保存が足りない) | `generate_report.py` `--target stars` | 未実測 | — |
 | レポートの生成・星空・星座モード・主軸146地点(雲量が保存済み) | `generate_report.py` `--target stars` | 約21秒 | 2026-11-24、Windows、利用者の実測1回(20.9秒、API 0回) |
+| レポートの生成・星空・星座モード・主軸146地点・`--map real`(予報の保存が無いとき。地図の枠が広い日は長くなる) | `generate_report.py` `--target stars --map real` | 約6分 | 2026-12-10、Windows、Claude Code の中で実測1回(344.1秒、Open-Meteo 709回=探索221・地図の雲の MSM 284・ECMWF 204、地図の雲の格子点288) |
 | 星空ガイド(数値JSON・描画) | `scripts/make_sky_guide.py`・`scripts/render_sky_guide.py` | 未実測 | — |
 | コースの取り出し | `scripts/report_courses.py` | 未実測 | — |
 | 週末ページ | `scripts/weekend_page.py` | 未実測 | — |
@@ -79,6 +80,7 @@ py -m venv .venv
 - `explore_hoshibiyori.py` も引数なし(探索結果をコンソールに出す)。
 - ユーザーが「天の川にこだわらない」「星座」「冬」「明るい星・惑星を見たい」などと言ったら `--target stars`(星空・星座モード。銀河中心の高度・地形を条件にしない。出力は `report_stars.html` で `report.html` を上書きしない)を使う。天の川を撮るときは既定の `milkyway`。
 - `report.html` は追跡しない。生成日時が今日でなければ答えに使わない。
+- 一覧の横を地図「星空レーダー」(夜の雲つき)にするときは `py -X utf8 generate_report.py --map real`(既定は今までの模式図。地図の雲のマスを取るので通信が増えることがある。説明は `docs/report-map.md`)。
 
 ## 6. 保護領域(ユーザーの明示的な指示と承認なしに変えない)
 | 対象 | 場所 | 現在値・備考 |
