@@ -405,7 +405,13 @@ def render_card(c: dict, rank: int, course_id: str, casual_names, islands, notes
     </article>"""
 
 
-def render_course_block(course: dict, night: date, top: int, casual_names, islands, notes) -> str:
+def one_map(report: dict) -> bool:
+    """レポートの星空レーダーが 1 枚(目印 course=all。2026-12-11)か。2 枚だったときの古いレポートは False。"""
+    return any(r["course"] == "all" for r in report.get("radars") or [])
+
+
+def render_course_block(course: dict, night: date, top: int, casual_names, islands, notes, use_rank: bool = False) -> str:
+    """use_rank: カードの番号をレポートの番号(1 枚の地図の通しの番号。地図のピンと同じ)にする。無ければ夜ごとに 1, 2, …"""
     icon = "🚗" if course["id"] == "casual" else "🏔"
     label = "気軽コース" if course["id"] == "casual" else "硬派コース"
     cards = [c for c in course["candidates"] if c["date"] == night.isoformat()][:top]
@@ -414,7 +420,8 @@ def render_course_block(course: dict, night: date, top: int, casual_names, islan
         n = len(course["candidates"])
         extra = f" {esc(course['empty_note'])}" if course["empty_note"] and not course["candidates"] else ""
         return head + f'<p class="empty">この夜の上位{n}件に入った地点はありません。{extra}</p>'
-    body = "".join(render_card(c, i, course["id"], casual_names, islands, notes) for i, c in enumerate(cards, 1))
+    body = "".join(render_card(c, c["rank"] if use_rank else i, course["id"], casual_names, islands, notes)
+                   for i, c in enumerate(cards, 1))
     memo = ""
     if course["id"] == "casual" and course["weather_note"]:
         memo = f'<p class="note">気象メモ(レポート全期間): {esc(course["weather_note"])}</p>'
@@ -429,7 +436,7 @@ def render_night(night: date, report: dict, top: int, casual_names, islands, not
             moon_html = f'<span class="moon">{esc(moon["icon"])} {esc(moon["detail"])}</span>'
     else:
         moon_html = '<span class="moon">月の情報はレポートにありません</span>'
-    blocks = "".join(render_course_block(c, night, top, casual_names, islands, notes) for c in report["courses"])
+    blocks = "".join(render_course_block(c, night, top, casual_names, islands, notes, one_map(report)) for c in report["courses"])
     return f'<h2>{esc(night_name(night))}({night.month}/{night.day}) {moon_html}</h2>{blocks}'
 
 
@@ -596,7 +603,8 @@ a { color:var(--accent); }
 RADAR_MISSING = "このレポートには星空レーダーがありません。`generate_report.py --map real` で作り直すと、週末ページにも出ます。"
 RADAR_OUT_OF_RANGE = "星空レーダー(雲つきの地図)は、今日からおよそ 3 晩先までの夜だけ描けます。このページの夜は、まだ範囲の外です。"
 RADAR_COURSE_NONE = "{label}の地図には、このページの夜がありません(一覧の地点がある夜だけを描いています)。"
-RADAR_LABELS = {"casual": "🚗 気軽コース", "hardcore": "🏔 硬派コース"}
+RADAR_LABELS = {"casual": "🚗 気軽コース", "hardcore": "🏔 硬派コース", "all": ""}   # all: 1 枚の地図(見出しなし。2026-12-11)
+RADAR_NIGHT_NOT_LISTED_ALL = "{night}は、気軽・硬派どちらの一覧(全部の夜の上位)にも入った地点が無いため、地図では選べません。"
 # 2026-12-11: 地図にあるのに、このページの別の夜が地図に無いとき(例: 一覧の上位が全部土曜に集まり、日曜を選べない)の 1 行
 RADAR_NIGHT_NOT_LISTED = "{night}は、この一覧(全部の夜の上位 {n} 件)に入った地点が無いため、地図では選べません。"
 RADAR_NIGHT_OUT_OF_RANGE = "{night}は、まだ雲つきの地図を描ける範囲(今日からおよそ 3 晩先まで)の外のため、地図では選べません。"
@@ -610,7 +618,10 @@ RADAR_CSS = (".wk-radar{--text-muted:var(--muted);--border:var(--line);--surface
 def radar_missing_nights(report: dict, course_id: str, map_nights: list[date], nights: list[date]) -> list[str]:
     """このページの夜のうち、そのコースの地図に無い夜の理由の 1 行(2026-12-11)。地図の夜は一覧の地点がある夜だけなので、
     その夜にこのコースの一覧の地点が無ければ「一覧に入った地点が無い」、あれば「描ける範囲の外」。"""
-    course = next((c for c in report.get("courses") or [] if c["id"] == course_id), None)
+    if course_id == "all":
+        course = {"candidates": [c for x in report.get("courses") or [] for c in x["candidates"]]}
+    else:
+        course = next((c for c in report.get("courses") or [] if c["id"] == course_id), None)
     if course is None:
         return []
     out = []
@@ -619,8 +630,12 @@ def radar_missing_nights(report: dict, course_id: str, map_nights: list[date], n
             continue
         name = f"{night_name(d)}({d.month}/{d.day})"
         listed = any(c["date"] == d.isoformat() for c in course["candidates"])
-        out.append(RADAR_NIGHT_OUT_OF_RANGE.format(night=name) if listed
-                   else RADAR_NIGHT_NOT_LISTED.format(night=name, n=len(course["candidates"])))
+        if listed:
+            out.append(RADAR_NIGHT_OUT_OF_RANGE.format(night=name))
+        elif course_id == "all":
+            out.append(RADAR_NIGHT_NOT_LISTED_ALL.format(night=name))
+        else:
+            out.append(RADAR_NIGHT_NOT_LISTED.format(night=name, n=len(course["candidates"])))
     return out
 
 
@@ -640,7 +655,8 @@ def render_radar(report: dict, nights: list[date]) -> str:
             blocks.append(f'<div><h3>{esc(label)}</h3><p class="note">{esc(RADAR_COURSE_NONE.format(label=label[2:]))}</p></div>')
             continue
         why = "".join(f'<p class="note">{esc(t)}</p>' for t in radar_missing_nights(report, r["course"], r["nights"], nights))
-        blocks.append(f'<div><h3>{esc(label)}</h3>{report_map.with_start(r["html"], start)}{why}</div>')
+        head = f"<h3>{esc(label)}</h3>" if label else ""
+        blocks.append(f'<div>{head}{report_map.with_start(r["html"], start)}{why}</div>')
     if not any(d in want for r in radars for d in r["nights"]):
         return (f'\n<section class="wk-radar"><h2>{esc(report_map.NAME)}</h2>'
                 f'<p class="note">{esc(RADAR_OUT_OF_RANGE)}</p></section>')

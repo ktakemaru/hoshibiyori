@@ -5,6 +5,7 @@
   report_courses.py・weekend_page.py が real の report.html を今までどおり読める。
 """
 import contextlib
+import json
 import io
 import re
 import sys
@@ -110,31 +111,36 @@ class RealMap(unittest.TestCase):
 
     def test_replaces_only_the_map_panel(self):
         self.assertNotIn('class="schema-map"', self.html)
-        self.assertEqual(self.html.count('<div class="hmap" '), 2)
+        # 2026-12-11(feature/radar-one-map): 気軽・硬派の 2 枚 → 1 枚
+        self.assertEqual(self.html.count('<div class="hmap" '), 1)
         self.assertIn(f"<title>{rm.NAME}</title>", self.html)
         self.assertIn(rm.TAGLINE, self.html)
         self.assertIn("雲は予報です(今の観測ではありません)。", self.html)
-        # カードは変えない(模式図のレポートと、カードの部分が同じ)
+        # カードは番号のほかは変えない(模式図のレポートと、カードの部分が同じ)。硬派コースの番号は気軽コースの続き(4・5)
         cards = lambda h: re.findall(r'<div class="cand-card">.*?</div>\s*</div>\s*</div>', h, re.S)  # noqa: E731
-        self.assertEqual(cards(self.html), cards(fx.build_html("stars")))
+        no_num = lambda xs: [re.sub(r'<div class="cand-rank">\d+</div>', "", x) for x in xs]  # noqa: E731
+        self.assertEqual(no_num(cards(self.html)), no_num(cards(fx.build_html("stars"))))
+        self.assertEqual(re.findall(r'<div class="cand-rank">(\d+)</div>', self.html), ["1", "2", "3", "4", "5"])
         self.assertIn("Googleマップで開く", self.html)
 
     def test_pins_match_the_list(self):
-        p = panel(self.html, "casual")
+        p = panel(self.html, "all")
         first = re.search(r'<g data-n="0">(.*?)</g></g>', p, re.S) or re.search(r'<g data-n="0">(.*)', p, re.S)
         nums = re.findall(r'<g class="mk t1" data-k="\d+"[^>]*>.*?font-weight="700" fill="#F6C945">(\d+)</text>', p)
-        # 気軽コースの一覧: 1 奥只見ダム(17日)・2 枝折峠(17日)・3 奥只見ダム(18日)。夜ごとにピンがあり、番号は一覧と同じ
-        self.assertEqual(sorted(nums), ["1", "2", "3"])
+        # 気軽コースの一覧: 1 奥只見ダム(17日)・2 枝折峠(17日)・3 奥只見ダム(18日)。硬派コース: 4 白米千枚田・5 白木峰展望台(17日)。
+        # 1 枚の地図に、夜ごとにピンがあり、番号はカードと同じ
+        self.assertEqual(sorted(nums), ["1", "2", "3", "4", "5"])
         self.assertIsNotNone(first)
 
     def test_night_buttons_and_start_night(self):
-        p = panel(self.html, "casual")
+        p = panel(self.html, "all")
         chips = re.findall(r'<button type="button" class="hmap-chip" data-night="(\d)" aria-pressed="(\w+)">(.*?)</button>', p)
         self.assertEqual([(c[0], c[1]) for c in chips], [("0", "true"), ("1", "false")])
-        self.assertIn("10/17<small>(土)</small><span>2か所</span>", chips[0][2])
+        self.assertIn("10/17<small>(土)</small><span>4か所</span>", chips[0][2])     # 気軽 2・硬派 2
         self.assertIn("10/18<small>(日)</small><span>1か所</span>", chips[1][2])
-        # 硬派コースは 1 夜だけなので、夜のボタンを出さない
-        self.assertNotIn("hmap-chip", panel(self.html, "hardcore"))
+        # 1 枚だけ(硬派コースの地図は無い)
+        self.assertEqual(panel(self.html, "hardcore"), "")
+        self.assertEqual(panel(self.html, "casual"), "")
 
     def test_alternatives_skip_sites_within_10km(self):
         listed = [gr._map_site(c, i) for i, c in enumerate(fx.CASUAL[:2], 1)]
@@ -152,8 +158,9 @@ class RealMap(unittest.TestCase):
 
     def test_same_input_same_output_and_no_external_files(self):
         self.assertEqual(build(), self.html)
-        for gid in ("casual", "hardcore"):
+        for gid in ("all",):
             p = panel(self.html, gid)
+            self.assertTrue(p)
             self.assertNotRegex(p, r'\ssrc=')
             self.assertNotRegex(p, r'href="(?!#)')
 
@@ -181,17 +188,17 @@ class NightCloud(unittest.TestCase):
         self.assertEqual(len(cache.calls), 61)                            # 61 回目で止まり、残りは取りに行かない
         self.assertIn("状態 partial", out.getvalue())
         self.assertIn("途中でやめました", out.getvalue())
-        self.assertIn('class="hmap-cw"', maps["casual"])                  # 取れた分だけを塗る
-        self.assertIn(rm.CLOUD_PARTIAL, maps["casual"])
-        self.assertIn('fill="url(#hmap-casual-hx)"', maps["casual"])       # 取れなかったマスは斜線
-        self.assertIn('<div class="hmap" id="hmap-casual">', maps["casual"])
+        self.assertIn('class="hmap-cw"', maps["all"])                  # 取れた分だけを塗る
+        self.assertIn(rm.CLOUD_PARTIAL, maps["all"])
+        self.assertIn('fill="url(#hmap-all-hx)"', maps["all"])       # 取れなかったマスは斜線
+        self.assertIn('<div class="hmap" id="hmap-all">', maps["all"])
 
     def test_no_cloud_values_gives_one_line(self):
         cache = FakeCache(fail_after=0, error=gr.OpenMeteoDailyLimitError("429 daily"))
         with contextlib.redirect_stdout(io.StringIO()):
             maps = gr.build_real_maps(cache, fx.CASUAL, fx.HARDCORE, [], msm_nights(), True)
-        self.assertNotIn('class="hmap-cw"', maps["casual"])
-        self.assertIn(rm.CLOUD_NONE, maps["casual"])
+        self.assertNotIn('class="hmap-cw"', maps["all"])
+        self.assertIn(rm.CLOUD_NONE, maps["all"])
 
 
 class ReadersStillWork(unittest.TestCase):
@@ -208,7 +215,16 @@ class ReadersStillWork(unittest.TestCase):
                     code = rc.main(["--report", str(p), "--json-out", str(Path(d) / "c.json")], now=fx.SAT)
                 outs.append((code, out.getvalue(), (Path(d) / "c.json").read_text(encoding="utf-8")))
             self.assertEqual(outs[0][0], 0)
-            self.assertEqual(outs[0], outs[1])
+            # 2026-12-11(1 枚の地図): 硬派コースのカードの番号だけが気軽コースの続き(1・2 → 4・5)。ほかは同じ
+            self.assertEqual(outs[0][0], outs[1][0])
+            j0, j1 = (json.loads(o[2]) for o in outs)
+            self.assertEqual([k["rank"] for k in j1["courses"][1]["candidates"]], [4, 5])
+            for j in (j0, j1):
+                j.pop("report_path", None)
+                for k in j["courses"][1]["candidates"]:
+                    k.pop("rank")
+            self.assertEqual(j0, j1)
+            self.assertEqual(re.sub(r"(?m)^[45]\. ", "#. ", outs[1][1]), re.sub(r"(?m)^[12]\. (白)", r"#. \1", outs[0][1]))
 
     def test_weekend_page_reads_real(self):
         with tempfile.TemporaryDirectory() as d:
@@ -228,7 +244,11 @@ class ReadersStillWork(unittest.TestCase):
             # 2026-12-11: 星空レーダーつきのレポートからは、週末ページに星空レーダーの節が足される(利用者の決定 2026-12-10)。その節のほかは同じ
             self.assertIn('<section class="wk-radar">', res[1][1])
             no_radar = lambda h: re.sub(r'\n<section class="wk-radar">.*?</section>', "", h, flags=re.S)  # noqa: E731
-            self.assertEqual(strip(res[0][1]), strip(no_radar(res[1][1])))
+            # 2026-12-11(1 枚の地図): 週末ページのカードの番号は、レポートの番号(地図のピンと同じ)。硬派コースは 4・5
+            self.assertEqual(re.findall(r'<div class="rank">(\d+)</div>', res[1][1]), ["1", "2", "4", "5", "3"])
+            no_rank = lambda h: re.sub(r'<td>\d+</td><td><a href', "<td></td><td><a href",  # noqa: E731
+                                       re.sub(r'<div class="rank">\d+</div>', "", h))   # 一覧表の番号の列もレポートの番号
+            self.assertEqual(strip(no_rank(res[0][1])), strip(no_rank(no_radar(res[1][1]))))
 
 
 if __name__ == "__main__":
