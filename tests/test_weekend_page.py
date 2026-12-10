@@ -292,7 +292,8 @@ class CommentaryTest(Base):
     def test_good_commentary_rendered(self):
         code, _, err = self.run_with_commentary(GOOD_COMMENTARY)
         self.assertEqual(code, 0, err)
-        self.assertEqual(err, "")  # /2 で weather 欄が無ければ警告もない
+        # /2 で weather 欄が無ければ警告もない(2026-12-11: 星空レーダーの無いレポートの 1 行だけは出る。利用者の決定 2026-12-10)
+        self.assertEqual(err.replace(wp.RADAR_MISSING + "\n", ""), "")
         page = self.out.read_text(encoding="utf-8")
         self.assertIn('<div class="box good"><h3>土曜が本命</h3>', page)
         self.assertIn('<div class="box "><h3>日曜は一段下がる</h3>', page)  # neutral は色クラスなし

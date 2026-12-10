@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 from datetime import datetime, timedelta
 from html import escape
@@ -332,7 +333,9 @@ CSS = WIDE_CSS + (
 
 JS = (
     "(function(){var root=document.getElementById('%ID%');if(!root)return;"
-    "var D=JSON.parse(root.querySelector('.hmap-data').textContent);"
+    # データ(.hmap-data)は入れ物(root)のすぐ後ろに置いてある。root の中を探すと見つからず、ここで止まって
+    # 夜の切り替え・地点を押す・つまみが動かなかった(2026-12-11 に見つけた不具合)。すぐ後ろの要素を読む
+    "var de=root.querySelector('.hmap-data')||root.nextElementSibling;if(!de)return;var D=JSON.parse(de.textContent);"
     "var svg=root.querySelector('.hmap-svg'),night=D.start,tier=D.tier,sel=-1;"
     "function q(s){return root.querySelector(s);}"
     "function esc(s){return String(s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}"
@@ -485,3 +488,44 @@ def render(gid, listed, others, cloud=None, origin=None):
              f'<script type="application/json" class="hmap-data">{payload}</script>',
              f"<script>{JS.replace('%ID%', rid)}</script>"]
     return "".join(x for x in parts if x)
+
+
+# ---- 週末ページへの写し(2026-12-11。利用者の決定 2026-12-10「週末ページに、レポートの星空レーダーを載せる」) ----
+# --map real のレポートだけ、地図のかたまり(render の出力)の前後に HTML のコメントの目印を付ける(見た目は変わらない)。
+# scripts/weekend_page.py が目印で地図をそのまま取り出す(数値・マス・文を作り直さない)。nights は地図の夜(render の夜の並びと同じ順)。
+RADAR_BEGIN = "<!-- hoshibiyori-radar:begin course={gid} nights={nights} -->"
+RADAR_END = "<!-- hoshibiyori-radar:end course={gid} -->"
+_RADAR_RE = re.compile(r"<!-- hoshibiyori-radar:begin course=([a-z]+) nights=([0-9,-]*) -->(.*?)<!-- hoshibiyori-radar:end course=\1 -->", re.S)
+_DATA_RE = re.compile(r'(<script type="application/json" class="hmap-data">)(.*?)(</script>)', re.S)
+
+
+def marked(gid, part, listed):
+    """render の出力に、目印を前後に付ける(part が空なら空のまま)。listed: render に渡した一覧の地点。"""
+    if not part:
+        return part
+    nights = ",".join(d.isoformat() for d in sorted({s["night"] for s in listed}))
+    return RADAR_BEGIN.format(gid=gid, nights=nights) + part + RADAR_END.format(gid=gid)
+
+
+def find_radars(text):
+    """レポートの HTML → [{"course", "nights": [date], "html": 地図のかたまり}](目印の順)。目印が無ければ []。"""
+    from datetime import date
+    out = []
+    for m in _RADAR_RE.finditer(text):
+        nights = [date.fromisoformat(x) for x in m.group(2).split(",") if x]
+        out.append({"course": m.group(1), "nights": nights, "html": m.group(3)})
+    return out
+
+
+def with_start(part, start):
+    """地図のかたまりの、最初に開く夜(データの start)だけを差し替える。ほかは 1 文字も変えない。
+    夜の層・ボタンの表示は、読み込んだときにスクリプトが start に合わせる。"""
+    m = _DATA_RE.search(part)
+    if not m:
+        return part
+    data = json.loads(m.group(2).replace("<\\/", "</"))
+    if data.get("start") == start:
+        return part
+    data["start"] = start
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return part[:m.start(2)] + payload + part[m.end(2):]

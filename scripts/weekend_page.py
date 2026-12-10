@@ -37,6 +37,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import report_courses as rc  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import report_map  # noqa: E402  星空レーダーの取り出し(2026-12-11)
 from hb_paths import resolve_data_root  # noqa: E402
 
 ROOT = rc.ROOT
@@ -138,7 +140,8 @@ def load_report(text: str) -> dict:
     target = rc.parse_target_mode(root)
     courses = rc.parse_courses(root, target == "stars")
     return {"generated": generated, "target": target, "courses": courses, "wmap": parse_weather_map(root),
-            "moon": parse_moon_timeline(root, generated.date()), "footer": parse_footer(text)}
+            "moon": parse_moon_timeline(root, generated.date()), "footer": parse_footer(text),
+            "radars": report_map.find_radars(text)}
 
 
 # --- 解説JSON・アクセス注記 ---------------------------------------------------------------------
@@ -588,6 +591,41 @@ a { color:var(--accent); }
 """
 
 
+# --- 星空レーダー(2026-12-11。利用者の決定 2026-12-10) ------------------------------------------------
+# レポート(--map real)の地図を、目印でそのまま取り出して載せる(数値・マス・文を作り直さない)。最初に開く夜だけを、ページの夜に合わせる。
+RADAR_MISSING = "このレポートには星空レーダーがありません。`generate_report.py --map real` で作り直すと、週末ページにも出ます。"
+RADAR_OUT_OF_RANGE = "星空レーダー(雲つきの地図)は、今日からおよそ 3 晩先までの夜だけ描けます。このページの夜は、まだ範囲の外です。"
+RADAR_COURSE_NONE = "{label}の地図には、このページの夜がありません(一覧の地点がある夜だけを描いています)。"
+RADAR_LABELS = {"casual": "🚗 気軽コース", "hardcore": "🏔 硬派コース"}
+# 地図のかたまりが使う色の名前を、このページの色に結び付ける(この節の中だけ。ページの CSS は変えない)
+RADAR_CSS = (".wk-radar{--text-muted:var(--muted);--border:var(--line);--surface:var(--card);--surface-alt:var(--bg);"
+             "--accent-soft:rgba(47,91,216,.12)}"
+             ".wk-radar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;align-items:start}"
+             ".wk-radar-grid h3{margin:0 0 6px}")
+
+
+def render_radar(report: dict, nights: list[date]) -> str:
+    """星空レーダーの節。レポートに地図が無ければ ""(ページは今までと同じ)。
+    ページの夜が地図に 1 つも無ければ、地図を載せずに 1 行。"""
+    radars = report.get("radars") or []
+    if not radars:
+        return ""
+    want = set(nights)
+    blocks = []
+    for r in radars:
+        label = RADAR_LABELS.get(r["course"], r["course"])
+        start = next((i for i, d in enumerate(r["nights"]) if d in want), None)
+        if start is None:
+            blocks.append(f'<div><h3>{esc(label)}</h3><p class="note">{esc(RADAR_COURSE_NONE.format(label=label[2:]))}</p></div>')
+            continue
+        blocks.append(f'<div><h3>{esc(label)}</h3>{report_map.with_start(r["html"], start)}</div>')
+    if not any(d in want for r in radars for d in r["nights"]):
+        return (f'\n<section class="wk-radar"><h2>{esc(report_map.NAME)}</h2>'
+                f'<p class="note">{esc(RADAR_OUT_OF_RANGE)}</p></section>')
+    return (f'\n<section class="wk-radar"><style>{RADAR_CSS}</style><h2>{esc(report_map.NAME)}</h2>'
+            f'<div class="wk-radar-grid">{"".join(blocks)}</div></section>')
+
+
 def render_page(report: dict, nights: list[date], top: int, commentary: dict | None, notes: dict[str, str],
                 stale_banner: str = "", weather: dict | None = None) -> str:
     casual_names = {c["name"] for c in next(x for x in report["courses"] if x["id"] == "casual")["candidates"]}
@@ -616,7 +654,7 @@ def render_page(report: dict, nights: list[date], top: int, commentary: dict | N
 <p class="lead">hoshibiyoriの探索レポート(生成 {esc(gen)} JST)から作成。<strong>雲量は全天の平均で、方角ごとの雲は分かりません。</strong></p>
 {stale_banner}{lp_note}
 {render_verdict(commentary)}
-{render_weather(weather) if weather is not None else ""}
+{render_weather(weather) if weather is not None else ""}{render_radar(report, nights)}
 {sections}
 {render_table(report)}
 {render_extra(commentary)}
@@ -713,6 +751,8 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
     if stale:
         banner = (f'<p class="stale">【古いレポートです】生成日時 {esc(report["generated"].strftime("%Y-%m-%d %H:%M"))} JST は今日'
                   f'({esc(today)})ではありません。近日分の予報は更新されている可能性があり、判断の根拠にしないでください。</p>')
+    if not report.get("radars"):
+        print(RADAR_MISSING, file=sys.stderr)
     page = render_page(report, nights, args.top, commentary, notes, banner, weather)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")
