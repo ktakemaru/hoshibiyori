@@ -333,7 +333,9 @@ CSS = WIDE_CSS + (
 
 JS = (
     "(function(){var root=document.getElementById('%ID%');if(!root)return;"
-    "var D=JSON.parse(root.querySelector('.hmap-data').textContent);"
+    # データ(.hmap-data)は入れ物(root)のすぐ後ろに置いてある。root の中を探すと見つからず、ここで止まって
+    # 夜の切り替え・地点を押す・つまみが動かなかった(2026-12-11 に見つけた不具合)。すぐ後ろの要素を読む
+    "var de=root.querySelector('.hmap-data')||root.nextElementSibling;if(!de)return;var D=JSON.parse(de.textContent);"
     "var svg=root.querySelector('.hmap-svg'),night=D.start,tier=D.tier,sel=-1;"
     "function q(s){return root.querySelector(s);}"
     "function esc(s){return String(s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];});}"
