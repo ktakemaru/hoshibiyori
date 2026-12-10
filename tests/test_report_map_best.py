@@ -590,5 +590,61 @@ class SummaryLineAtLimit(unittest.TestCase):
                 self.assertTrue(line.endswith(f" / {src}"), line)
 
 
+class LimitTextWithoutHatch(unittest.TestCase):
+    """2026-12-10(利用者の決定): 上限で止められても、その地図に出す夜のどれにも斜線のマスが無いときは、
+    「斜線のマスは…」を言わず「予報の取得が利用の上限で途中で止まりました。」だけにする。MSM だけで計算した文は続ける。
+    斜線のマスがあるとき・上限で止められていないときの文は変えない。"""
+    ERR = LimitText.ERR
+    BEST = rm.CLOUD_TEXT_BEST.format(h=3, src=rm.CLOUD_SRC_CUT_MSM)
+
+    def test_cloud_text(self):
+        cloud = {"best_hours": 3, "source_text": rm.CLOUD_SRC_CUT_MSM}
+        for limit, without in ((rm.CLOUD_CUT, rm.CLOUD_CUT_NO_HATCH),
+                               (rm.CLOUD_CUT + rm.CLOUD_CUT_MSM_ONLY, rm.CLOUD_CUT_NO_HATCH + rm.CLOUD_CUT_MSM_ONLY)):
+            c = dict(cloud, limit_text=limit)
+            self.assertEqual(rm._cloud_text(c), self.BEST + limit)                 # 斜線のマスがある(今までどおり)
+            self.assertEqual(rm._cloud_text(c, True), self.BEST + limit)
+            self.assertEqual(rm._cloud_text(c, False), self.BEST + without)
+            self.assertNotIn("斜線", rm._cloud_text(c, False))
+        for src in (rm.CLOUD_SRC_BEST, rm.CLOUD_SRC_ECMWF_ONLY, rm.CLOUD_SRC_PARTIAL):     # 上限で止められていない → 変えない
+            c = {"best_hours": 3, "source_text": src, "limit_text": ""}
+            self.assertEqual(rm._cloud_text(c, False), rm._cloud_text(c, True))
+
+    def test_map_without_hatch(self):
+        # どの点も MSM に 1 時刻ずつ欠け(全部の点で ECMWF が要る)、ECMWF は 1 点目で 429。MSM のある時刻だけで全部のマスに値が出る
+        gaps = {"2026-10-17T22:00", "2026-10-18T23:00"}
+        err = self.ERR
+
+        class Cache(base.FakeCache):
+            def get_hourly(self, lat, lon, model, forecast_days, variables):
+                self.calls.append((lat, lon, model))
+                if model == gr.ECMWF_MODEL:
+                    raise err
+                self.call_count += 1
+                h = base.hourly_for({D17: 45.0, D18: 80.0})
+                h["cloud_cover"] = [None if t in gaps else v for t, v in zip(h["time"], h["cloud_cover"])]
+                return h
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            maps = gr.build_real_maps(Cache(), fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
+                                      base.msm_nights(), True)
+        self.assertIn("ECMWF は途中でやめました(残りは MSM だけ)", out.getvalue())
+        for gid in ("casual", "hardcore"):
+            html = maps[gid]
+            self.assertIn(rm.CLOUD_CUT_NO_HATCH + rm.CLOUD_CUT_MSM_ONLY, html)
+            self.assertNotIn(rm.CLOUD_CUT, html)
+            self.assertNotIn(rm.CLOUD_PARTIAL, html)
+            self.assertNotIn(rm.CLOUD_NIGHT_NONE, html)
+
+    def test_map_with_hatch_keeps_the_text(self):
+        # MSM の途中で 429 → 斜線のマスがある → 今までの文のまま
+        cache = base.FakeCache(fail_after=60, error=self.ERR)
+        with contextlib.redirect_stdout(io.StringIO()):
+            maps = gr.build_real_maps(cache, fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
+                                      base.msm_nights(), True)
+        self.assertIn(self.BEST + rm.CLOUD_CUT, maps["casual"])
+        self.assertNotIn(rm.CLOUD_CUT_NO_HATCH, maps["casual"])
+
+
 if __name__ == "__main__":
     unittest.main()

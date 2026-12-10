@@ -52,6 +52,8 @@ CLOUD_SRC_CUT_MSM = "MSM"                                  # ECMWF を 1 点も�
 CLOUD_SRC_CUT_SOME = "MSM、無い時刻は取れた所だけ ECMWF"   # ECMWF を取れた点もある
 CLOUD_CUT = "予報の取得が利用の上限で途中で止まったため、斜線のマスは雲の値を取れていません(雲が無いという意味ではありません)。"
 CLOUD_CUT_MSM_ONLY = "MSM の値が無い時刻があり ECMWF を取れなかった所は、MSM のある時刻だけで計算しています。"
+# 2026-12-10(利用者の決定): 上限で止められても、その地図に出す夜のどれにも斜線のマスが無いときは、CLOUD_CUT の代わりにこれ
+CLOUD_CUT_NO_HATCH = "予報の取得が利用の上限で途中で止まりました。"
 SEA_SENTENCE = "雲海の上に出る見込みです(地点より下の雲 {v:.0f} %)。地図の雲の色は地上から見上げた雲なので、この地点には当てはまりません。"
 SEA_LEGEND = "雲の上に出る見込みの地点"
 SEA_BADGE = "雲海の上の見込み"
@@ -360,10 +362,14 @@ JS = (
 )
 
 
-def _cloud_text(cloud):
-    """雲の説明の文(night_cloud_best の返り値から。上限で止められたときは、その文を後ろに足す)。"""
+def _cloud_text(cloud, hatched=True):
+    """雲の説明の文(night_cloud_best の返り値から。上限で止められたときは、その文を後ろに足す)。
+    hatched: その地図に出す夜のどれかに斜線(値の無い)のマスがあるか。無いときは「斜線のマスは…」を言わない(2026-12-10)。"""
+    limit = cloud.get("limit_text") or ""
+    if not hatched and limit.startswith(CLOUD_CUT):
+        limit = CLOUD_CUT_NO_HATCH + limit[len(CLOUD_CUT):]
     return (CLOUD_TEXT_BEST.format(h=cloud.get("best_hours", BEST_HOURS), src=cloud.get("source_text") or CLOUD_SRC_BEST)
-            + (cloud.get("limit_text") or ""))
+            + limit)
 
 
 def render(gid, listed, others, cloud=None, origin=None):
@@ -452,7 +458,7 @@ def render(gid, listed, others, cloud=None, origin=None):
                       f'<div class="hmap-cl"><div class="hmap-lg"><span>{B.swatch(0)} 雲が少ない({B.CLOUD_LOW_PCT} % 未満)</span>'
                       f'<span>{B.swatch(1)} 半分ほど</span><span>{B.swatch(2)} 多い({B.CLOUD_MANY_PCT} % 以上)</span>'
                       f'<span>{B.swatch(None)} 値が無い</span></div>'
-                      f'<p class="hmap-sub" style="margin-top:4px">{escape(_cloud_text(cloud))}<span class="hmap-cn">{escape(data_n[start]["cnote"])}</span></p></div>')
+                      f'<p class="hmap-sub" style="margin-top:4px">{escape(_cloud_text(cloud, any(cnotes)))}<span class="hmap-cn">{escape(data_n[start]["cnote"])}</span></p></div>')
         cloud_src = "雲は Open-Meteo(気象庁 MSM と ECMWF IFS 0.25 度)の全部の層の雲量の予報。"
     else:
         why = f"({cloud['stopped']})" if cloud and cloud.get("stopped") else ""
