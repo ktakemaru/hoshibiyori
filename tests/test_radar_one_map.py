@@ -75,5 +75,23 @@ class Numbers(unittest.TestCase):
         self.assertEqual([r["course"] for r in rm.find_radars(maps["all"])], ["all"])
 
 
+
+class DarkGround(unittest.TestCase):
+    """黒い地面と白い雲(2026-12-11。feature/radar-one-map の 2 つ目の commit)。biyori_map/ は変えずに report_map.py で描く。"""
+
+    def test_colors(self):
+        import biyori_map.base as B
+        p = tm.panel(tm.build("real"), "all")
+        self.assertIn(f'fill="{rm.DARK_LAND}" stroke="{rm.DARK_COAST}"', p)          # 陸地は黒
+        self.assertIn(f'fill="{rm.CLOUD_WHITE}" fill-opacity="{rm.CLOUD_WHITE_OPACITY[1]}"', p)
+        for old in (B.LAND, B.SEA, B.CLOUD, f'stroke="{B.RING}" stroke-width="0.8"', f'r="2" fill="{B.INK}"/>'):
+            self.assertNotIn(old, p)
+
+    def test_biyori_map_and_schema_unchanged(self):
+        import biyori_map.base as B
+        self.assertEqual((B.LAND, B.SEA, B.CLOUD), ("#F4F1E6", "#D6E8F5", "#7C8FB0"))
+        self.assertEqual(tm.build(map_mode="schema"), fx.build_html("stars"))
+
+
 if __name__ == "__main__":
     unittest.main()
