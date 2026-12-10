@@ -516,7 +516,9 @@ class SeaMark(unittest.TestCase):
             self.assertEqual(outs[0][0], 0)
             self.assertEqual(outs[0], outs[1])
             self.assertIsNotNone(weeks[0][1])
-            self.assertEqual(weeks[0], weeks[1])
+            # 2026-12-11: 星空レーダーつきのレポートからは、週末ページに星空レーダーの節が足される(利用者の決定 2026-12-10)。その節のほかは同じ
+            self.assertIn('<section class="wk-radar">', weeks[1][1])
+            self.assertEqual(weeks[0], (weeks[1][0], re.sub(r'\n<section class="wk-radar">.*?</section>', "", weeks[1][1], flags=re.S)))
 
 
 class WideMap(unittest.TestCase):

@@ -804,7 +804,8 @@ def build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, sta
             lambda lat, lon: cache.get_hourly(lat, lon, MSM_MODEL, MSM_MAX_FORECAST_DAYS, variables),
             frames, windows, stop_errors=(OpenMeteoDailyLimitError,), call_count=lambda: cache.call_count)
         print(report_map.summary_line(cloud))
-    maps = {k: report_map.render(k, v, others, cloud, origin) for k, v in listed.items()}
+    # 2026-12-11: 週末ページが取り出せるように、地図のかたまりの前後に目印(HTML のコメント。見た目は変わらない)
+    maps = {k: report_map.marked(k, report_map.render(k, v, others, cloud, origin), v) for k, v in listed.items()}
     if sea:
         maps["sea"] = {(s["night"].isoformat(), s["name"]) for v in listed.values() for s in v if "sea" in s}
     return maps

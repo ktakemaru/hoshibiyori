@@ -225,7 +225,10 @@ class ReadersStillWork(unittest.TestCase):
             self.assertEqual(res[0][0], res[1][0])
             self.assertIsNotNone(res[0][1])
             strip = lambda h: re.sub(r"report\d\.html", "report.html", h)  # noqa: E731
-            self.assertEqual(strip(res[0][1]), strip(res[1][1]))
+            # 2026-12-11: 星空レーダーつきのレポートからは、週末ページに星空レーダーの節が足される(利用者の決定 2026-12-10)。その節のほかは同じ
+            self.assertIn('<section class="wk-radar">', res[1][1])
+            no_radar = lambda h: re.sub(r'\n<section class="wk-radar">.*?</section>', "", h, flags=re.S)  # noqa: E731
+            self.assertEqual(strip(res[0][1]), strip(no_radar(res[1][1])))
 
 
 if __name__ == "__main__":
