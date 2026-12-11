@@ -65,13 +65,13 @@ py -m venv .venv
 | レポートの生成・天の川モード・主軸146地点(雲量が保存済み) | `generate_report.py` | 約2分 | 2026-11-15、Windows・自宅回線、利用者の実測(1.9分、通信0回) |
 | レポートの生成・星空・星座モード・主軸146地点(保存が足りない) | `generate_report.py` `--target stars` | 未実測 | — |
 | レポートの生成・星空・星座モード・主軸146地点(雲量が保存済み) | `generate_report.py` `--target stars` | 約21秒 | 2026-11-24、Windows、利用者の実測1回(20.9秒、API 0回) |
-| レポートの生成・星空・星座モード・主軸146地点・`--map real`(予報の保存が無いとき。地図の枠が広い日は長くなる) | `generate_report.py` `--target stars --map real` | 約6分 | 2026-12-10、Windows、Claude Code の中で実測1回(344.1秒、Open-Meteo 709回=探索221・地図の雲の MSM 284・ECMWF 204、地図の雲の格子点288) |
+| レポートの生成・星空・星座モード・主軸146地点・`--map real`(地図の雲の保存が無いとき。地図の枠が広い日は長くなる) | `generate_report.py` `--target stars --map real` | 約9分 | 2026-12-12、Windows、Claude Code の中で実測1回(531.1秒、Open-Meteo 1082回=探索0(地点の雲量は保存あり)・地図の雲の MSM 597・ECMWF 485、地図の雲の格子点624。全部の夜を描く形) |
 | 星空ガイド(数値JSON・描画) | `scripts/make_sky_guide.py`・`scripts/render_sky_guide.py` | 未実測 | — |
 | コースの取り出し | `scripts/report_courses.py` | 未実測 | — |
 | 週末ページ | `scripts/weekend_page.py` | 未実測 | — |
 | 天気図・ひまわりの取得 | `step5_cloud_forecast/jma_weather_map.py` ほか | 未実測 | — |
 | 薄明・月の時刻の先行計算 | `scripts/warm_astro_cache.py --days 30` | 未実測 | — |
-| 単体テスト | `py -X utf8 -m unittest discover -s tests` | 約2分 | 2026-11-24、Windows、Claude Code の中で実測(658件で108.6秒) |
+| 単体テスト | `py -X utf8 -m unittest discover -s tests` | 約2分 | 2026-12-12、Windows、Claude Code の中で実測(864件で115.2秒) |
 
 - `py generate_report.py`(引数なし): **Open-Meteo API 約220回(加えて気象庁へ、ひまわりの時刻一覧1回と赤外タイル最大12枚[3コマ×2×2、basetimeごとにキャッシュ]、天気図1セッション)**。所要時間の実測(2026-11-15、Windows、自宅回線): 主要146地点・天の川モードで雲量がキャッシュ済みなら約2分。**雲量のキャッシュが無い状態のレポート生成は 1.3.0 では未実測**。全897地点の探索(`explore_hoshibiyori.py`、星空モード)は Open-Meteo 約620回で、雲量のキャッシュが無い初回は約6分(通信617回)、同じ日の2回目は約10秒(通信0回)。固定の `report.html`(git管理外、.gitignore 済み)を上書きする。終了コード: 0=出力済み、2=失敗セル率20%以上・中止扱いの HTTP 429(下記)・基準地点(石廊崎)の MSM の予報が取得の失敗で空(`report.html` は更新しない)。429 は本文の `reason` で種類を分け、1分の上限(`minutely`)だけは65秒待って同じセルを取り直して続ける(1回の実行で合計5回まで。`grid_cache.MINUTELY_RETRY_WAIT_SEC`/`MINUTELY_RETRY_MAX`)。6回目と、`hourly`/`daily`/種類不明は中止して終了コード2。`explore_hoshibiyori.py` も同じ条件で終了コード2。
 - ひまわりの「雲域の割合」の参考値、`explore_hoshibiyori.py` の `--json-out`(項目の説明)と `--nights`、薄明・月の時刻の保存(`--astro-grid`・`scripts/warm_astro_cache.py`)、参考の情報(`sky_openness`・`winter_milky_way`)の説明は `docs/agents-details.md` の「第5節から移したもの」(2026-12-02 に字数のために移した。文は同じ)。
@@ -81,6 +81,7 @@ py -m venv .venv
 - ユーザーが「天の川にこだわらない」「星座」「冬」「明るい星・惑星を見たい」などと言ったら `--target stars`(星空・星座モード。銀河中心の高度・地形を条件にしない。出力は `report_stars.html` で `report.html` を上書きしない)を使う。天の川を撮るときは既定の `milkyway`。
 - `report.html` は追跡しない。生成日時が今日でなければ答えに使わない。
 - **利用者に見せるレポートを作るときは `--map real` を付ける**(頼まれていなくても。一覧の横が地図「星空レーダー」(夜の雲つき)になる。利用者の決定 2026-12-10)。付けないのは「地図なしで」「速く」と言われたときと、開発・テストのときだけ。プログラムの既定は今までの模式図のまま。地図の雲のマスを取るので通信と時間が増える(上の表の `--map real` の行。始まりの予告に出る)。呼び名は「星空レーダー」(予報から星空の見える場所を探す地図で、今の観測ではない)。説明は `docs/report-map.md`。
+- 星空レーダーは、予報のある全部の夜を夜ごとの上位で描く(登山レーダーにそろえた。先の夜は ECMWF で塗り、雲で絞り込んでいない。0 件の夜も地図を出す。2026-12-12。`docs/report-map.md`「登山レーダーにそろえる」)。
 
 ## 6. 保護領域(ユーザーの明示的な指示と承認なしに変えない)
 | 対象 | 場所 | 現在値・備考 |
