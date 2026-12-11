@@ -407,17 +407,18 @@ def _when(c: dict) -> str:
     return f"(狙い目 {esc(c['best_time'])})"
 
 
-FAR_CLOUD_TEXT = {"少ない": "雲が少ない予報", "半分ほど": "雲が半分ほどの予報"}   # 2026-12-12 朝: 地図の雲の段階(cloud_level)
+# 2026-12-12 朝: 地図の雲の段階(cloud_level)。2026-12-12 昼(利用者の決定 1): 先の夜は「少ない」だけなので、文は 1 つ
+FAR_CLOUD_TEXT = {"少ない": "雲が少ない予報"}
 
 
 def _far_cloud_rows(c: dict, pct: str) -> str:
-    """先の夜のカードの雲の行。雲で選んだ夜(cloud_level がある)は、地図の雲の段階と値を先に出し、参考晴天率は目安とする。
+    """先の夜のカードの雲の行。雲で選んだ夜(cloud_level がある)は、地図の雲の段階と値だけを出す
+    (2026-12-12 昼。利用者の決定 3: 地図の雲と数字が食い違うので、参考晴天率は出さない)。
     cloud_level が無い(雲で絞り込んでいない夜・前のレポート)は今までと同じ 1 行。"""
     if c.get("cloud_level") is None:
         return f'<div><dt>参考晴天率</dt><dd>{esc(pct)}<small>(粗い予報。足切りには使っていません)</small></dd></div>'
     return (f'<div><dt>地図の雲</dt><dd>{esc(FAR_CLOUD_TEXT.get(c["cloud_level"], c["cloud_level"]))}'
-            f'<small>(粗い予報。約{esc(c.get("cloud_pct"))}%)</small></dd></div>'
-            f'<div><dt>参考晴天率</dt><dd>{esc(pct)}<small>(目安)</small></dd></div>')
+            f'<small>(粗い予報。約{esc(c.get("cloud_pct"))}%)</small></dd></div>')
 
 
 def render_card(c: dict, rank: int, course_id: str, casual_names, islands, notes) -> str:
@@ -468,7 +469,7 @@ NIGHT_NOT_EXAMINED = "この夜は、予報の範囲の外か暗い時間帯が�
 FAR_CARDS_NOTE = ("この夜は先の予報(粗い予報)なので、雲では絞り込んでいません。"
                   "並びは光害と月の条件の順で、参考晴天率は目安です(レポートの計画用カレンダーと同じ)。")
 # 2026-12-12 朝(利用者の決定): 先の夜を雲で選んだ夜(night_tops の "cloud")の 1 行。雲で選べなかった夜は FAR_CARDS_NOTE のまま
-FAR_CARDS_NOTE_CLOUD = ("先の夜は、粗い予報(ECMWF)の雲が少ない地点から選んでいます(足りないときは、雲が半分ほどの地点を後ろに)。"
+FAR_CARDS_NOTE_CLOUD = ("先の夜は、粗い予報(ECMWF)の雲が少ない地点だけから選んでいます。"
                         "並びは光害と月の条件の順です。先の予報なので、雲の出方は変わりやすいです。")
 
 
