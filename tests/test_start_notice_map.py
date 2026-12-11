@@ -35,7 +35,8 @@ class MapStartNotice(unittest.TestCase):
         e = te.BY_KEY["report/stars/map"]
         self.assertEqual(got, f"2 地点の星空の条件を調べてレポートを作ります(時間の目安: {e.text}({te.MAP_NOTE}))\n")
         self.assertEqual(got, "2 地点の星空の条件を調べてレポートを作ります"
-                              "(時間の目安: 約6分(予報の保存が無いとき。保存が残っていれば短くなります))\n")
+                              "(時間の目安: 約9分(予報の保存が無いとき。保存が残っていれば短くなります))\n")
+        # 2026-12-12: 約6分 → 約9分(星空レーダーが全部の夜を描く形にして測り直した。time_estimates.py の report/stars/map)
 
     def test_schema_and_default_are_unchanged(self):
         with mock.patch.object(te, "cache_state", lambda *a, **k: te.CacheState(**vars(FAKE_STATE))):

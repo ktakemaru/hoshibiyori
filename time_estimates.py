@@ -58,16 +58,18 @@ ESTIMATES: tuple[Estimate, ...] = (
              20.9, "約21秒", _USER_1124 + "(20.9秒、API 0回)"),
     # 2026-12-10: 地図の雲の ECMWF を MSM が欠けた点だけにしたあと、予報の保存が無い状態で 1 回測った値に直した(利用者の決定 2026-12-10)。
     # 前の値は 2026-12-09 の 142.9 秒(雲量は保存済み・地図の雲の MSM は保存なし)
-    Estimate("report/stars/map", "レポートの生成・星空・星座モード・主軸146地点・`--map real`(予報の保存が無いとき。地図の枠が広い日は長くなる)",
-             f"{_REPORT} `--target stars --map real`", 344.1, "約6分",
-             "2026-12-10、Windows、Claude Code の中で実測1回(344.1秒、Open-Meteo 709回=探索221・地図の雲の MSM 284・ECMWF 204、地図の雲の格子点288)"),
+    # 2026-12-12: 星空レーダーが予報のある全部の夜を描く形(feature/radar-align)にして、1 回測った値に直した。前の値は 2026-12-10 の
+    # 344.1 秒(Open-Meteo 709 回・格子点 288)。今回は地点の雲量が保存済みだったので、保存が無いときは探索の通信(約 220 回)のぶん長くなる
+    Estimate("report/stars/map", "レポートの生成・星空・星座モード・主軸146地点・`--map real`(地図の雲の保存が無いとき。地図の枠が広い日は長くなる)",
+             f"{_REPORT} `--target stars --map real`", 531.1, "約9分",
+             "2026-12-12、Windows、Claude Code の中で実測1回(531.1秒、Open-Meteo 1082回=探索0(地点の雲量は保存あり)・地図の雲の MSM 597・ECMWF 485、地図の雲の格子点624。全部の夜を描く形)"),
     Estimate("skyguide", "星空ガイド(数値JSON・描画)", "`scripts/make_sky_guide.py`・`scripts/render_sky_guide.py`", None, UNMEASURED, "—"),
     Estimate("courses", "コースの取り出し", "`scripts/report_courses.py`", None, UNMEASURED, "—"),
     Estimate("weekend", "週末ページ", "`scripts/weekend_page.py`", None, UNMEASURED, "—"),
     Estimate("weathermap", "天気図・ひまわりの取得", "`step5_cloud_forecast/jma_weather_map.py` ほか", None, UNMEASURED, "—"),
     Estimate("warm_astro", "薄明・月の時刻の先行計算", "`scripts/warm_astro_cache.py --days 30`", None, UNMEASURED, "—"),
-    Estimate("tests", "単体テスト", "`py -X utf8 -m unittest discover -s tests`", 108.6,
-             "約2分", "2026-11-24、Windows、Claude Code の中で実測(658件で108.6秒)"),
+    Estimate("tests", "単体テスト", "`py -X utf8 -m unittest discover -s tests`", 115.2,
+             "約2分", "2026-12-12、Windows、Claude Code の中で実測(864件で115.2秒)"),
 )
 BY_KEY = {e.key: e for e in ESTIMATES}
 
