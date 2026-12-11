@@ -168,6 +168,26 @@ class GridCacheRateLimitTest(unittest.TestCase):
             self.assertEqual(len(cache.failures), 1)
         self.assertEqual(self.sleeps, [])
 
+    def test_only_daily_abort_says_when_the_day_turns(self):
+        # 2026-12-12: 1日の上限のときだけ、提供元の1日の区切り(UTCの0時・日本時間の9時ごろ)を案内する。ほかの文は今のまま
+        import grid_cache
+        texts = {}
+        for kind in ("minutely", "hourly", "daily", "unknown"):
+            cache = GridCloudCache(cache_dir=self._tmp.name)
+            cache._sleep = self.sleeps.append
+            cache.minutely_waits = grid_cache.MINUTELY_RETRY_MAX
+            with mock.patch("grid_cache._fetch_hourly_detailed", side_effect=[self.limit(kind, "r")]):
+                with self.assertRaises(cloud_forecast.OpenMeteoDailyLimitError) as cm:
+                    cache.get_hourly(35.0, 139.0, "jma_msm", 4, "cloudcover")
+            texts[kind] = str(cm.exception)
+        self.assertTrue(texts["daily"].endswith(grid_cache.DAILY_LIMIT_NOTE))
+        self.assertIn("UTCの0時(日本時間の9時ごろ)", texts["daily"])
+        self.assertNotIn("明日", texts["daily"])
+        for kind in ("minutely", "hourly", "unknown"):
+            self.assertNotIn("UTC", texts[kind])
+            self.assertTrue(texts[kind].endswith("以降の取得を中止します"), texts[kind])
+        self.assertEqual(self.sleeps, [])
+
     def test_legacy_outcome_without_kind_aborts(self):
         with self.assertRaises(cloud_forecast.OpenMeteoDailyLimitError):
             self.get(35.0, FetchOutcome(None, reason="HTTP 429", rate_limited=True))

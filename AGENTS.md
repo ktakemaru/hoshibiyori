@@ -102,6 +102,7 @@ py -m venv .venv
 - タイル(DEM・ひまわり)・Black Marble の生データ・格子セルのディスクキャッシュを無効化しない。新規取得の小休止(`gsi_dem.py` `_POLITE_DELAY_SEC` など)を削らない。識別可能な User-Agent を維持する。
 - Nominatim は1秒1リクエスト以下(`reverse_geocode.py` `MIN_REQUEST_INTERVAL_SEC`)。
 - HTTP 429 で中止したら(1分の上限の65秒待ちはコードが自動で行う。それ以外の429と、待ちの回数の上限を超えたとき)、そのままユーザーに報告する。手で再実行を重ねる・別経路・リトライの連打・キャッシュの手作りで回避しない。通信の間隔の調整(`cloud_forecast.PACING_LIMIT_PER_MINUTE`)を削らない。
+- 1日の上限(`daily`)の429で止まったら、答えには「明日」ではなく「日本時間の9時ごろ(見込み)を過ぎてから」と書く。その日は取り直さない(`docs/agents-details.md`「1日の上限の案内」)。
 - 単体テストは通信しない(`requests.get` 等をモック)。テストのために実通信しない。
 
 ## 8. PowerShell の注意
