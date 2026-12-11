@@ -400,7 +400,8 @@ def main(argv: list[str] | None = None, now: datetime | None = None, **plan_kw) 
 
 def write_map(night: date, verdict: str, json_path: Path, out: Path, cache=None) -> bool:
     """--map-html(2026-12-12): 判定が「使える」ときだけ、その夜の星空レーダーを out に書き、「地図:」の 1 行を出す。
-    地図の雲の取得の 1 行は標準エラーへ。終了コードは変えない(地図を作れなくても、答えは文でできる)。"""
+    地図の雲の取得の 1 行は標準エラーへ。終了コードは変えない(地図を作れなくても、答えは文でできる)。
+    先の夜を雲で選んだときだけ、続けて「答えの一覧の順(地図の番号): 1 地点 / 2 地点 …」の 1 行(order_line)を出す。"""
     if verdict != USE:
         print("地図: 作っていません(この夜の保存がまだ使えません。探索のあとに、もう一度実行してください)")
         return False
@@ -412,7 +413,8 @@ def write_map(night: date, verdict: str, json_path: Path, out: Path, cache=None)
     if cache is None:
         from grid_cache import GridCloudCache
         cache = GridCloudCache()
-    page, line = anm.render_page(load(json_path), night, cache, stop_errors=(OpenMeteoDailyLimitError,))
+    order: dict = {}
+    page, line = anm.render_page(load(json_path), night, cache, stop_errors=(OpenMeteoDailyLimitError,), order=order)
     if page is None:
         print(line)
         return False
@@ -420,7 +422,19 @@ def write_map(night: date, verdict: str, json_path: Path, out: Path, cache=None)
     out.write_text(page, encoding="utf-8")
     print(line, file=sys.stderr)
     print(f"地図: {out.resolve()}")
+    if "names" in order:        # 2026-12-12 昼(利用者の決定 2): 先の夜を雲で選んだときだけ。答えの一覧はこの順(地図の番号)で書く
+        print(order_line(order["names"]))
     return True
+
+
+ORDER_EMPTY = "答えの一覧の順(地図の番号): なし(雲が少ない地点がありません。条件を通った地点が無いと答える)"
+
+
+def order_line(names: list) -> str:
+    """先の夜を雲で選んだときの「答えの一覧の順」の 1 行(2026-12-12 昼)。3 晩先までの夜は出さない(night_rank の順のまま)。"""
+    if not names:
+        return ORDER_EMPTY
+    return "答えの一覧の順(地図の番号): " + " / ".join(f"{i} {n}" for i, n in enumerate(names, 1))
 
 
 if __name__ == "__main__":

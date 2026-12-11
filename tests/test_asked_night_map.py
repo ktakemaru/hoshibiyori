@@ -137,18 +137,60 @@ class FarNightByCloud(unittest.TestCase):
         ss = map_data(page)["n"][0]["s"]
         return sorted((p["n"], p["nm"]) for p in ss if p["t"] == 1), [p for p in ss if p["t"] == 2], line, ss
 
-    def test_cloudy_sites_are_left_out_and_half_follows(self):
+    def test_only_clear_sites_are_picked(self):
+        # 2026-12-12 昼(利用者の決定 1): 「少ない」だけ。前は「半分ほど」の地点3・4 も後ろに続いた(番号 3・4)
         sites = [site(k, rank=k) for k in range(1, 9)]          # 地点1・2 は少ない、3・4 は半分ほど、5〜8 は多い
         pins, others, line, ss = self.pins(sites, LatCache())
-        self.assertEqual(pins, [(1, "地点1"), (2, "地点2"), (3, "地点3"), (4, "地点4")])
+        self.assertEqual(pins, [(1, "地点1"), (2, "地点2")])
         self.assertEqual(others, [])
         self.assertIn("先の夜の地点を選ぶ雲", line)
         info = {p["nm"]: p["i"] for p in ss}
-        self.assertIn(rm.FAR_PICK_TEXT[0], info["地点1"])
-        self.assertIn(rm.FAR_PICK_TEXT[1], info["地点3"])
+        self.assertIn(rm.FAR_PICK_TEXT, info["地点1"])
+        self.assertNotIn("地点3", info)
         page, _ = anm.render_page(data(night=self.FAR, regime="ECMWF", sites=sites), self.FAR, LatCache())
-        self.assertIn(anm.FAR_LEAD, page)                       # 番号が答えの一覧の順位と違うことを書く
+        self.assertIn(anm.FAR_LEAD, page)                       # 答えの一覧も地図の番号の順で書くことを言う
+        self.assertNotIn("答えの一覧の順位とは違います", page)
         self.assertNotIn(anm.LEAD_NUMBERS, page)
+
+    def test_half_only_far_night_is_empty(self):
+        # 「少ない」が無い夜は、「半分ほど」のマスに地点があっても 0 件
+        sites = [site(k, rank=k - 2) for k in (3, 4)]
+        pins, others, _, _ = self.pins(sites, LatCache())
+        self.assertEqual((pins, others), ([], []))
+        order = {}
+        page, _ = anm.render_page(data(night=self.FAR, regime="ECMWF", sites=sites), self.FAR, LatCache(), order=order)
+        self.assertIn(rm.NIGHT_EMPTY, map_data(page)["n"][0]["cnt"])
+        self.assertEqual(order, {"names": []})
+        self.assertIn(anm.FAR_LEAD, page)
+
+    def test_answer_order_is_the_map_numbers(self):
+        # 2026-12-12 昼(利用者の決定 2): 答えの一覧は地図の番号と同じ地点・同じ順。night_rank と違う並びでも地図の番号の順
+        sites = [site(5, rank=1), site(2, rank=2), site(3, rank=3), site(1, rank=4)]
+        order = {}
+        page, _ = anm.render_page(data(night=self.FAR, regime="ECMWF", sites=sites), self.FAR, LatCache(), order=order)
+        pins = sorted((p["n"], p["nm"]) for p in map_data(page)["n"][0]["s"] if p["t"] == 1)
+        self.assertEqual(pins, [(1, "地点2"), (2, "地点1")])
+        self.assertEqual(order["names"], [nm for _, nm in pins])
+        self.assertEqual(an.order_line(order["names"]), "答えの一覧の順(地図の番号): 1 地点2 / 2 地点1")
+        self.assertEqual(an.order_line([]), an.ORDER_EMPTY)
+
+    def test_write_map_prints_the_order_only_for_far_nights(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "e.json"
+            out = Path(tmp) / "m.html"
+            p.write_text(json.dumps(data(night=self.FAR, regime="ECMWF", sites=[site(k, rank=k) for k in range(1, 9)]),
+                                    ensure_ascii=False), encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                an.write_map(self.FAR, an.USE, p, out, cache=LatCache())
+            lines = buf.getvalue().splitlines()
+            self.assertTrue(lines[0].startswith("地図: "))
+            self.assertEqual(lines[1:], ["答えの一覧の順(地図の番号): 1 地点1 / 2 地点2"])
+            p.write_text(json.dumps(data(sites=[site(k, rank=k) for k in range(1, 9)]), ensure_ascii=False), encoding="utf-8")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                an.write_map(NIGHT, an.USE, p, out, cache=LatCache())
+            self.assertEqual(len(buf.getvalue().splitlines()), 1)        # 3 晩先までの夜は今までと同じ(地図の 1 行だけ)
 
     def test_all_cloud_far_night_is_empty_with_a_map(self):
         page, _ = anm.render_page(data(night=self.FAR, regime="ECMWF", sites=[site(k, rank=k) for k in range(5, 9)]),
@@ -162,6 +204,9 @@ class FarNightByCloud(unittest.TestCase):
         self.assertEqual(len([p for p in map_data(page)["n"][0]["s"] if p["t"] == 1]), 8)
         self.assertNotIn("先の夜の地点を選ぶ雲", line)
         self.assertIn(anm.LEAD_NUMBERS, page)
+        order = {}
+        anm.render_page(data(sites=sites), NIGHT, LatCache(), order=order)
+        self.assertEqual(order, {})                                      # 3 晩先までの夜は night_rank の順のまま
 
 
 class Cli(unittest.TestCase):
