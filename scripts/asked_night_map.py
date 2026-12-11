@@ -8,6 +8,8 @@
   MSM の範囲の外の夜(`forecast_regime == "ECMWF"`)は ECMWF だけで塗られ、「先の予報」の 1 行が出る(`report_map.FAR_NOTE`)。
   格子点は GridCloudCache から読む(探索が取った点は保存から。ほかは通信する)。
 - 条件を通った地点が 0 の夜も、雲だけの地図を出す(「この夜は、条件を通った地点がありません。」)。
+- 先の夜(2026-12-12 朝。利用者の決定): 地点の入るマスの雲(地図と同じ値)が「少ない」所から選び、足りなければ「半分ほど」を後ろに、
+  「多い」所は入れない(pick_far_sites。レポートの先の夜と同じ決まり)。3 晩先までの夜は変えない。
 - 点数・順位・候補に残す条件は変えない(JSON の値を並べるだけ)。
 """
 from __future__ import annotations
@@ -134,6 +136,28 @@ def fetch_cloud(listed, origin, night: date, window, cache, stop_errors=()):
         call_count=lambda: getattr(cache, "call_count", 0))
 
 
+def pick_far_sites(sites, night: date, window, cache, stop_errors=()):
+    """先の夜(ECMWF の夜)の地点を、地図と同じ雲で選ぶ(2026-12-12 朝。利用者の決定。レポートの night_tops と同じ決まり)。
+    並びはそのままで、地点の入るマスの雲が「少ない」所を TOP_N 件まで、足りなければ「半分ほど」を後ろに(report_map.pick_by_cloud)。
+    「多い」と値の無いマスの地点は入れない。→ (並べた地点(選んだ地点 + 雲の条件を通ったほかの地点), {地点の名前: (段階, 値)}, 画面の 1 行)。
+    その夜のマスの値が 1 つも取れなければ、今までと同じ(sites のまま、{})。"""
+    from cloud_forecast import ECMWF_MAX_FORECAST_DAYS, ECMWF_MODEL, MSM_MAX_FORECAST_DAYS, MSM_MODEL
+    from elevation_cloud import level_hourly_vars
+    variables = level_hourly_vars()
+    cells = {report_map.cell_id(s["lat"], s["lon"]) for s in sites}
+    cloud = report_map.cells_cloud(
+        lambda lat, lon: cache.get_hourly(lat, lon, ECMWF_MODEL, ECMWF_MAX_FORECAST_DAYS, variables),
+        lambda lat, lon: cache.get_hourly(lat, lon, MSM_MODEL, MSM_MAX_FORECAST_DAYS, variables),
+        cells, {night.isoformat(): window}, stop_errors=stop_errors, call_count=lambda: getattr(cache, "call_count", 0))
+    vals = ((cloud or {}).get("nights") or {}).get(night.isoformat()) or {}
+    if not vals:
+        return sites, {}, (report_map.cloud_summary_line(cloud, len(cells)) if cloud else "")
+    value = lambda s: vals.get(report_map.cell_id(s["lat"], s["lon"]))  # noqa: E731
+    level = lambda s: report_map.cloud_level(value(s))  # noqa: E731
+    chosen, rest = report_map.pick_by_cloud(sites, level, TOP_N)
+    return chosen + rest, {s["name"]: (level(s), value(s)) for s in chosen + rest}, report_map.cloud_summary_line(cloud, len(cells))
+
+
 def render_page(data: dict, night: date, cache, stop_errors=()) -> tuple[str | None, str]:
     """→ (HTML, 画面の 1 行)。この夜の結果が JSON に無ければ (None, 理由)。"""
     sites, info, src = night_sites(data, night)
@@ -143,8 +167,15 @@ def render_page(data: dict, night: date, cache, stop_errors=()) -> tuple[str | N
     if window is None:
         return None, f"地図: 作っていません({night.month}/{night.day} の夜は、暗い時間帯がありません)"
     origin = {"name": report_map.ORIGIN_NAME, "lat": TOKYO_LAT, "lon": TOKYO_LON}
-    listed, others = listed_and_others(sites, night)
     far = {night} if (info.get("forecast_regime") == "ECMWF") else set()
+    levels, pick_line = {}, ""
+    if far:                     # 2026-12-12 朝: 先の夜は、地図と同じ雲で選ぶ(3 晩先までの夜は変えない)
+        sites, levels, pick_line = pick_far_sites(sites, night, window, cache, stop_errors)
+    listed, others = listed_and_others(sites, night)
+    for d in listed + others[night]:
+        if d["name"] in levels:
+            lv, v = levels[d["name"]]
+            d["info"] += f"{report_map.FAR_PICK_TEXT[lv]}(地図の雲 約{v:.0f}%)。"
     cloud = fetch_cloud(listed, origin, night, window, cache, stop_errors)
     part = report_map.render("night", listed, others, cloud, origin, nights=[night], far=far, fit=True)
     made = (data.get("generated_at") or "")[:16].replace("T", " ")
@@ -154,4 +185,4 @@ def render_page(data: dict, night: date, cache, stop_errors=()) -> tuple[str | N
             f"<style>{PAGE_CSS}</style></head><body><main><h1>{html.escape(title)}</h1>"
             f'<p class="lead">ホシビヨリの探索(作成 {html.escape(made)} JST)から作成。番号はこの夜の順位です。</p>'
             f"{part}</main></body></html>\n")
-    return page, report_map.summary_line(cloud)
+    return page, (pick_line + "\n" if pick_line else "") + report_map.summary_line(cloud)

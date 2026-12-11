@@ -116,6 +116,50 @@ class Page(unittest.TestCase):
         self.assertEqual((anm.TOKYO_LAT, anm.TOKYO_LON), (gr.TOKYO_LAT, gr.TOKYO_LON))
 
 
+class LatCache(FakeCache):
+    """ECMWF の雲は格子点の緯度で決まる(36.75 以上 90・36.25〜36.75 は 45・それより南 10)。2026-12-12 朝。
+    マスの値は四隅の平均: 地点1・2 のマス 27.5(少ない)、地点3・4 は 45(半分ほど)、地点5〜8 は 67.5 か 90(多い)。"""
+
+    def get_hourly(self, lat, lon, model, forecast_days, variables):
+        h = super().get_hourly(lat, lon, model, forecast_days, variables)
+        if model == gr.MSM_MODEL:
+            return h
+        v = 90.0 if lat >= 36.75 else 45.0 if lat >= 36.25 else 10.0
+        return dict(h, cloud_cover=[v] * len(h["cloud_cover"]))
+
+
+class FarNightByCloud(unittest.TestCase):
+    """先の夜を聞かれたときも、レポートと同じく雲で選ぶ(2026-12-12 朝)。地点 k の緯度は 36.0 + k × 0.1。"""
+    FAR = date(2026, 12, 19)
+
+    def pins(self, sites, cache):
+        page, line = anm.render_page(data(night=self.FAR, regime="ECMWF", sites=sites), self.FAR, cache)
+        ss = map_data(page)["n"][0]["s"]
+        return sorted((p["n"], p["nm"]) for p in ss if p["t"] == 1), [p for p in ss if p["t"] == 2], line, ss
+
+    def test_cloudy_sites_are_left_out_and_half_follows(self):
+        sites = [site(k, rank=k) for k in range(1, 9)]          # 地点1・2 は少ない、3・4 は半分ほど、5〜8 は多い
+        pins, others, line, ss = self.pins(sites, LatCache())
+        self.assertEqual(pins, [(1, "地点1"), (2, "地点2"), (3, "地点3"), (4, "地点4")])
+        self.assertEqual(others, [])
+        self.assertIn("先の夜の地点を選ぶ雲", line)
+        info = {p["nm"]: p["i"] for p in ss}
+        self.assertIn(rm.FAR_PICK_TEXT[0], info["地点1"])
+        self.assertIn(rm.FAR_PICK_TEXT[1], info["地点3"])
+
+    def test_all_cloud_far_night_is_empty_with_a_map(self):
+        page, _ = anm.render_page(data(night=self.FAR, regime="ECMWF", sites=[site(k, rank=k) for k in range(5, 9)]),
+                                  self.FAR, LatCache())
+        self.assertIn(rm.NIGHT_EMPTY, map_data(page)["n"][0]["cnt"])
+        self.assertIn('<g class="hmap-cw">', page)
+
+    def test_msm_night_is_not_filtered(self):
+        sites = [site(k, rank=k) for k in range(1, 9)]
+        page, line = anm.render_page(data(sites=sites), NIGHT, LatCache())
+        self.assertEqual(len([p for p in map_data(page)["n"][0]["s"] if p["t"] == 1]), 8)
+        self.assertNotIn("先の夜の地点を選ぶ雲", line)
+
+
 class Cli(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
