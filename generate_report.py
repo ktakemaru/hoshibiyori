@@ -779,17 +779,54 @@ def sea_index_by_site(finals, sites, cache) -> dict:
     return out
 
 
+COURSE_NAMES_ON_MAP = {"casual": "気軽コース", "hardcore": "硬派コース", "both": "気軽コース・硬派コースの両方"}
+
+
+def one_map_numbers(tier2_casual, tier2_hardcore) -> tuple[list[int], list[int]]:
+    """1 枚の地図の通しの番号(2026-12-11。仮置き)。気軽コースが 1〜N、硬派コースはその続き。
+    両方のコースに入っている (夜, 地点) は気軽コースの番号を使う(同じ地点は同じ番号)。→ (気軽の番号の並び, 硬派の番号の並び)。"""
+    key = lambda c: (c.night_date, c.site_name)  # noqa: E731
+    num = {key(c): i for i, c in enumerate(tier2_casual, 1)}
+    casual = list(range(1, len(tier2_casual) + 1))
+    hard, nxt = [], len(tier2_casual)
+    for c in tier2_hardcore:
+        if key(c) not in num:
+            nxt += 1
+            num[key(c)] = nxt
+        hard.append(num[key(c)])
+    return casual, hard
+
+
+def one_map_sites(tier2_casual, tier2_hardcore, sea: dict | None = None) -> list[dict]:
+    """1 枚の地図に置く一覧の地点(番号は one_map_numbers)。押したときの文の先頭にコースの名前。
+    地図の上ではコースを色・形で分けない(利用者の案 2026-12-11)。"""
+    cn, hn = one_map_numbers(tier2_casual, tier2_hardcore)
+    hard_keys = {(c.night_date, c.site_name) for c in tier2_hardcore}
+    out = []
+    for c, n in zip(tier2_casual, cn):
+        s = _map_site(c, n, sea)
+        s["info"] = COURSE_NAMES_ON_MAP["both" if (c.night_date, c.site_name) in hard_keys else "casual"] + "。" + s["info"]
+        out.append(s)
+    for c, n in zip(tier2_hardcore, hn):
+        if n > len(tier2_casual):
+            s = _map_site(c, n, sea)
+            s["info"] = COURSE_NAMES_ON_MAP["hardcore"] + "。" + s["info"]
+            out.append(s)
+    return out
+
+
 def build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, stars_mode: bool = False, *,
                     sea: dict | None = None) -> dict:
-    """気軽コース・硬派コースの地図(--map real)。→ {"casual": HTML, "hardcore": HTML}。
+    """星空レーダー(--map real)。2026-12-11(作業ブランチ feature/radar-one-map): 気軽・硬派の一覧の地点を 1 枚の地図にまとめた。
+    → {"all": HTML, "numbers": {"casual": [...], "hardcore": [...]}}(番号は one_map_numbers。カードの番号もこれ)。
+    以下は 2 枚だったときからの説明(雲の取り方は同じ):
     夜の雲は、地図の枠のマスの四隅の ECMWF・MSM の格子点を、探索と同じ引数(モデル・日数・変数の並び)で GridCloudCache から読む
     (探索が取った格子点は通信しない)。429 などで取れなくても、レポートの結果・終了コードは変えない(取れた分だけを塗る)。
     塗り方は 1 つ(利用者の決定 2026-12-09: MSM 優先・夜のうち、いちばん晴れる続きの 3 時間。report_map.night_cloud_best)。
     塗り方を選ぶ引数は無い(2026-12-10 の利用者の決定で、1 つの値しか受けない引数を無くした)。
     sea: sea_index_by_site の返り値(「雲の上」の印とカードの印。無ければ印なし)。返り値の "sea" は印を付けた (夜, 地点) の set。"""
     origin = {"name": report_map.ORIGIN_NAME, "lat": TOKYO_LAT, "lon": TOKYO_LON}
-    listed = {"casual": [_map_site(c, i, sea) for i, c in enumerate(tier2_casual, 1)],
-              "hardcore": [_map_site(c, i, sea) for i, c in enumerate(tier2_hardcore, 1)]}
+    listed = {"all": one_map_sites(tier2_casual, tier2_hardcore, sea)}
     others: dict = {}
     for f in finals:
         others.setdefault(f.night_date, []).append(_map_site(f, 0, sea))
@@ -806,6 +843,8 @@ def build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, sta
         print(report_map.summary_line(cloud))
     # 2026-12-11: 週末ページが取り出せるように、地図のかたまりの前後に目印(HTML のコメント。見た目は変わらない)
     maps = {k: report_map.marked(k, report_map.render(k, v, others, cloud, origin), v) for k, v in listed.items()}
+    cn, hn = one_map_numbers(tier2_casual, tier2_hardcore)
+    maps["numbers"] = {"casual": cn, "hardcore": hn}
     if sea:
         maps["sea"] = {(s["night"].isoformat(), s["name"]) for v in listed.values() for s in v if "sea" in s}
     return maps
@@ -871,8 +910,11 @@ def _sea_badge(c, sea) -> str:
 
 
 def render_candidate_group(cards, group_title: str, group_note: str, empty_note: str, weather_note: str = "",
-                           stars_mode: bool = False, map_panel: str | None = None, sea: set | None = None) -> str:
+                           stars_mode: bool = False, map_panel: str | None = None, sea: set | None = None,
+                           numbers: list[int] | None = None) -> str:
     """map_panel: 図の枠(map-panel)の中身。None なら今までの模式図(--map schema)。--map real のときは report_map の地図。
+    "" なら図の枠を置かない(1 枚の地図をほかのコースの枠に置いたとき。2026-12-11)。
+    numbers: カードの番号(1 枚の地図の通しの番号。無ければ今までどおり 1, 2, …)。
     sea: 「雲海の上の見込み」の印を付ける (夜の日付 iso, 地点の名前) の set(2026-12-09。--map real のときだけ。無ければ今までと同じ)。"""
     weather_html = f'<p class="weather-note">🌤 {html.escape(weather_note)}</p>' if weather_note else ""
 
@@ -887,6 +929,8 @@ def render_candidate_group(cards, group_title: str, group_note: str, empty_note:
 
     cards_html = []
     for i, c in enumerate(cards, 1):
+        if numbers:
+            i = numbers[i - 1]
         origin_label = ORIGIN_LABELS.get(c.origin, c.origin)
         dist_km = distance_from_tokyo_km(c.site_lat, c.site_lon)
         cards_html.append(f"""
@@ -910,6 +954,14 @@ def render_candidate_group(cards, group_title: str, group_note: str, empty_note:
             </div>
           </div>""")
 
+    if map_panel == "":
+        return f"""
+        <div class="cand-group">
+          <h3 class="group-title">{html.escape(group_title)}</h3>
+          <p class="group-note">{html.escape(group_note)}</p>
+          {weather_html}
+          <div class="cand-grid">{"".join(cards_html)}</div>
+        </div>"""
     return f"""
         <div class="cand-group">
           <h3 class="group-title">{html.escape(group_title)}</h3>
@@ -1214,12 +1266,18 @@ def render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count: int,
         empty_note = (f"精密予報(MSM)圏内に{msm_nights_count}夜ありますが、条件(視界遮蔽雲量など)を満たす"
                        "候補地点が見つかりませんでした。3段目(計画用)の見込み情報もあわせてご確認ください。")
 
+    panels = {k: (real_maps or {}).get(k) for k in ("casual", "hardcore")}
+    numbers = (real_maps or {}).get("numbers") or {}
+    if real_maps and "all" in real_maps:
+        # 1 枚の地図(2026-12-11): カードのある最初のコースの枠に置き、もう一方のコースは枠を置かない
+        first = "casual" if tier2_casual or not tier2_hardcore else "hardcore"
+        panels = {k: (real_maps["all"] if k == first else "") for k in ("casual", "hardcore")}
     casual_html = render_candidate_group(
         tier2_casual, f"気軽コース TOP{len(tier2_casual) or TOP_N_TIER2}",
         f"東京から直線距離{CASUAL_RADIUS_KM:.0f}km圏内(車で概ね4〜5時間の目安)・離島や本格的な登山・"
         "リフト等の交通機関を要する地点は除く。",
         empty_note, weather_note=casual_weather_note, stars_mode=stars_mode,
-        map_panel=(real_maps or {}).get("casual"), sea=(real_maps or {}).get("sea"),
+        map_panel=panels["casual"], sea=(real_maps or {}).get("sea"), numbers=numbers.get("casual"),
     )
     hardcore_html = render_candidate_group(
         tier2_hardcore, f"硬派コース TOP{len(tier2_hardcore) or TOP_N_TIER2}",
@@ -1227,7 +1285,7 @@ def render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count: int,
          if stars_mode else
          "距離・アクセス方法を問わず、条件(月・地形・光害)だけで見た全国TOP。遠征・登山・離島渡航が前提の地点も含む。"),
         empty_note, stars_mode=stars_mode,
-        map_panel=(real_maps or {}).get("hardcore"), sea=(real_maps or {}).get("sea"),
+        map_panel=panels["hardcore"], sea=(real_maps or {}).get("sea"), numbers=numbers.get("hardcore"),
     )
     # 星空・星座モードでも夜景系は候補から除外する(別枠の「星空観賞向き」も天の川向けの文面のため出さない)
     night_view_html = "" if stars_mode else render_night_view_group(night_view_items or [])

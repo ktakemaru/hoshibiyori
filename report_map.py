@@ -28,7 +28,18 @@ PIN_R, OTHER_R = 9.5, 5.5                              # 番号のピン・ほ�
 PIN_GAP_PX = 19.0                                      # 近すぎるピンを離す間(中心の間)
 MARGIN_PX = 10.0                                       # 枠の内側のゆとり(ピンの半径 + 0.5)
 START_TIER = 2                                         # つまみの最初の位置(1 = 一覧の地点だけ、2 = ほかの主な地点も)
-NIGHT, YELLOW, PICKED, ALT_INK = "#26215C", "#F6C945", "#E0562B", "#2C2C2A"
+NIGHT, YELLOW, PICKED = "#26215C", "#F6C945", "#E0562B"
+# 2026-12-11(作業ブランチ feature/radar-one-map。外せるように別の commit): 黒い地面と白い雲(利用者が 2026-12-10 に見本で決めた見た目)。
+# biyori_map/ は変えず、ここで描く(ヤマビヨリの緑の地面と同じやり方)。海・海岸線・輪・都市の点・代わりの線・斜線を黒の上で見える色にした。
+DARK_LAND = "#2C2C2A"                                  # 陸地(黒)
+DARK_SEA = "#46586B"                                   # 海(白い雲が海の上でも見えるように暗い青灰。仮置き)
+DARK_COAST = "#8F8C7E"                                 # 海岸線(biyori_map の COAST と同じ色。黒の上で見える)
+CLOUD_WHITE = "#D3D1C7"                                # 雲(白いほど厚い)
+CLOUD_WHITE_OPACITY = {1: 0.45, 2: 0.85}               # 半分ほど・多い の不透明度(仮置き)
+DARK_RING = 'stroke="#C9D3DE" stroke-opacity="0.85" stroke-width="0.9"'      # 出発地からの輪の線
+DARK_CITY = 'r="2.2" fill="#F1EFE8" stroke="#2C2C2A" stroke-width="0.6"/>'   # 都市の点
+DARK_HATCH = 'stroke="#FFFFFF" stroke-opacity="0.55"'                          # 値の無いマスの斜線
+ALT_INK = "#F1EFE8"                                    # だめだった時の代わりへの点線(黒の上で見える明るい色)
 WD = "月火水木金土日"
 
 CLOUD_VARIABLE = "cloud_cover"                         # 全部の層の雲量(星を隠す雲)
@@ -329,7 +340,12 @@ CSS = WIDE_CSS + (
     ".hmap-lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.75rem;color:var(--text-muted)}"
     ".hmap-lg span{display:inline-flex;align-items:center;gap:4px}"
     ".hmap-ck{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;font-size:.8rem}"
-) + B.CSS
+) + B.CSS + (
+    # 黒い地面の上の文字(利用者の決定 2026-12-11: 黒い地面を入れる)。明るいふちどりは黒の上で強く見えるので、
+    # 明るい文字に暗いふちどりにする(biyori_map/ は変えず、あとから書いた決まりで上書きする)
+    ".hmap-svg .bm-rl{fill:#E4E2D8;stroke:#2C2C2A;stroke-width:2.4px}"
+    ".hmap-svg .bm-lb{fill:#FFFFFF;stroke:#2C2C2A;stroke-width:2.6px}"
+)
 
 JS = (
     "(function(){var root=document.getElementById('%ID%');if(!root)return;"
@@ -365,6 +381,50 @@ JS = (
 )
 
 
+def _dark_background(fr):
+    """海と陸地(陸地は黒)。枠が陸地のデータの範囲から出るとき・データが無いときは、黒い背景だけ(biyori_map.background と同じ分け方)。"""
+    land = B.load_land()
+    ok = B.land_covers(land, fr)
+    rect = (f'<rect x="{B.f1(B.FX0)}" y="{B.f1(B.FY0)}" width="{B.f1(B.FX1 - B.FX0)}" height="{B.f1(B.FY1 - B.FY0)}" '
+            f'fill="{DARK_SEA if ok else DARK_LAND}"/>')
+    if not ok:
+        return rect, ""
+    d = B.land_path_d(land, fr)
+    return rect + f'<path d="{d}" fill="{DARK_LAND}" stroke="{DARK_COAST}" stroke-width="0.7"/>', d
+
+
+def _dark_coast(d):
+    """海岸線を雲の上にもう一度描く。"""
+    return f'<path d="{d}" fill="none" stroke="{DARK_COAST}" stroke-width="0.7"/>' if d else ""
+
+
+def _white_clouds(svg):
+    """biyori_map.cloud_svg の出力の雲の色だけを、白いほど厚い色にする(段階は 2 つのまま)。"""
+    for lv in (1, 2):
+        svg = svg.replace(f'fill="{B.CLOUD}" fill-opacity="{B.CLOUD_OPACITY[lv]}"',
+                          f'fill="{CLOUD_WHITE}" fill-opacity="{CLOUD_WHITE_OPACITY[lv]}"')
+    return svg
+
+
+def _on_dark(svg):
+    """黒の上で見えるように、輪の線・都市の点・斜線の色だけを直す(文字は CSS の側で、明るい文字に暗いふちどりにする)。"""
+    return (svg.replace(f'stroke="{B.RING}" stroke-width="0.8"', DARK_RING)
+               .replace(f'r="2" fill="{B.INK}"/>', DARK_CITY)
+               .replace(f'stroke="{B.HATCH}" stroke-opacity="0.45"', DARK_HATCH))
+
+
+def _dark_swatch(level):
+    """凡例の色見本(黒い地面の上に塗る)。level: 0 = 少ない、1 = 半分ほど、2 = 多い、None = 値が無い(斜線)。"""
+    inner = f'<rect width="14" height="14" fill="{DARK_LAND}"/>'
+    if level is None:
+        inner = ('<defs><pattern id="hmaphx3" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+                 f'<line x1="0" y1="0" x2="0" y2="6" {DARK_HATCH} stroke-width="0.9"/></pattern></defs>'
+                 + inner + '<rect width="14" height="14" fill="url(#hmaphx3)"/>')
+    elif level:
+        inner += f'<rect width="14" height="14" fill="{CLOUD_WHITE}" fill-opacity="{CLOUD_WHITE_OPACITY[level]}"/>'
+    return f'<svg width="14" height="14" aria-hidden="true">{inner}<rect width="14" height="14" fill="none" stroke="#5F5E5A" stroke-width="0.5"/></svg>'
+
+
 def _cloud_text(cloud, hatched=True):
     """雲の説明の文(night_cloud_best の返り値から。上限で止められたときは、その文を後ろに足す)。
     hatched: その地図に出す夜のどれかに斜線(値の無い)のマスがあるか。無いときは「斜線のマスは…」を言わない(2026-12-10)。"""
@@ -394,10 +454,10 @@ def render(gid, listed, others, cloud=None, origin=None):
         here = sorted((s for s in listed if s["night"] == d), key=lambda s: s["n"])
         names = {s["name"] for s in here}
         per.append(night_sites(here, [o for o in others.get(d, []) if o["name"] not in names], fr, origin))
-    bg, land_d = B.background(B.load_land(), fr)
+    bg, land_d = _dark_background(fr)
 
     svg = [f'<svg class="hmap-svg" data-t="{START_TIER}" viewBox="0 0 {B.W} {B.H}" width="100%" role="img" font-family="sans-serif">',
-           f"<title>{NAME}</title>", B.defs(f"{rid}-fc").replace('id="bmhx"', f'id="{rid}-hx"'),
+           f"<title>{NAME}</title>", _on_dark(B.defs(f"{rid}-fc")).replace('id="bmhx"', f'id="{rid}-hx"'),
            f'<defs><g id="{rid}-st">{B.MARKS["stars"]}</g></defs>', f'<g clip-path="url(#{rid}-fc)">', bg]
     usable = bool(cloud) and cloud.get("status") in ("ok", "partial") and any((cloud.get("nights") or {}).values())
     cnotes = []
@@ -408,15 +468,15 @@ def render(gid, listed, others, cloud=None, origin=None):
             vals = {k: v for k, v in ((cloud.get("nights") or {}).get(d.isoformat()) or {}).items() if k in index}
             cells = B.cloud_cells(vals, index, fr)
             off = "" if ni == start else ' style="display:none"'
-            layers.append(f'<g data-n="{ni}"{off}>{B.cloud_svg(cells).replace("url(#bmhx)", f"url(#{rid}-hx)")}</g>')
+            layers.append(f'<g data-n="{ni}"{off}>{_white_clouds(B.cloud_svg(cells)).replace("url(#bmhx)", f"url(#{rid}-hx)")}</g>')
             cnotes.append(CLOUD_NIGHT_NONE if not vals else CLOUD_PARTIAL if len(vals) < len(index) else "")
         svg.append(f'<g class="hmap-cw">{"".join(layers)}</g>')
-        svg.append(B.coast_again(land_d))
+        svg.append(_dark_coast(land_d))
     obox = (ox - 7, oy - 7, ox + 7 + B.text_w(origin["name"], 11) + 3, oy + 7)
     pin_boxes = [(p["x"] - PIN_R, p["y"] - PIN_R, p["x"] + PIN_R, p["y"] + PIN_R) for ss in per for p in ss if p["t"] == 1]
     cities, city_boxes = B.cities_svg(fr, B.load_cities(), pin_boxes + [obox], ox, oy)
-    svg.append(B.rings_svg(fr, ox, oy, RINGS_KM, city_boxes + [obox]))
-    svg.append(cities)
+    svg.append(_on_dark(B.rings_svg(fr, ox, oy, RINGS_KM, city_boxes + [obox])))
+    svg.append(_on_dark(cities))
     svg.append('<g class="hmap-al"></g>')
     for ni, ss in enumerate(per):
         off = "" if ni == start else ' style="display:none"'
@@ -458,9 +518,9 @@ def render(gid, listed, others, cloud=None, origin=None):
         legend += f'<span>{lg(_sea_ring(PIN_R + 3) + _pin_svg(1), 15)} {SEA_LEGEND}</span>'
     if usable:
         cloud_html = ('<label class="hmap-ck"><input type="checkbox" class="hmap-cc" checked> 雲を表示する</label>'
-                      f'<div class="hmap-cl"><div class="hmap-lg"><span>{B.swatch(0)} 雲が少ない({B.CLOUD_LOW_PCT} % 未満)</span>'
-                      f'<span>{B.swatch(1)} 半分ほど</span><span>{B.swatch(2)} 多い({B.CLOUD_MANY_PCT} % 以上)</span>'
-                      f'<span>{B.swatch(None)} 値が無い</span></div>'
+                      f'<div class="hmap-cl"><div class="hmap-lg"><span>{_dark_swatch(0)} 雲が少ない({B.CLOUD_LOW_PCT} % 未満)</span>'
+                      f'<span>{_dark_swatch(1)} 半分ほど(白いほど厚い)</span><span>{_dark_swatch(2)} 多い({B.CLOUD_MANY_PCT} % 以上)</span>'
+                      f'<span>{_dark_swatch(None)} 値が無い</span></div>'
                       f'<p class="hmap-sub" style="margin-top:4px">{escape(_cloud_text(cloud, any(cnotes)))}<span class="hmap-cn">{escape(data_n[start]["cnote"])}</span></p></div>')
         cloud_src = "雲は Open-Meteo(気象庁 MSM と ECMWF IFS 0.25 度)の全部の層の雲量の予報。"
     else:

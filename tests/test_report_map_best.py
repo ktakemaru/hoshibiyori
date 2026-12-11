@@ -311,11 +311,11 @@ class BuildRealMapsBest(unittest.TestCase):
         for pts in by_model.values():
             self.assertEqual(len(pts), len(set(pts)))                     # モデルごとに、同じ点を 2 回読まない
         self.assertIn("いちばん晴れる続きの 3 時間", out)
-        self.assertIn(rm.CLOUD_TEXT_BEST.format(h=3, src=rm.CLOUD_SRC_BEST), maps["casual"])
-        self.assertIn("夜じゅう晴れるという意味ではありません。", maps["casual"])
-        self.assertIn("雲は予報です(今の観測ではありません)。", maps["casual"])
-        self.assertIn("気象庁 MSM と ECMWF IFS 0.25 度", maps["casual"])
-        self.assertNotIn("夜の暗い時間帯で平均したもの", maps["casual"])     # 今までの塗り方の説明の文(2026-12-09 夜に消した)は出ない
+        self.assertIn(rm.CLOUD_TEXT_BEST.format(h=3, src=rm.CLOUD_SRC_BEST), maps["all"])
+        self.assertIn("夜じゅう晴れるという意味ではありません。", maps["all"])
+        self.assertIn("雲は予報です(今の観測ではありません)。", maps["all"])
+        self.assertIn("気象庁 MSM と ECMWF IFS 0.25 度", maps["all"])
+        self.assertNotIn("夜の暗い時間帯で平均したもの", maps["all"])     # 今までの塗り方の説明の文(2026-12-09 夜に消した)は出ない
 
     def test_msm_failed_says_ecmwf_only(self):
         class NoMsm(base.FakeCache):
@@ -326,7 +326,7 @@ class BuildRealMapsBest(unittest.TestCase):
                 return super().get_hourly(lat, lon, model, forecast_days, variables)
         cache = NoMsm()
         maps, out = self.build(cache)
-        self.assertIn(rm.CLOUD_TEXT_BEST.format(h=3, src=rm.CLOUD_SRC_ECMWF_ONLY), maps["casual"])
+        self.assertIn(rm.CLOUD_TEXT_BEST.format(h=3, src=rm.CLOUD_SRC_ECMWF_ONLY), maps["all"])
         # ECMWF は、MSM と同じ点を、探索と同じモデル・日数・変数の並びで読む(同じ点を 2 回読まない)
         msm_pts = [(c[0], c[1]) for c in cache.calls if c[2] == gr.MSM_MODEL]
         ecm = [c for c in cache.calls if c[2] == gr.ECMWF_MODEL]
@@ -342,7 +342,7 @@ class BuildRealMapsBest(unittest.TestCase):
         self.assertEqual(len(cache.calls), 61)
         self.assertTrue(all(c[2] == gr.MSM_MODEL for c in cache.calls))
         self.assertIn("状態 partial", out)
-        self.assertIn('<div class="hmap" id="hmap-casual">', maps["casual"])
+        self.assertIn('<div class="hmap" id="hmap-all">', maps["all"])
 
 
 class LimitText(unittest.TestCase):
@@ -448,9 +448,9 @@ class LimitText(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             maps = gr.build_real_maps(cache, fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
                                       base.msm_nights(), True)
-        self.assertIn(rm.CLOUD_CUT, maps["casual"])
-        self.assertIn(rm.CLOUD_TEXT_BEST.format(h=3, src=rm.CLOUD_SRC_CUT_MSM), maps["casual"])
-        self.assert_no_old_words(maps["casual"])
+        self.assertIn(rm.CLOUD_CUT, maps["all"])
+        self.assertIn(rm.CLOUD_TEXT_BEST.format(h=3, src=rm.CLOUD_SRC_CUT_MSM), maps["all"])
+        self.assert_no_old_words(maps["all"])
         self.assertIn("途中でやめました(ECMWF は取りに行きません)", out.getvalue())
 
 
@@ -469,7 +469,7 @@ class SeaMark(unittest.TestCase):
 
     def test_pin_ring_legend_and_sentence(self):
         maps = self.build(self.SEA)
-        p = maps["casual"]
+        p = maps["all"]
         self.assertEqual(maps["sea"], {(D17.isoformat(), "奥只見ダム")})          # 一覧の地点で印が付いたもの(49.9 は付かない)
         self.assertIn(rm.SEA_LEGEND, p)
         self.assertEqual(p.count(f'stroke="{rm.SEA_RING}" stroke-width="2"/><circle r="{rm.PIN_R}"'), 1 + 1)   # ピン 1 つ + 凡例
@@ -480,8 +480,8 @@ class SeaMark(unittest.TestCase):
 
     def test_no_sea_values_no_mark(self):
         maps = self.build(None)
-        self.assertNotIn(rm.SEA_LEGEND, maps["casual"])
-        self.assertNotIn(rm.SEA_RING, maps["casual"])
+        self.assertNotIn(rm.SEA_LEGEND, maps["all"])
+        self.assertNotIn(rm.SEA_RING, maps["all"])
         self.assertNotIn("sea", maps)
 
     def test_card_badge_only_with_real_map(self):
@@ -514,8 +514,12 @@ class SeaMark(unittest.TestCase):
                     wcode = base.wp.main(args, now=fx.SAT)
                 weeks.append((wcode, re.sub(r"w\d\.html", "", out_html.read_text(encoding="utf-8")) if out_html.exists() else None))
             self.assertEqual(outs[0][0], 0)
-            self.assertEqual(outs[0], outs[1])
+            # 2026-12-11(1 枚の地図): 硬派コースのカードの番号だけが気軽コースの続き(1・2 → 4・5)。番号を除けば同じ
+            renum = lambda t: re.sub(r'"rank": [45]', lambda m: '"rank": ' + str(int(m.group(0)[-1]) - 3), re.sub(r"(?m)^([45])\. ", lambda m: f"{int(m.group(1)) - 3}. ", t))  # noqa: E731
+            self.assertEqual(outs[0], tuple([outs[1][0]] + [renum(x) for x in outs[1][1:]]))
             self.assertIsNotNone(weeks[0][1])
+            no_rank = lambda h: re.sub(r'<td>\d+</td><td><a href', "<td></td><td><a href", re.sub(r'<div class="rank">\d+</div>', "", h))  # noqa: E731
+            weeks = [(c, no_rank(h)) for c, h in weeks]
             # 2026-12-11: 星空レーダーつきのレポートからは、週末ページに星空レーダーの節が足される(利用者の決定 2026-12-10)。その節のほかは同じ
             self.assertIn('<section class="wk-radar">', weeks[1][1])
             self.assertEqual(weeks[0], (weeks[1][0], re.sub(r'\n<section class="wk-radar">.*?</section>', "", weeks[1][1], flags=re.S)))
@@ -536,8 +540,9 @@ class WideMap(unittest.TestCase):
             maps = gr.build_real_maps(base.FakeCache(), fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
                                       base.msm_nights(), True)
         real = self.page(maps)
-        self.assertEqual(real.count(f'<div class="tier2-layout {rm.WIDE_LAYOUT_CLASS}">'), 2)       # 気軽・硬派
-        self.assertEqual(real.count(f'<div class="map-panel {rm.WIDE_PANEL_CLASS}">'), 2)
+        # 2026-12-11(feature/radar-one-map): 1 枚の地図を気軽コースの枠に置く。硬派コースは枠なし
+        self.assertEqual(real.count(f'<div class="tier2-layout {rm.WIDE_LAYOUT_CLASS}">'), 1)
+        self.assertEqual(real.count(f'<div class="map-panel {rm.WIDE_PANEL_CLASS}">'), 1)
         self.assertIn(rm.WIDE_CSS, real)
         plain = self.page(None)
         self.assertNotIn("hmap-wide", plain)
@@ -631,7 +636,7 @@ class LimitTextWithoutHatch(unittest.TestCase):
             maps = gr.build_real_maps(Cache(), fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
                                       base.msm_nights(), True)
         self.assertIn("ECMWF は途中でやめました(残りは MSM だけ)", out.getvalue())
-        for gid in ("casual", "hardcore"):
+        for gid in ("all",):          # 2026-12-11(feature/radar-one-map): 気軽・硬派の 2 枚 → 1 枚
             html = maps[gid]
             self.assertIn(rm.CLOUD_CUT_NO_HATCH + rm.CLOUD_CUT_MSM_ONLY, html)
             self.assertNotIn(rm.CLOUD_CUT, html)
@@ -644,8 +649,8 @@ class LimitTextWithoutHatch(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             maps = gr.build_real_maps(cache, fx.CASUAL, fx.HARDCORE, list(fx.CASUAL) + list(fx.HARDCORE) + base.OTHERS,
                                       base.msm_nights(), True)
-        self.assertIn(self.BEST + rm.CLOUD_CUT, maps["casual"])
-        self.assertNotIn(rm.CLOUD_CUT_NO_HATCH, maps["casual"])
+        self.assertIn(self.BEST + rm.CLOUD_CUT, maps["all"])
+        self.assertNotIn(rm.CLOUD_CUT_NO_HATCH, maps["all"])
 
 
 if __name__ == "__main__":
