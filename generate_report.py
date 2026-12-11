@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -523,8 +524,10 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
     # 気象衛星ひまわりの実況画像は参考表示のみ(スコア・足切りには使わない)。失敗しても画像セクションを省くだけ。
     weather_map_html += build_himawari_html()
     # 2026-12-09: --map real のときだけ、一覧の横の図を地図「星空レーダー」に替える(夜の雲を取る。失敗しても結果・終了コードは変えない)
-    real_maps = (build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, target_mode == "stars",
-                                 sea=sea_index_by_site(finals, sites, cache))
+    # 2026-12-12: 予報のある全部の夜(暗い時間帯のある夜)を、夜ごとの上位で描く(登山レーダーにそろえる。利用者の決定 2026-12-11 夜)
+    real_maps = (build_real_maps(cache, tier2_casual, tier2_hardcore, finals, nights_with_window, target_mode == "stars",
+                                 sea=sea_index_by_site(finals, sites, cache),
+                                 tops=night_tops(finals, outlooks, nights_with_window, regimes, target_mode))
                  if map_mode == "real" else None)
 
     html_out = render_html(
@@ -815,8 +818,144 @@ def one_map_sites(tier2_casual, tier2_hardcore, sea: dict | None = None) -> list
     return out
 
 
+def night_tops(finals, outlooks, nights, regimes, target_mode: str = DEFAULT_TARGET_MODE, top: int = TOP_N_TIER2) -> list[dict]:
+    """聞かれた夜ごとの上位(2026-12-12。利用者の決定 2026-12-11 夜: 星空レーダーを登山レーダーにそろえる)。
+    → [{"night": date, "kind": "msm" | "ecmwf", "casual": [...], "hardcore": [...]}](nights の順。暗い時間帯のある夜だけ)。
+    順位の付け方・候補に残す条件は変えない。「どの夜から選ぶか」だけを変える:
+    - MSM の夜: 一覧と同じ finals・同じ並べ方(final_rank_key)・同じ気軽コースの条件(is_casual_site)で、その夜の中の上位 top 件。
+      並べてから夜で分けるので、全部の夜の一覧(tier2)のうちその夜の分は、この並びの先頭と同じ順になる。
+    - ECMWF の夜: 3 段目のカレンダーと同じ outlooks・同じ並べ方(outlook_rank_key)で、その夜の中の上位 top 件。
+      星空・星座モードの outlook_rank_key は雲を使わない(光害 → 月の順)。雲で絞り込んでいないことは、カードと地図の文で言う。"""
+    casual_ok = lambda c: is_casual_site(c.site_name, c.municipality, c.site_lat, c.site_lon, c.requires_lift_access)  # noqa: E731
+    f_sorted = sorted(finals, key=lambda f: final_rank_key(f, target_mode), reverse=True)
+    o_sorted = sorted(outlooks, key=lambda o: outlook_rank_key(o, target_mode), reverse=True)
+    out = []
+    for n in nights:
+        if n.window_start is None:
+            continue
+        kind = "msm" if regimes.get(n.night_date) == "MSM" else "ecmwf"
+        pool = [c for c in (f_sorted if kind == "msm" else o_sorted) if c.night_date == n.night_date]
+        out.append({"night": n.night_date, "kind": kind,
+                    "casual": [c for c in pool if casual_ok(c)][:top], "hardcore": pool[:top]})
+    return out
+
+
+def _map_outlook_site(o, n: int = 0) -> dict:
+    """先の夜(ECMWF)の候補(OutlookCandidate)→ 地図に置く 1 地点(2026-12-12)。見頃・晴れ間・視界遮蔽雲量は無い
+    (3 段目のカレンダーと同じ「晴れれば … にチャンス」と参考晴天率)。晴れ間の長さは無いので hours は None。"""
+    pct = f"参考晴天率 約{o.clear_sky_pct:.0f}%" if o.clear_sky_pct is not None else "晴天率データなし"
+    info = (f"晴れれば {fmt_range(o.visible_start, o.visible_end)} にチャンス({pct}。先の予報で、雲では絞り込んでいません)。"
+            f"光害 {describe_alr(getattr(o, 'alr', None), getattr(o, 'alr_rank_pct', None))}。"
+            f"{report_map.ORIGIN_NAME}から直線 {distance_from_tokyo_km(o.site_lat, o.site_lon):.0f} km。")
+    return {"n": n, "night": o.night_date, "name": o.site_name, "muni": o.municipality, "lat": o.site_lat, "lon": o.site_lon,
+            "info": info, "hours": None}
+
+
+_ALR_TEXT_RE = re.compile(r"ALR (\d+(?:\.\d+)?)(?:[（(]主軸の地点のうち暗い方から(\d+)%[）)])?")
+
+
+def night_card(c, rank: int, kind: str, stars_mode: bool) -> dict:
+    """週末ページが読む、夜ごとの上位の 1 枚(2026-12-12)。MSM の夜は report_courses.parse_card がカードの HTML から読む値と
+    同じ形・同じ丸め(tests/test_radar_align.py が照合する)に、"kind" を足したもの。ECMWF の夜は見頃の代わりに見える時間帯、
+    視界遮蔽雲量・晴れ間の代わりに参考晴天率(clear_sky_pct)。"""
+    m = _ALR_TEXT_RE.search(describe_alr(getattr(c, "alr", None), getattr(c, "alr_rank_pct", None)))
+    lp = {"alr": float(m.group(1)) if m else None, "alr_rank_pct": int(m.group(2)) if m and m.group(2) is not None else None}
+    base = {"rank": rank, "name": c.site_name, "municipality": c.municipality,
+            "score": None if stars_mode else int(f"{c.score:.0f}"),
+            "distance_km": int(f"{distance_from_tokyo_km(c.site_lat, c.site_lon):.0f}"),
+            "origin": ORIGIN_LABELS.get(c.origin, c.origin), "date": c.night_date.isoformat()}
+    if kind == "ecmwf":
+        return {**base, "window": fmt_range(c.visible_start, c.visible_end), "best_time": None, "clear_hours": None,
+                "obstruction_pct": None,
+                "clear_sky_pct": None if c.clear_sky_pct is None else int(f"{c.clear_sky_pct:.0f}"),
+                **lp, "maps_url": maps_url(c.site_lat, c.site_lon), "kind": "ecmwf"}
+    out = {**base, "window": fmt_range(c.window_start, c.window_end),
+           "best_time": None if stars_mode else fmt_hm(c.best_time)}
+    if stars_mode:
+        out["clear_hours"] = float(f"{c.clear_hours:.1f}")
+    out.update({"obstruction_pct": int(f"{c.mean_obstruction:.0f}"), **lp, "maps_url": maps_url(c.site_lat, c.site_lon),
+                "kind": "msm"})
+    return out
+
+
+NIGHT_TOPS_TAG = '<script type="application/json" class="hb-night-tops">{}</script>'
+
+
 def build_real_maps(cache, tier2_casual, tier2_hardcore, finals, msm_nights, stars_mode: bool = False, *,
-                    sea: dict | None = None) -> dict:
+                    sea: dict | None = None, tops: list[dict] | None = None) -> dict:
+    """tops(2026-12-12): night_tops の返り値。渡すと「予報のある全部の夜・夜ごとの上位・0 件の夜も地図」の形にする
+    (build_real_maps_by_night)。省けば今までと同じ。"""
+    if tops is not None:
+        return build_real_maps_by_night(cache, tier2_casual, tier2_hardcore, finals, msm_nights, stars_mode, sea=sea, tops=tops)
+    return _build_real_maps_listed(cache, tier2_casual, tier2_hardcore, finals, msm_nights, stars_mode, sea=sea)
+
+
+def build_real_maps_by_night(cache, tier2_casual, tier2_hardcore, finals, nights, stars_mode: bool = False, *,
+                             sea: dict | None = None, tops: list[dict]) -> dict:
+    """星空レーダーを登山レーダーにそろえた形(2026-12-12。利用者の決定 2026-12-11 夜)。
+    - 夜: tops の全部の夜(暗い時間帯のある、予報のある夜)。nights: その夜の NightCandidate(暗い時間帯 window_start・window_end)。
+    - ピン: 夜ごとの上位(気軽コースが 1〜N、硬派コースはその続き。同じ地点は同じ番号。PR #52 の決まりを夜ごとに)。
+      全部の夜の一覧(tier2)のカードの番号は、その夜のピンの番号にする(返り値の numbers)。
+    - 雲: 全部の夜の暗い時間帯を night_cloud_best に渡す(MSM の値がある時刻は MSM、無い時刻は ECMWF。今までと同じ計算)。
+      MSM の範囲の外の夜は ECMWF だけで塗られ、その夜を選ぶと FAR_NOTE の 1 行が出る。
+    - 枠: 陸地のデータの範囲に収まるように一覧の地点を選ぶ(report_map.fit_sites)。
+    - 0 件の夜: 雲だけの地図と「この夜は、条件を通った地点がありません。」。
+    返り値は今までと同じ形に、"tops"(週末ページが読む夜ごとの上位。地図のかたまりの後ろに JSON で置く)を足したもの。"""
+    origin = {"name": report_map.ORIGIN_NAME, "lat": TOKYO_LAT, "lon": TOKYO_LON}
+    listed, others, cards, num = [], {}, {}, {}
+    for t in tops:
+        d, kind = t["night"], t["kind"]
+        site = (lambda c, n: _map_site(c, n, sea)) if kind == "msm" else _map_outlook_site
+        cn, hn = one_map_numbers(t["casual"], t["hardcore"])
+        hard_keys = {c.site_name for c in t["hardcore"]}
+        for c, n in zip(t["casual"], cn):
+            s = site(c, n)
+            s["info"] = COURSE_NAMES_ON_MAP["both" if c.site_name in hard_keys else "casual"] + "。" + s["info"]
+            listed.append(s)
+            num[("casual", d, c.site_name)] = n
+        for c, n in zip(t["hardcore"], hn):
+            num[("hardcore", d, c.site_name)] = n
+            if n > len(t["casual"]):
+                s = site(c, n)
+                s["info"] = COURSE_NAMES_ON_MAP["hardcore"] + "。" + s["info"]
+                listed.append(s)
+        cards[d.isoformat()] = {"kind": kind,
+                                "casual": [night_card(c, n, kind, stars_mode) for c, n in zip(t["casual"], cn)],
+                                "hardcore": [night_card(c, n, kind, stars_mode) for c, n in zip(t["hardcore"], hn)]}
+    for f in finals:
+        others.setdefault(f.night_date, []).append(_map_site(f, 0, sea))
+    for t in tops:
+        if t["kind"] == "ecmwf":
+            others.setdefault(t["night"], [])
+    shown = [t["night"] for t in tops]
+    far = {t["night"] for t in tops if t["kind"] == "ecmwf"}
+    first = (tier2_casual or tier2_hardcore or [None])[0]
+    start_night = first.night_date if first is not None else next((s["night"] for s in listed), None)
+    keep, _ = report_map.fit_sites(listed, origin)
+    frames = [report_map.frame_for(keep, origin)]
+    windows = {n.night_date.isoformat(): (n.window_start, n.window_end) for n in nights if n.night_date in set(shown)}
+    cloud = None
+    if windows:
+        variables = level_hourly_vars()
+        cloud = report_map.night_cloud_best(
+            lambda lat, lon: cache.get_hourly(lat, lon, ECMWF_MODEL, ECMWF_MAX_FORECAST_DAYS, variables),
+            lambda lat, lon: cache.get_hourly(lat, lon, MSM_MODEL, MSM_MAX_FORECAST_DAYS, variables),
+            frames, windows, stop_errors=(OpenMeteoDailyLimitError,), call_count=lambda: cache.call_count)
+        print(report_map.summary_line(cloud))
+    part = report_map.render("all", listed, others, cloud, origin, nights=shown, far=far, fit=True, start_night=start_night)
+    payload = json.dumps({"schema": "hoshibiyori-night-tops/1", "nights": cards}, ensure_ascii=False,
+                         separators=(",", ":")).replace("</", "<\\/")
+    maps = {"all": report_map.marked("all", part, listed, shown) + (NIGHT_TOPS_TAG.format(payload) if part else "")}
+    maps["numbers"] = {"casual": [num.get(("casual", c.night_date, c.site_name), i) for i, c in enumerate(tier2_casual, 1)],
+                       "hardcore": [num.get(("hardcore", c.night_date, c.site_name), i) for i, c in enumerate(tier2_hardcore, 1)]}
+    maps["tops"] = cards
+    if sea:
+        maps["sea"] = {(s["night"].isoformat(), s["name"]) for s in listed if "sea" in s}
+    return maps
+
+
+def _build_real_maps_listed(cache, tier2_casual, tier2_hardcore, finals, msm_nights, stars_mode: bool = False, *,
+                            sea: dict | None = None) -> dict:
     """星空レーダー(--map real)。2026-12-11(作業ブランチ feature/radar-one-map): 気軽・硬派の一覧の地点を 1 枚の地図にまとめた。
     → {"all": HTML, "numbers": {"casual": [...], "hardcore": [...]}}(番号は one_map_numbers。カードの番号もこれ)。
     以下は 2 枚だったときからの説明(雲の取り方は同じ):
@@ -919,12 +1058,15 @@ def render_candidate_group(cards, group_title: str, group_note: str, empty_note:
     weather_html = f'<p class="weather-note">🌤 {html.escape(weather_note)}</p>' if weather_note else ""
 
     if not cards:
+        # 2026-12-12: 一覧が空でも、星空レーダー(--map real)があれば地図は出す(0 件の夜も地図を出す。登山レーダーにそろえる)
+        map_html = (f'\n          <div class="map-panel{_wide(map_panel, report_map.WIDE_PANEL_CLASS)}">{map_panel}</div>'
+                    if map_panel else "")
         return f"""
         <div class="cand-group">
           <h3 class="group-title">{html.escape(group_title)}</h3>
           <p class="group-note">{html.escape(group_note)}</p>
           {weather_html}
-          <p class="empty-note">{html.escape(empty_note)}</p>
+          <p class="empty-note">{html.escape(empty_note)}</p>{map_html}
         </div>"""
 
     cards_html = []

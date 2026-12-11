@@ -71,6 +71,11 @@ SEA_LEGEND = "雲の上に出る見込みの地点"
 SEA_BADGE = "雲海の上の見込み"
 TIER_TEXT = ("", "一覧の地点だけ", "その夜に条件を通った、ほかの主な地点も")
 HINT = "地点を押すと、予報と、近くの代わりの候補が出ます。"
+# 2026-12-12(利用者の決定 2026-12-11 夜: 登山レーダーにそろえる)。予報のある全部の夜を描く・聞かれた夜ごとの上位・0 件の夜も地図を出す。
+# 先の夜(MSM の範囲の外。ECMWF で塗る夜)を選んだときの 1 行。前半はヤマビヨリの登山レーダーと同じ言い回し
+FAR_NOTE = "先の予報なので、雲の出方は変わりやすいです(粗い予報で塗っています)。"
+NIGHT_EMPTY = "この夜は、条件を通った地点がありません。"
+OUT_OF_FRAME = "地図の枠に入らない地点 {k} か所は、地図に出していません(一覧のカードにあります)。"
 
 
 def km(lat1, lon1, lat2, lon2):
@@ -83,6 +88,23 @@ def km(lat1, lon1, lat2, lon2):
 def frame_for(sites, origin):
     """地図の枠: 一覧の地点と出発地が全部入る枠(計算で決める)。sites・origin は lat・lon を持つ dict。"""
     return B.Frame([(s["lat"], s["lon"]) for s in sites] + [(origin["lat"], origin["lon"])], margin=MARGIN_PX)
+
+
+def fit_sites(sites, origin, land=None):
+    """枠が陸地のデータの範囲に収まるように、地図に置く一覧の地点を選ぶ(2026-12-12。夜ごとの上位を置くときだけ使う)。
+    全部で収まれば全部。収まらなければ、並びの順(夜の順・番号の順)に 1 つずつ足し、足すと範囲から出る地点は置かない。
+    先の夜(ECMWF)の上位は雲で絞らず光害の順なので、八丈島・佐渡・能登などが並び、全部を入れると枠が陸地のデータの範囲から出て、
+    地図全体が背景なしの模式図になる(2026-12-12 の調べ)。そのための手当て。→ (置く地点, 置かない地点)"""
+    land = B.load_land() if land is None else land
+    if B.land_covers(land, frame_for(sites, origin)):
+        return list(sites), []
+    keep, drop = [], []
+    for s in sites:
+        if B.land_covers(land, frame_for(keep + [s], origin)):
+            keep.append(s)
+        else:
+            drop.append(s)
+    return keep, drop
 
 
 # ---- 夜の雲(全面) ----
@@ -279,7 +301,7 @@ def night_sites(listed, others, fr, origin):
     for k, (p, (x, y)) in enumerate(zip(ps, pos)):
         alts = sorted((km(p["lat"], p["lon"], q["lat"], q["lon"]), j) for j, q in enumerate(ps) if j != k)
         out.append({"x": round(x, 1), "y": round(y, 1), "t": p["t"], "n": p.get("n", 0), "nm": p["name"], "mu": p.get("muni", ""),
-                    "i": p["info"], "h": f"{p['hours']:.1f}", "a": [[j, round(d)] for d, j in alts if d >= ALT_MIN_KM][:ALT_COUNT]})
+                    "i": p["info"], "h": "" if p.get("hours") is None else f"{p['hours']:.1f}", "a": [[j, round(d)] for d, j in alts if d >= ALT_MIN_KM][:ALT_COUNT]})
         if sea_mark(p.get("sea")):          # 2026-12-09: 「雲の上」の印(ある地点だけ。無い地点の形は今までと同じ)
             out[-1]["u"] = 1
     return out
@@ -379,6 +401,18 @@ JS = (
     "var cc=q('.hmap-cc');if(cc)cc.addEventListener('change',function(ev){svg.classList.toggle('nc',!ev.target.checked);q('.hmap-cl').hidden=!ev.target.checked;});"
     "show();})();"
 )
+# 2026-12-12: 先の夜(ECMWF で塗る夜)がある地図だけ、夜を替えたときに「先の予報」の 1 行を替え、晴れ間の長さの無い地点
+# (先の夜の地点)では代わりの候補のボタンに晴れ間を出さない。先の夜の無い地図のスクリプトは今までと 1 文字も同じ
+JS_FAR = (("tiers();pick(-1);}", "var fn=q('.hmap-fn');if(fn){fn.textContent=D.n[night].fnote||'';fn.hidden=!D.n[night].fnote;}tiers();pick(-1);}"),
+          ("' km・晴れ間 '+q2.h+' 時間</small>", "' km'+(q2.h?'・晴れ間 '+q2.h+' 時間':'')+'</small>"))
+
+
+def _js(far):
+    js = JS
+    if far:
+        for a, b in JS_FAR:
+            js = js.replace(a, b)
+    return js
 
 
 def _dark_background(fr):
@@ -435,20 +469,32 @@ def _cloud_text(cloud, hatched=True):
             + limit)
 
 
-def render(gid, listed, others, cloud=None, origin=None):
+def render(gid, listed, others, cloud=None, origin=None, *, nights=None, far=(), fit=False, start_night=None):
     """1 つのコースの地図の HTML の部品(map-panel の中に入れる)。
     gid: ページの中で地図を見分ける名前(例 "casual")。
     listed: 一覧の地点 [{"n"(一覧の番号), "night"(date), "name", "muni", "lat", "lon", "info"(押したときの文), "hours"(晴れ間の時間)}]。
     others: {夜(date): [同じ形の dict(n なし)]}(その夜に条件を通った、一覧に無い主な地点)。
-    cloud: night_cloud_best(...) の返り値(無ければ None)。origin: {"name", "lat", "lon"}。"""
-    if not listed:
+    cloud: night_cloud_best(...) の返り値(無ければ None)。origin: {"name", "lat", "lon"}。
+    2026-12-12 に足した引数(どれも省けば今までと 1 文字も同じ):
+    nights: 地図で選べる夜(date の並び)。一覧の地点が無い夜も、雲だけの地図と「この夜は、条件を通った地点がありません。」で出す。
+    far: 先の夜(ECMWF で塗る夜)の set。選んだときに FAR_NOTE の 1 行を出す。
+    fit: 枠が陸地のデータの範囲に収まるように一覧の地点を選ぶ(fit_sites)。置かない地点は、その夜の 1 行で数を言う。
+    start_night: 最初に開く夜(無ければ今までどおり、いちばん小さい番号の地点の夜)。"""
+    if not listed and not nights:
         return ""
     origin = origin or {"name": ORIGIN_NAME, "lat": 35.681, "lon": 139.767}
     rid = f"hmap-{gid}"
+    dropped = []
+    if fit:
+        listed, dropped = fit_sites(listed, origin)
     fr = frame_for(listed, origin)
     ox, oy = fr.xy(origin["lat"], origin["lon"])
-    nights = sorted({s["night"] for s in listed})
-    start = nights.index(min(listed, key=lambda s: s["n"])["night"])
+    far = set(far or ())
+    nights = sorted({s["night"] for s in listed} | set(nights or ()) | {s["night"] for s in dropped})
+    if start_night in nights:
+        start = nights.index(start_night)
+    else:
+        start = nights.index(min(listed, key=lambda s: s["n"])["night"]) if listed else 0
     per = []
     for d in nights:
         here = sorted((s for s in listed if s["night"] == d), key=lambda s: s["n"])
@@ -498,8 +544,15 @@ def render(gid, listed, others, cloud=None, origin=None):
         md, wd = _md(d)
         n1 = sum(1 for p in ss if p["t"] == 1)
         n2 = sum(1 for p in ss if p["t"] == 2)
+        k_out = sum(1 for s in dropped if s["night"] == d)
         cnt = f"{md}({wd})の夜: 一覧の地点 {n1} か所・その夜に条件を通ったほかの主な地点 {n2} か所(地図の枠の中)"
+        if n1 == 0 and n2 == 0 and k_out == 0:
+            cnt = f"{md}({wd})の夜: {NIGHT_EMPTY}"          # 2026-12-12: 0 件の夜も地図(雲だけ)を出す
+        if k_out:
+            cnt += "。" + OUT_OF_FRAME.format(k=k_out)
         data_n.append({"s": ss, "cnt": cnt, "tc": [n1, n1 + n2], "cnote": cnotes[ni] if usable else ""})
+        if far:
+            data_n[-1]["fnote"] = FAR_NOTE if d in far else ""
     data = {"start": start, "tier": START_TIER, "n": data_n, "tiers": list(TIER_TEXT), "hint": HINT,
             "noalt": f"この夜は、{ALT_MIN_KM:.0f} km 以上離れた代わりの候補がありません。"}
 
@@ -531,7 +584,9 @@ def render(gid, listed, others, cloud=None, origin=None):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     parts = [f"<style>{CSS}</style>", f'<div class="hmap" id="{rid}">',
              f'<h4 class="hmap-h">{NAME}</h4><p class="hmap-tag">{escape(TAGLINE)}</p>', chips,
-             f'<p class="hmap-cnt">{escape(s0["cnt"])}</p>', "".join(svg),
+             f'<p class="hmap-cnt">{escape(s0["cnt"])}</p>',
+             (f'<p class="hmap-sub hmap-fn"{"" if s0["fnote"] else " hidden"}>{escape(s0["fnote"])}</p>' if far else ""),
+             "".join(svg),
              f'<div class="hmap-row"><label for="{rid}-lv" class="hmap-sub" style="margin:0">表示する地点</label>'
              f'<input type="range" id="{rid}-lv" class="hmap-lv" min="1" max="2" step="1" value="{START_TIER}">'
              f'<span class="hmap-lvn">{s0["tc"][START_TIER - 1]} か所</span></div>',
@@ -546,7 +601,7 @@ def render(gid, listed, others, cloud=None, origin=None):
              "海岸線と都市は Natural Earth。位置は緯度経度から置いた目安です。</p>",
              "</div>",
              f'<script type="application/json" class="hmap-data">{payload}</script>',
-             f"<script>{JS.replace('%ID%', rid)}</script>"]
+             f"<script>{_js(far).replace('%ID%', rid)}</script>"]
     return "".join(x for x in parts if x)
 
 
@@ -559,11 +614,12 @@ _RADAR_RE = re.compile(r"<!-- hoshibiyori-radar:begin course=([a-z]+) nights=([0
 _DATA_RE = re.compile(r'(<script type="application/json" class="hmap-data">)(.*?)(</script>)', re.S)
 
 
-def marked(gid, part, listed):
-    """render の出力に、目印を前後に付ける(part が空なら空のまま)。listed: render に渡した一覧の地点。"""
+def marked(gid, part, listed, nights=()):
+    """render の出力に、目印を前後に付ける(part が空なら空のまま)。listed: render に渡した一覧の地点。
+    nights: render に渡した夜(2026-12-12。一覧の地点が無い夜も地図の夜に入れる。省けば今までと同じ)。"""
     if not part:
         return part
-    nights = ",".join(d.isoformat() for d in sorted({s["night"] for s in listed}))
+    nights = ",".join(d.isoformat() for d in sorted({s["night"] for s in listed} | set(nights or ())))
     return RADAR_BEGIN.format(gid=gid, nights=nights) + part + RADAR_END.format(gid=gid)
 
 
