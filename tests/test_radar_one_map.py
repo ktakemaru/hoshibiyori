@@ -87,6 +87,12 @@ class DarkGround(unittest.TestCase):
         for old in (B.LAND, B.SEA, B.CLOUD, f'stroke="{B.RING}" stroke-width="0.8"', f'r="2" fill="{B.INK}"/>'):
             self.assertNotIn(old, p)
 
+    def test_labels_on_dark(self):
+        # 利用者の決定(2026-12-11): 黒い地面を入れる。黒の上の文字は、明るい文字に暗いふちどり(biyori_map の決まりのあとに書いて上書きする)
+        import biyori_map.base as B
+        self.assertTrue(rm.CSS.index(".hmap-svg .bm-rl{fill:#E4E2D8;stroke:#2C2C2A") > rm.CSS.index(B.CSS))
+        self.assertIn(".hmap-svg .bm-lb{fill:#FFFFFF;stroke:#2C2C2A", rm.CSS)
+
     def test_biyori_map_and_schema_unchanged(self):
         import biyori_map.base as B
         self.assertEqual((B.LAND, B.SEA, B.CLOUD), ("#F4F1E6", "#D6E8F5", "#7C8FB0"))

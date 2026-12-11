@@ -340,7 +340,12 @@ CSS = WIDE_CSS + (
     ".hmap-lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.75rem;color:var(--text-muted)}"
     ".hmap-lg span{display:inline-flex;align-items:center;gap:4px}"
     ".hmap-ck{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;font-size:.8rem}"
-) + B.CSS
+) + B.CSS + (
+    # 黒い地面の上の文字(利用者の決定 2026-12-11: 黒い地面を入れる)。明るいふちどりは黒の上で強く見えるので、
+    # 明るい文字に暗いふちどりにする(biyori_map/ は変えず、あとから書いた決まりで上書きする)
+    ".hmap-svg .bm-rl{fill:#E4E2D8;stroke:#2C2C2A;stroke-width:2.4px}"
+    ".hmap-svg .bm-lb{fill:#FFFFFF;stroke:#2C2C2A;stroke-width:2.6px}"
+)
 
 JS = (
     "(function(){var root=document.getElementById('%ID%');if(!root)return;"
@@ -402,7 +407,7 @@ def _white_clouds(svg):
 
 
 def _on_dark(svg):
-    """黒の上で見えるように、輪の線・都市の点・斜線の色だけを直す(文字の明るいふちどりは今のまま)。"""
+    """黒の上で見えるように、輪の線・都市の点・斜線の色だけを直す(文字は CSS の側で、明るい文字に暗いふちどりにする)。"""
     return (svg.replace(f'stroke="{B.RING}" stroke-width="0.8"', DARK_RING)
                .replace(f'r="2" fill="{B.INK}"/>', DARK_CITY)
                .replace(f'stroke="{B.HATCH}" stroke-opacity="0.45"', DARK_HATCH))
