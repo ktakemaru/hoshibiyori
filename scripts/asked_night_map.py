@@ -33,6 +33,9 @@ PAGE_CSS = (":root{--text-muted:#5F5E5A;--border:#D3D1C7;--surface:#FFFFFF;--sur
             "main{max-width:520px;margin:0 auto;padding:14px}h1{font-size:1.15rem;margin:4px 0 6px}"
             ".lead{font-size:.85rem;color:var(--text-muted);margin:0 0 10px}")
 WD = "月火水木金土日"
+LEAD_NUMBERS = "番号はこの夜の順位です。"
+# 2026-12-12 朝: 先の夜を雲で選んだときは、番号が答えの一覧(night_rank)の順位と違うので、そう書く
+FAR_LEAD = "先の夜なので、雲が少ない地点を順位の順に選んで、1 から番号を付けています(答えの一覧の順位とは違います)。"
 
 
 def _dt(s):
@@ -183,6 +186,6 @@ def render_page(data: dict, night: date, cache, stop_errors=()) -> tuple[str | N
     page = (f'<!doctype html><html lang="ja"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)}</title>'
             f"<style>{PAGE_CSS}</style></head><body><main><h1>{html.escape(title)}</h1>"
-            f'<p class="lead">ホシビヨリの探索(作成 {html.escape(made)} JST)から作成。番号はこの夜の順位です。</p>'
+            f'<p class="lead">ホシビヨリの探索(作成 {html.escape(made)} JST)から作成。{FAR_LEAD if levels else LEAD_NUMBERS}</p>'
             f"{part}</main></body></html>\n")
     return page, (pick_line + "\n" if pick_line else "") + report_map.summary_line(cloud)

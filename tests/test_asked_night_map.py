@@ -146,6 +146,9 @@ class FarNightByCloud(unittest.TestCase):
         info = {p["nm"]: p["i"] for p in ss}
         self.assertIn(rm.FAR_PICK_TEXT[0], info["地点1"])
         self.assertIn(rm.FAR_PICK_TEXT[1], info["地点3"])
+        page, _ = anm.render_page(data(night=self.FAR, regime="ECMWF", sites=sites), self.FAR, LatCache())
+        self.assertIn(anm.FAR_LEAD, page)                       # 番号が答えの一覧の順位と違うことを書く
+        self.assertNotIn(anm.LEAD_NUMBERS, page)
 
     def test_all_cloud_far_night_is_empty_with_a_map(self):
         page, _ = anm.render_page(data(night=self.FAR, regime="ECMWF", sites=[site(k, rank=k) for k in range(5, 9)]),
@@ -158,6 +161,7 @@ class FarNightByCloud(unittest.TestCase):
         page, line = anm.render_page(data(sites=sites), NIGHT, LatCache())
         self.assertEqual(len([p for p in map_data(page)["n"][0]["s"] if p["t"] == 1]), 8)
         self.assertNotIn("先の夜の地点を選ぶ雲", line)
+        self.assertIn(anm.LEAD_NUMBERS, page)
 
 
 class Cli(unittest.TestCase):
