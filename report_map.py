@@ -78,7 +78,8 @@ NIGHT_EMPTY = "この夜は、条件を通った地点がありません。"
 OUT_OF_FRAME = "地図の枠に入らない地点 {k} か所は、地図に出していません(一覧のカードにあります)。"
 # 2026-12-12 朝(利用者の決定): 先の夜の地点は、その夜の ECMWF の雲が少ない所から選ぶ(地図の塗りと同じ値。cells_cloud)
 CLOUD_LEVEL_NAMES = ("少ない", "半分ほど", "多い")      # cloud_level の 0・1・2(地図の凡例と同じ呼び方)
-FAR_PICK_TEXT = ("先の予報で、粗い予報(ECMWF)の雲が少ない所", "先の予報で、粗い予報(ECMWF)の雲が半分ほどの予報")
+# 2026-12-12 昼(利用者の決定 1): 先の夜は「少ない」の地点だけ(「半分ほど」は入れない)。そのため文は 1 つ
+FAR_PICK_TEXT = "先の予報で、粗い予報(ECMWF)の雲が少ない所"
 
 
 def km(lat1, lon1, lat2, lon2):
@@ -322,13 +323,10 @@ def cloud_level(value):
 
 def pick_by_cloud(items, level_of, top):
     """並んだ候補 → (選んだ候補, 選ばなかったが雲の条件を通った候補)。並びの順は変えない。
-    雲が「少ない」(0)を並びの順に top 件まで。足りなければ「半分ほど」(1)を、その後ろに続ける。
-    「多い」(2)と値の無い(None)候補は入れない。"""
+    雲が「少ない」(0)だけを、並びの順に top 件まで(2026-12-12 昼。利用者の決定 1: 「半分ほど」は足りなくても入れない)。
+    「少ない」が 1 つも無ければ 0 件。「半分ほど」(1)・「多い」(2)・値の無い(None)候補は入れない。"""
     few = [c for c in items if level_of(c) == 0]
-    half = [c for c in items if level_of(c) == 1]
-    chosen = few[:top] + half[:max(0, top - len(few))]
-    ids = {id(c) for c in chosen}
-    return chosen, [c for c in few + half if id(c) not in ids]
+    return few[:top], few[top:]
 
 
 def cloud_summary_line(cloud, cells):

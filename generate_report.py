@@ -527,12 +527,14 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
     # 2026-12-12: 予報のある全部の夜(暗い時間帯のある夜)を、夜ごとの上位で描く(登山レーダーにそろえる。利用者の決定 2026-12-11 夜)
     # 2026-12-12 朝(利用者の決定): 先の夜の地点は、地図と同じ雲(その夜の ECMWF)が少ない所から選ぶ(far_night_cloud → night_tops)
     real_maps = None
+    tier3_cloud = None
     if map_mode == "real":
         far_cloud, _ = far_night_cloud(cache, outlooks, nights_with_window, regimes)
+        tops = night_tops(finals, outlooks, nights_with_window, regimes, target_mode, far_cloud=far_cloud)
         real_maps = build_real_maps(cache, tier2_casual, tier2_hardcore, finals, nights_with_window, target_mode == "stars",
-                                    sea=sea_index_by_site(finals, sites, cache),
-                                    tops=night_tops(finals, outlooks, nights_with_window, regimes, target_mode,
-                                                    far_cloud=far_cloud))
+                                    sea=sea_index_by_site(finals, sites, cache), tops=tops)
+        # 2026-12-12 昼(利用者の決定 2): 3 段目のカレンダーも、雲で選んだ先の夜は地図と同じ地点(雲が少ない所)を先頭に出す
+        tier3_cloud = calendar_cloud_picks(tops)
 
     html_out = render_html(
         target=target, generated_at=t_start, all_nights=all_nights, night_icons=night_icons,
@@ -544,7 +546,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
         fetch_warning_html=fetch_warning_html,
         target_mode=target_mode, winter_bands=winter_bands,
         few_results_note=(target_mode == "milkyway" and len(finals) + len(outlooks) < MILKYWAY_FEW_RESULTS),
-        real_maps=real_maps,
+        real_maps=real_maps, tier3_cloud=tier3_cloud,
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html_out, encoding="utf-8")
@@ -833,9 +835,10 @@ def night_tops(finals, outlooks, nights, regimes, target_mode: str = DEFAULT_TAR
       星空・星座モードの outlook_rank_key は雲を使わない(光害 → 月の順)。
     far_cloud(2026-12-12 朝。利用者の決定: 先の夜の地点は、その夜の ECMWF の雲が少ない所から選ぶ): far_night_cloud の返り値
     ({夜の日付 iso: {マスの id: 雲量 %}}。地図の塗りと同じ値)。渡すと、ECMWF の夜は、並べ方はそのままで、地点の入るマスの雲が
-    「少ない」所を上位 top 件まで、足りなければ「半分ほど」をその後ろに続ける(気軽・硬派それぞれ。report_map.pick_by_cloud)。
-    「多い」と値の無いマスの地点は入れない。項目を足す: "cloud"(True)、"levels"({地点の名前: (段階, 値)})、
-    "others"(選ばなかったが雲の条件を通った候補。地図の「ほかの主な地点」)。
+    「少ない」所だけを上位 top 件まで選ぶ(気軽・硬派それぞれ。report_map.pick_by_cloud。2026-12-12 昼の利用者の決定 1 で
+    「足りなければ半分ほどを続ける」は取り下げ。「少ない」が無い夜は 0 件)。「半分ほど」「多い」と値の無いマスの地点は入れない。
+    項目を足す: "cloud"(True)、"levels"({地点の名前: (段階, 値)})、
+    "others"(選ばなかったが雲の条件を通った「少ない」の候補。地図の「ほかの主な地点」)。
     その夜のマスの値が 1 つも無い(取れなかった)夜と、far_cloud を渡さないときは、今までと同じ(雲で絞り込まない。"cloud" は False)。
     MSM の夜は far_cloud を見ない(1 つも変えない)。"""
     casual_ok = lambda c: is_casual_site(c.site_name, c.municipality, c.site_lat, c.site_lon, c.requires_lift_access)  # noqa: E731
@@ -854,15 +857,24 @@ def night_tops(finals, outlooks, nights, regimes, target_mode: str = DEFAULT_TAR
             casual, _ = report_map.pick_by_cloud([c for c in pool if casual_ok(c)], level, top)
             hardcore, _ = report_map.pick_by_cloud(pool, level, top)
             chosen = {c.site_name for c in casual + hardcore}
+            # 2026-12-12 昼(利用者の決定 1): 「少ない」の地点だけ。ほかの主な地点も「少ない」だけ
             out.append({"night": n.night_date, "kind": kind, "casual": casual, "hardcore": hardcore, "cloud": True,
-                        "levels": {c.site_name: (level(c), value(c)) for c in pool if level(c) in (0, 1)},
-                        "others": [c for c in pool if level(c) in (0, 1) and c.site_name not in chosen]})
+                        "levels": {c.site_name: (level(c), value(c)) for c in pool if level(c) == 0},
+                        "others": [c for c in pool if level(c) == 0 and c.site_name not in chosen]})
             continue
         out.append({"night": n.night_date, "kind": kind,
                     "casual": [c for c in pool if casual_ok(c)][:top], "hardcore": pool[:top]})
         if kind == "ecmwf":
             out[-1]["cloud"] = False
     return out
+
+
+def calendar_cloud_picks(tops) -> dict:
+    """3 段目のカレンダーに使う、雲で選んだ先の夜の地点(2026-12-12 昼。利用者の決定 2: 地図と同じ選び方にそろえる)。
+    → {夜の日付: [地図の硬派コースと同じ並びの候補]}(night_tops の "cloud" が True の夜だけ。0 件の夜は [])。
+    硬派コースの並びは、カレンダーの並び(その夜の outlooks を outlook_rank_key の順)から「少ない」の地点だけを残したもの。
+    雲で選べなかった夜・MSM の夜は入れない(カレンダーは今のまま)。"""
+    return {t["night"]: list(t["hardcore"]) for t in tops if t.get("cloud")}
 
 
 def far_night_cloud(cache, outlooks, nights, regimes, stop_errors=(OpenMeteoDailyLimitError,)):
@@ -887,14 +899,15 @@ def far_night_cloud(cache, outlooks, nights, regimes, stop_errors=(OpenMeteoDail
 def _map_outlook_site(o, n: int = 0, level=None) -> dict:
     """先の夜(ECMWF)の候補(OutlookCandidate)→ 地図に置く 1 地点(2026-12-12)。見頃・晴れ間・視界遮蔽雲量は無い
     (3 段目のカレンダーと同じ「晴れれば … にチャンス」と参考晴天率)。晴れ間の長さは無いので hours は None。
-    level(2026-12-12 朝): night_tops の "levels" の (段階, 値)。雲で選んだ夜は、雲が少ない・半分ほどの予報かを書く。
-    None(雲で絞り込んでいない夜)は今までと同じ文。"""
-    pct = f"参考晴天率 約{o.clear_sky_pct:.0f}%" if o.clear_sky_pct is not None else "晴天率データなし"
+    level(2026-12-12 朝): night_tops の "levels" の (段階, 値)。雲で選んだ夜は、雲が少ない所であることと地図の雲の値を書く。
+    2026-12-12 昼(利用者の決定 3): 雲で選んだ夜は、参考晴天率を出さない(地図の雲と数字が食い違うため)。
+    None(雲で絞り込んでいない夜)は今までと同じ文(参考晴天率も出す)。"""
     if level is None:
+        pct = f"参考晴天率 約{o.clear_sky_pct:.0f}%" if o.clear_sky_pct is not None else "晴天率データなし"
         chance = f"晴れれば {fmt_range(o.visible_start, o.visible_end)} にチャンス({pct}。先の予報で、雲では絞り込んでいません)。"
     else:
-        chance = (f"晴れれば {fmt_range(o.visible_start, o.visible_end)} にチャンス({pct})。"
-                  f"{report_map.FAR_PICK_TEXT[level[0]]}(地図の雲 約{level[1]:.0f}%)。")
+        chance = (f"晴れれば {fmt_range(o.visible_start, o.visible_end)} にチャンス。"
+                  f"{report_map.FAR_PICK_TEXT}(地図の雲 約{level[1]:.0f}%)。")
     info = (chance + f"光害 {describe_alr(getattr(o, 'alr', None), getattr(o, 'alr_rank_pct', None))}。"
             f"{report_map.ORIGIN_NAME}から直線 {distance_from_tokyo_km(o.site_lat, o.site_lon):.0f} km。")
     return {"n": n, "night": o.night_date, "name": o.site_name, "muni": o.municipality, "lat": o.site_lat, "lon": o.site_lon,
@@ -1503,8 +1516,14 @@ def render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count: int,
     </section>"""
 
 
+TIER3_CLOUD_EMPTY = "雲が多い予報のため、条件を満たす候補地点が見つかりませんでした。"   # 2026-12-12 昼(利用者の決定 2)
+
+
 def render_tier3(tier3_nights, outlooks_by_date, night_icons, msm_index, stars_mode: bool = False,
-                 regimes: dict | None = None) -> str:
+                 regimes: dict | None = None, cloud_picks: dict | None = None) -> str:
+    """cloud_picks(2026-12-12 昼。利用者の決定 2。--map real のときだけ): calendar_cloud_picks の返り値。
+    その夜は、先頭に出す地点を地図と同じ選び方(雲が少ない地点)にする。候補はあるが雲が少ない地点が無い夜は
+    TIER3_CLOUD_EMPTY。渡さない(None)ときと、cloud_picks に無い夜は、今までと同じ。"""
     if msm_index is None:
         msm_note = "現在の精密予報(MSM)圏内: 該当なし(直近14夜すべて対象)"
     elif msm_index == 0:
@@ -1516,8 +1535,13 @@ def render_tier3(tier3_nights, outlooks_by_date, night_icons, msm_index, stars_m
     for n in tier3_nights:
         icon = night_icons[n.night_date]
         day_outlooks = outlooks_by_date.get(n.night_date, [])[:2]
+        by_cloud = cloud_picks is not None and n.night_date in cloud_picks
+        if by_cloud and day_outlooks:
+            day_outlooks = cloud_picks[n.night_date][:2]
         if n.window_start is None:
             body = '<p class="cal-empty">この夜は無月時間帯が確保できず、候補地点の評価を省略しています。</p>'
+        elif by_cloud and outlooks_by_date.get(n.night_date) and not day_outlooks:
+            body = f'<p class="cal-empty">{html.escape(TIER3_CLOUD_EMPTY)}</p>'
         elif not day_outlooks:
             body = '<p class="cal-empty">条件(光害・地形)を満たす候補地点が見つかりませんでした。</p>'
             if stars_mode:
@@ -1558,7 +1582,8 @@ def render_html(target, generated_at, all_nights, night_icons, regimes, msm_inde
                  tier3_nights, outlooks_by_date, summary_text, weather_map_html: str = "",
                  night_view_items: list[dict] | None = None, fetch_warning_html: str = "",
                  target_mode: str = DEFAULT_TARGET_MODE, few_results_note: bool = False,
-                 winter_bands: dict | None = None, real_maps: dict | None = None) -> str:
+                 winter_bands: dict | None = None, real_maps: dict | None = None,
+                 tier3_cloud: dict | None = None) -> str:
     stars_mode = target_mode == "stars"
     lp_notice_html = (f'<p class="wmap-caveat">光害の入力: Black Marble由来の相対指数。'
                       f'{html.escape(BM_RELATIVE_NOTE)} 足切りの仮閾値は ALR {BM_ALR_THRESHOLD}'
@@ -1568,7 +1593,7 @@ def render_html(target, generated_at, all_nights, night_icons, regimes, msm_inde
     tier1 = render_tier1(all_nights, night_icons, summary_text, sky_guide, winter_bands)
     tier2 = render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count, casual_weather_note,
                           weather_map_html, night_view_items, stars_mode, real_maps)
-    tier3 = render_tier3(tier3_nights, outlooks_by_date, night_icons, msm_index, stars_mode, regimes)
+    tier3 = render_tier3(tier3_nights, outlooks_by_date, night_icons, msm_index, stars_mode, regimes, tier3_cloud)
     if stars_mode:
         mode_title = "星の日和 探索レポート(星空・星座モード)"
         target_line = ("星空・星座モード ・ 天の川は対象外(銀河中心の高度・方角・地形は条件にしていません。"

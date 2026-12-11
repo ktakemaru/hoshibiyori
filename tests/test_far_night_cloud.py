@@ -15,6 +15,7 @@ import sys
 import unittest
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -75,19 +76,37 @@ class PickByCloud(unittest.TestCase):
         self.assertEqual(names[:2], ["南0", "南1"])                  # 少ない(並びの順)
         self.assertFalse([n for n in names if n.startswith("北")])   # 多いは入れない
 
-    def test_half_follows_only_when_clear_is_short(self):
+    def test_only_clear_sites_even_when_short(self):
+        # 2026-12-12 昼(利用者の決定 1): 「少ない」だけ。足りなくても「半分ほど」は続けない
+        # (前は「少ない」が足りないときに「半分ほど」を後ろに続けたので、ここは ["南0", "南1", "中0", "中1", "中2"] だった)
         tops, _ = build(LatCache())
-        self.assertEqual([o.site_name for o in far_of(tops)["hardcore"]], ["南0", "南1", "中0", "中1", "中2"])
-        tops, _ = build(LatCache(), top=2)
         t = far_of(tops)
-        self.assertEqual([o.site_name for o in t["hardcore"]], ["南0", "南1"])      # 少ないで足りる → 半分ほどは入れない
-        self.assertEqual([o.site_name for o in t["others"]], ["中0", "中1", "中2"])   # ほかの主な地点にはなる
+        self.assertEqual([o.site_name for o in t["hardcore"]], ["南0", "南1"])
+        self.assertEqual(t["others"], [])                                          # 半分ほどは、ほかの主な地点にもしない
+        self.assertEqual(set(t["levels"]), {"南0", "南1"})
+        tops, _ = build(LatCache(), top=1)
+        t = far_of(tops)
+        self.assertEqual([o.site_name for o in t["hardcore"]], ["南0"])
+        self.assertEqual([o.site_name for o in t["others"]], ["南1"])              # 選ばなかった「少ない」はほかの主な地点
+
+    def test_half_only_night_has_no_sites(self):
+        # 「少ない」が 1 つも無い夜は、「半分ほど」のマスに候補があっても 0 件(雲では選んだ夜。値はある)
+        tops, maps = build(LatCache(all_value=45.0))
+        t = far_of(tops)
+        self.assertTrue(t["cloud"])
+        self.assertEqual((t["casual"], t["hardcore"], t["others"]), ([], [], []))
+        d = ra.data_of(maps["all"])
+        i = rm.find_radars(maps["all"])[0]["nights"].index(D20)
+        self.assertEqual(d["n"][i]["cnt"], f"10/20(火)の夜: {rm.NIGHT_EMPTY}")
+        self.assertEqual(maps["tops"]["2026-10-20"]["hardcore"], [])
 
     def test_pick_by_cloud_keeps_the_order(self):
+        # 前は「半分ほど」の b が後ろに続いた((["c", "e", "b"], []) と (["c"], ["e", "b"]))
         items = ["a", "b", "c", "d", "e"]
         lv = {"a": 2, "b": 1, "c": 0, "d": None, "e": 0}
-        self.assertEqual(rm.pick_by_cloud(items, lv.get, 3), (["c", "e", "b"], []))
-        self.assertEqual(rm.pick_by_cloud(items, lv.get, 1), (["c"], ["e", "b"]))
+        self.assertEqual(rm.pick_by_cloud(items, lv.get, 3), (["c", "e"], []))
+        self.assertEqual(rm.pick_by_cloud(items, lv.get, 1), (["c"], ["e"]))
+        self.assertEqual(rm.pick_by_cloud(["b", "a", "d"], lv.get, 3), ([], []))
 
     def test_all_cloud_night_has_no_sites_but_a_map(self):
         tops, maps = build(LatCache(all_value=95.0))
@@ -186,28 +205,96 @@ class Texts(unittest.TestCase):
         nights = rm.find_radars(maps["all"])[0]["nights"]
         far = d["n"][nights.index(D20)]["s"]
         texts = {p["nm"]: p["i"] for p in far}
-        self.assertIn(rm.FAR_PICK_TEXT[0], texts["南0"])
-        self.assertIn(rm.FAR_PICK_TEXT[1], texts["中0"])
+        self.assertIn(rm.FAR_PICK_TEXT, texts["南0"])
+        self.assertNotIn("中0", texts)                                         # 半分ほどの地点は出さない(前は「半分ほどの予報」の文で出た)
+        self.assertNotIn("半分ほど", "".join(texts.values()))
         self.assertNotIn("雲では絞り込んでいません", "".join(texts.values()))
+        self.assertNotIn("参考晴天率", "".join(texts.values()))                # 利用者の決定 3
+        self.assertIn("地図の雲 約10%", texts["南0"])
         cards = maps["tops"]["2026-10-20"]
         self.assertTrue(cards["cloud"])
-        self.assertEqual([(c["name"], c["cloud_level"]) for c in cards["hardcore"]][2:3], [("中0", "半分ほど")])
+        self.assertEqual([(c["name"], c["cloud_level"]) for c in cards["hardcore"]], [("南0", "少ない"), ("南1", "少ない")])
         report = {"courses": [{"id": "hardcore", "condition_note": "", "weather_note": None, "empty_note": None,
                                "candidates": []}], "night_tops": wp.parse_night_tops(maps["all"]),
                   "radars": rm.find_radars(maps["all"]), "moon": {}}
         page = wp.render_course_block(report["courses"][0], D20, 6, set(), set(), {}, True, report["night_tops"])
         self.assertIn(wp.FAR_CARDS_NOTE_CLOUD, page)
         self.assertNotIn(wp.FAR_CARDS_NOTE, page)
-        self.assertIn("雲が半分ほどの予報", page)
         self.assertIn("雲が少ない予報", page)
+        self.assertNotIn("半分ほど", page)
+        self.assertNotIn("参考晴天率", page)                                   # 利用者の決定 3: 雲で選んだ夜のカードに出さない
+
+    def test_unfiltered_far_night_keeps_the_clear_sky_pct(self):
+        # 雲の値が取れずに今までの形(暗さと月だけ)で出る夜は、今のまま(参考晴天率を出す)
+        _, maps = build(LatCache(fail_ecmwf=True))
+        d = ra.data_of(maps["all"])
+        far = d["n"][rm.find_radars(maps["all"])[0]["nights"].index(D20)]["s"]
+        self.assertTrue(all("参考晴天率 約40%" in p["i"] and "雲では絞り込んでいません" in p["i"] for p in far if p["t"] == 1))
+        report_tops = wp.parse_night_tops(maps["all"])
+        page = wp.render_course_block({"id": "hardcore", "condition_note": "", "weather_note": None, "empty_note": None,
+                                       "candidates": []}, D20, 6, set(), set(), {}, True, report_tops)
+        self.assertIn(wp.FAR_CARDS_NOTE, page)
+        self.assertIn("参考晴天率", page)
+        self.assertIn("(粗い予報。足切りには使っていません)", page)
 
     def test_other_main_sites_on_far_nights(self):
-        _, maps = build(LatCache(), top=2)
+        # 前は top=2 で「半分ほど」の 中0〜中2 がほかの主な地点だった。今は「少ない」だけ
+        _, maps = build(LatCache(), top=1)
         d = ra.data_of(maps["all"])
         nights = rm.find_radars(maps["all"])[0]["nights"]
         far = d["n"][nights.index(D20)]
-        self.assertEqual(sorted(p["nm"] for p in far["s"] if p["t"] == 2), ["中0", "中1", "中2"])
+        self.assertEqual(sorted(p["nm"] for p in far["s"] if p["t"] == 2), ["南1"])
         self.assertNotIn("北0", json.dumps(far, ensure_ascii=False))
+        self.assertNotIn("中0", json.dumps(far, ensure_ascii=False))
+
+
+def far_night_for_calendar():
+    n = ra.NIGHTS[2]
+    return SimpleNamespace(night_date=n.night_date, window_start=n.window_start, window_end=n.window_end,
+                           moon_free_hours=5.0)
+
+
+def calendar(cloud_picks=None, outlooks=FAR):
+    by_date = {}
+    for o in sorted(outlooks, key=lambda o: gr.outlook_rank_key(o, "stars"), reverse=True):
+        by_date.setdefault(o.night_date, []).append(o)
+    return gr.render_tier3([far_night_for_calendar()], by_date, {D20: "☁"}, 0, True, ra.REGIMES, cloud_picks)
+
+
+def cal_names(html_s):
+    return re.findall(r'<div class="cal-site-name">([^<]+)<', html_s)
+
+
+class Calendar(unittest.TestCase):
+    """3 段目の計画用カレンダー(2026-12-12 昼。利用者の決定 2): --map real のときは地図と同じ地点。"""
+
+    def test_map_real_calendar_shows_the_map_sites(self):
+        tops, maps = build(LatCache())
+        picks = gr.calendar_cloud_picks(tops)
+        self.assertEqual(set(picks), {D20})                                     # 雲で選んだ先の夜だけ(MSM の夜は入らない)
+        got = cal_names(calendar(picks))
+        self.assertEqual(got, ["南0", "南1"])
+        self.assertEqual(got, [c["name"] for c in maps["tops"]["2026-10-20"]["hardcore"]][:2])   # 地図の番号 1・2 と同じ
+        self.assertEqual(cal_names(calendar()), ["北0", "北1"])                 # 渡さなければ今までと同じ(雲を見ない)
+
+    def test_no_clear_site_night_says_cloudy(self):
+        tops, _ = build(LatCache(all_value=45.0))
+        page = calendar(gr.calendar_cloud_picks(tops))
+        self.assertEqual(cal_names(page), [])
+        self.assertIn(f'<p class="cal-empty">{gr.TIER3_CLOUD_EMPTY}</p>', page)
+        self.assertNotIn("条件(光害)を満たす候補地点が見つかりませんでした。", page)
+
+    def test_without_map_or_cloud_values_the_calendar_is_byte_identical(self):
+        before = calendar()
+        self.assertEqual(calendar(None), before)
+        self.assertEqual(calendar({}), before)                                  # 雲の値が取れなかった夜(cloud が False)
+        tops, _ = build(LatCache(fail_ecmwf=True))
+        self.assertEqual(gr.calendar_cloud_picks(tops), {})
+        self.assertEqual(calendar(gr.calendar_cloud_picks(tops)), before)
+        # 候補が 1 つも無い夜は、雲で選んだ夜でも今までの文(光害の条件)のまま
+        empty = calendar({D20: []}, outlooks=[])
+        self.assertEqual(empty, calendar(None, outlooks=[]))
+        self.assertNotIn(gr.TIER3_CLOUD_EMPTY, empty)
 
 
 if __name__ == "__main__":
