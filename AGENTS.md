@@ -66,6 +66,7 @@ py -m venv .venv
 | レポートの生成・星空・星座モード・主軸146地点(保存が足りない) | `generate_report.py` `--target stars` | 未実測 | — |
 | レポートの生成・星空・星座モード・主軸146地点(雲量が保存済み) | `generate_report.py` `--target stars` | 約21秒 | 2026-11-24、Windows、利用者の実測1回(20.9秒、API 0回) |
 | レポートの生成・星空・星座モード・主軸146地点・`--map real`(地図の雲の保存が無いとき。地図の枠が広い日は長くなる) | `generate_report.py` `--target stars --map real` | 約9分 | 2026-12-12、Windows、Claude Code の中で実測1回(531.1秒、Open-Meteo 1082回=探索0(地点の雲量は保存あり)・地図の雲の MSM 597・ECMWF 485、地図の雲の格子点624。全部の夜を描く形) |
+| 1つの夜の星空レーダー(地図の雲が保存済み) | `scripts/asked_night.py` `--map-html …` | 約2秒 | 2026-12-12、Windows、Claude Code の中で実測1回(1.7秒、通信0回、地図の雲の格子点272) |
 | 星空ガイド(数値JSON・描画) | `scripts/make_sky_guide.py`・`scripts/render_sky_guide.py` | 未実測 | — |
 | コースの取り出し | `scripts/report_courses.py` | 未実測 | — |
 | 週末ページ | `scripts/weekend_page.py` | 未実測 | — |
@@ -161,6 +162,7 @@ py -m venv .venv
    - `py -X utf8 scripts/asked_night.py --night <夜の開始日> --plan`(通信なし。終了コードはいつも0)。モード(銀河中心が見えない夜は星空・星座)・「次:」・予告の1行が出る。「次: 探索する」なら予告をそのまま言い、`explore_hoshibiyori.py --target <モード> --nights <夜> --json-out <「保存先:」>` をフォアグラウンドで実行し、同じ `--plan` をもう一度。「答える」まで繰り返す(天の川で0件なら聞かずに星空・星座へ)。「一文:」も答えに入れる。天の川を撮りたいと言われたら `--want-milkyway`。
    - 出力の「理由:」の1文(その夜が候補に無いわけ)はそのまま答えに入れる。理由を自分で作らない。
    - 場所は JSON の `requested_nights[].sites` の `night_rank` の順に取る(画面のまとめには地点名が出ない)。
+   - 答えをページ(HTML・artifact)にするときは、「答える」になった同じ `asked_night.py`(`--plan` なしでよい)に `--map-html <ファイル>` を付けて、その夜の星空レーダー(番号は `night_rank` の順)を付ける。文だけで答えるときは付けない(利用者の決定 2026-12-11。地図の雲を取るので通信する。`docs/asked-night-flow.md`)。
 
 ## 12. 天気図の解説を更新するとき
 レポートの地上天気図の解説を更新する手順(表示の条件・取得・保存の形 schema `/2`・レポートの生成)は `docs/agents-details.md` の「第12節から移したもの」(2026-12-02 に字数のために移した。文は同じ)。
