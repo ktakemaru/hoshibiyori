@@ -72,7 +72,7 @@ py -m venv .venv
 | 週末ページ | `scripts/weekend_page.py` | 未実測 | — |
 | 天気図・ひまわりの取得 | `step5_cloud_forecast/jma_weather_map.py` ほか | 未実測 | — |
 | 薄明・月の時刻の先行計算 | `scripts/warm_astro_cache.py --days 30` | 未実測 | — |
-| 単体テスト | `py -X utf8 -m unittest discover -s tests` | 約2分 | 2026-12-12、Windows、Claude Code の中で実測(864件で115.2秒) |
+| 単体テスト | `py -X utf8 -m unittest discover -s tests` | 約4分 | 2026-12-12、Windows、Claude Code の中で実測(901件で226.0秒) |
 
 - `py generate_report.py`(引数なし): **Open-Meteo API 約220回(加えて気象庁へ、ひまわりの時刻一覧1回と赤外タイル最大12枚[3コマ×2×2、basetimeごとにキャッシュ]、天気図1セッション)**。所要時間の実測(2026-11-15、Windows、自宅回線): 主要146地点・天の川モードで雲量がキャッシュ済みなら約2分。**雲量のキャッシュが無い状態のレポート生成は 1.3.0 では未実測**。全897地点の探索(`explore_hoshibiyori.py`、星空モード)は Open-Meteo 約620回で、雲量のキャッシュが無い初回は約6分(通信617回)、同じ日の2回目は約10秒(通信0回)。固定の `report.html`(git管理外、.gitignore 済み)を上書きする。終了コード: 0=出力済み、2=失敗セル率20%以上・中止扱いの HTTP 429(下記)・基準地点(石廊崎)の MSM の予報が取得の失敗で空(`report.html` は更新しない)。429 は本文の `reason` で種類を分け、1分の上限(`minutely`)だけは65秒待って同じセルを取り直して続ける(1回の実行で合計5回まで。`grid_cache.MINUTELY_RETRY_WAIT_SEC`/`MINUTELY_RETRY_MAX`)。6回目と、`hourly`/`daily`/種類不明は中止して終了コード2。`explore_hoshibiyori.py` も同じ条件で終了コード2。
 - ひまわりの「雲域の割合」の参考値、`explore_hoshibiyori.py` の `--json-out`(項目の説明)と `--nights`、薄明・月の時刻の保存(`--astro-grid`・`scripts/warm_astro_cache.py`)、参考の情報(`sky_openness`・`winter_milky_way`)の説明は `docs/agents-details.md` の「第5節から移したもの」(2026-12-02 に字数のために移した。文は同じ)。

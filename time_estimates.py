@@ -71,8 +71,10 @@ ESTIMATES: tuple[Estimate, ...] = (
     Estimate("weekend", "週末ページ", "`scripts/weekend_page.py`", None, UNMEASURED, "—"),
     Estimate("weathermap", "天気図・ひまわりの取得", "`step5_cloud_forecast/jma_weather_map.py` ほか", None, UNMEASURED, "—"),
     Estimate("warm_astro", "薄明・月の時刻の先行計算", "`scripts/warm_astro_cache.py --days 30`", None, UNMEASURED, "—"),
-    Estimate("tests", "単体テスト", "`py -X utf8 -m unittest discover -s tests`", 115.2,
-             "約2分", "2026-12-12、Windows、Claude Code の中で実測(864件で115.2秒)"),
+    # 2026-12-12 朝: 前の値は 2026-12-12 の 115.2 秒(864 件)。前夜の実測(851 件で 211.2 秒)のように長くなる回があるので、
+    # fix/calendar-cloud-and-limit-note の最後に全テストを 1 回流した値に直した
+    Estimate("tests", "単体テスト", "`py -X utf8 -m unittest discover -s tests`", 226.0,
+             "約4分", "2026-12-12、Windows、Claude Code の中で実測(901件で226.0秒)"),
 )
 BY_KEY = {e.key: e for e in ESTIMATES}
 
