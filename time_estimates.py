@@ -63,6 +63,9 @@ ESTIMATES: tuple[Estimate, ...] = (
     Estimate("report/stars/map", "レポートの生成・星空・星座モード・主軸146地点・`--map real`(地図の雲の保存が無いとき。地図の枠が広い日は長くなる)",
              f"{_REPORT} `--target stars --map real`", 531.1, "約9分",
              "2026-12-12、Windows、Claude Code の中で実測1回(531.1秒、Open-Meteo 1082回=探索0(地点の雲量は保存あり)・地図の雲の MSM 597・ECMWF 485、地図の雲の格子点624。全部の夜を描く形)"),
+    # 2026-12-12: 1 つの夜の星空レーダー(scripts/asked_night.py --map-html)。地図の雲が保存済みのときだけ測れた
+    Estimate("asked_night/map/warm", "1つの夜の星空レーダー(地図の雲が保存済み)", "`scripts/asked_night.py` `--map-html …`", 1.7, "約2秒",
+             "2026-12-12、Windows、Claude Code の中で実測1回(1.7秒、通信0回、地図の雲の格子点272)"),
     Estimate("skyguide", "星空ガイド(数値JSON・描画)", "`scripts/make_sky_guide.py`・`scripts/render_sky_guide.py`", None, UNMEASURED, "—"),
     Estimate("courses", "コースの取り出し", "`scripts/report_courses.py`", None, UNMEASURED, "—"),
     Estimate("weekend", "週末ページ", "`scripts/weekend_page.py`", None, UNMEASURED, "—"),

@@ -1,0 +1,162 @@
+"""1 つの夜を聞かれたときの星空レーダー(scripts/asked_night.py --map-html。2026-12-12。通信しない)。
+
+- ピンは聞かれた夜の結果(requested_nights の通った地点)を night_rank の順に 1, 2, …(答えの一覧の順と同じ)。
+- MSM の範囲の外の夜は ECMWF で塗られ、「先の予報」の 1 行が出る。0 件の夜も地図を出す。
+- --map-html を付けないときの画面は今までと同じ。判定が「使える」でなければ地図を書かない。
+"""
+import contextlib
+import io
+import json
+import re
+import sys
+import tempfile
+import unittest
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import asked_night as an  # noqa: E402
+import asked_night_map as anm  # noqa: E402
+import generate_report as gr  # noqa: E402
+import report_map as rm  # noqa: E402
+
+JST = timezone(timedelta(hours=9))
+NIGHT = date(2026, 12, 12)
+
+
+class FakeCache:
+    """MSM は 12/13 12 時まで、ECMWF は 12/22 まで。値はモデルごとに一定。"""
+
+    def __init__(self):
+        self.call_count, self.models = 0, []
+
+    def get_hourly(self, lat, lon, model, forecast_days, variables):
+        self.call_count += 1
+        self.models.append(model)
+        end = datetime(2026, 12, 13, 12) if model == gr.MSM_MODEL else datetime(2026, 12, 22)
+        t, times, vals = datetime(2026, 12, 12, 0), [], []
+        while t < end:
+            times.append(t.isoformat(timespec="minutes"))
+            vals.append(20.0 if model == gr.MSM_MODEL else 70.0)
+            t += timedelta(hours=1)
+        return {"time": times, "cloud_cover": vals}
+
+
+def site(k, status="passed", rank=None, lat=36.0, lon=139.0):
+    return {"site_id": f"s{k}", "site_name": f"地点{k}", "municipality": "某町", "status": status, "night_rank": rank,
+            "clear_start": "2026-12-12T21:00:00+09:00", "clear_end": "2026-12-13T02:00:00+09:00", "clear_hours": 5.0,
+            "mean_obstruction": 8.0, "alr": 1.5, "alr_rank_pct": 20.0}
+
+
+def data(night=NIGHT, regime="MSM", sites=None, generated="2026-12-12T00:10:00+09:00"):
+    sites = sites if sites is not None else [site(1, rank=2, lat=36.5), site(2, rank=1), site(3, status="failed"), site(4, rank=3)]
+    index = [{"site_id": s["site_id"], "name": s["site_name"], "municipality": "某町", "lat": 36.0 + int(s["site_id"][1:]) * 0.1,
+              "lon": 139.0} for s in sites]
+    return {"schema": "hoshibiyori-explore/1", "generated_at": generated, "site_index": index, "finals": [], "outlooks": [],
+            "scanned_nights": [{"night_date": night.isoformat(), "selected": True, "regime": regime}],
+            "requested_nights": [{"night_date": night.isoformat(), "scanned": True, "forecast_regime": regime, "selected": True,
+                                  "window_kind": "moon_free",
+                                  "window_start": f"{night.isoformat()}T21:00:00+09:00",
+                                  "window_end": (night + timedelta(days=1)).isoformat() + "T04:00:00+09:00", "sites": sites}]}
+
+
+def map_data(page):
+    m = re.search(r'<script type="application/json" class="hmap-data">(.*?)</script>', page, re.S)
+    return json.loads(m.group(1).replace("<\\/", "</"))
+
+
+class Page(unittest.TestCase):
+    def test_pins_follow_the_night_rank(self):
+        page, line = anm.render_page(data(), NIGHT, FakeCache())
+        d = map_data(page)
+        pins = [(p["n"], p["nm"]) for p in d["n"][0]["s"] if p["t"] == 1]
+        self.assertEqual(sorted(pins), [(1, "地点2"), (2, "地点1"), (3, "地点4")])      # failed の地点3 は出さない
+        self.assertIn("星空レーダーの雲", line)
+        self.assertNotIn("hmap-fn", page)                                         # 3 晩先までの夜は 1 行なし
+
+    def test_far_night_has_the_far_note_and_ecmwf(self):
+        cache = FakeCache()
+        page, _ = anm.render_page(data(night=date(2026, 12, 19), regime="ECMWF"), date(2026, 12, 19), cache)
+        d = map_data(page)
+        self.assertEqual(d["n"][0]["fnote"], rm.FAR_NOTE)
+        self.assertIn(gr.ECMWF_MODEL, cache.models)
+
+    def test_no_passed_site_still_draws_the_map(self):
+        page, _ = anm.render_page(data(sites=[site(1, status="failed")]), NIGHT, FakeCache())
+        self.assertIn(rm.NIGHT_EMPTY, map_data(page)["n"][0]["cnt"])
+
+    def test_night_not_in_the_json(self):
+        page, line = anm.render_page(data(), date(2026, 12, 25), FakeCache())
+        self.assertIsNone(page)
+        self.assertIn("作っていません", line)
+
+    def test_top_n_pins_and_the_rest_as_others(self):
+        many = [site(k, rank=k) for k in range(1, 14)]
+        page, _ = anm.render_page(data(sites=many), NIGHT, FakeCache())
+        ss = map_data(page)["n"][0]["s"]
+        self.assertEqual(sorted(p["n"] for p in ss if p["t"] == 1), list(range(1, anm.TOP_N + 1)))
+        self.assertEqual(sum(1 for p in ss if p["t"] == 2), 3)
+
+    def test_finals_fallback_uses_the_rank_order(self):
+        dd = data()
+        dd["requested_nights"] = []
+        dd["finals"] = [{"night_date": "2026-12-12", "site_name": n, "municipality": "町", "site_lat": 36.2, "site_lon": 139.1 + r / 10,
+                         "window_start": "2026-12-12T21:00:00+09:00", "window_end": "2026-12-13T02:00:00+09:00",
+                         "clear_hours": 5.0, "mean_obstruction": 3.0, "alr": 1.0, "alr_rank_pct": 9.0, "rank": r}
+                        for n, r in (("B", 7), ("A", 2))]
+        dd["finals"].append(dict(dd["finals"][0], site_name="参考", rank=1, is_primary=False))   # 参考の地点は使わない
+        dd["scanned_nights"][0].update(window_start="2026-12-12T21:00:00+09:00", window_end="2026-12-13T04:00:00+09:00")
+        page, _ = anm.render_page(dd, NIGHT, FakeCache())
+        self.assertEqual(sorted((p["n"], p["nm"]) for p in map_data(page)["n"][0]["s"] if p["t"] == 1), [(1, "A"), (2, "B")])
+
+    def test_tokyo_is_the_same_as_the_report(self):
+        self.assertEqual((anm.TOKYO_LAT, anm.TOKYO_LON), (gr.TOKYO_LAT, gr.TOKYO_LON))
+
+
+class Cli(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = Path(self._tmp.name)
+        self.json = self.dir / "e.json"
+        self.json.write_text(json.dumps(data(), ensure_ascii=False), encoding="utf-8")
+        self.now = datetime(2026, 12, 12, 0, 30, tzinfo=JST)
+
+    def run_main(self, *extra):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = an.main(["--night", "2026-12-12", "--target", "stars", "--json", str(self.json), *extra], now=self.now)
+        return code, out.getvalue()
+
+    def test_without_the_argument_the_output_is_unchanged(self):
+        code, out = self.run_main()
+        self.assertEqual(out.splitlines()[:2], ["判定: 使える", "理由: なし"])
+        self.assertEqual(len(out.splitlines()), 3)
+
+    def test_map_is_written_when_usable(self):
+        target = self.dir / "m.html"
+        orig = an.write_map
+        an.write_map = lambda n, v, p, o, cache=None: orig(n, v, p, o, cache=FakeCache())
+        try:
+            code, out = self.run_main("--map-html", str(target))
+        finally:
+            an.write_map = orig
+        self.assertEqual(code, 0)
+        self.assertTrue(target.is_file())
+        self.assertEqual(out.splitlines()[:3], self.run_main()[1].splitlines())
+        self.assertTrue(out.splitlines()[3].startswith("地図: "))
+        self.assertIn('<div class="hmap" id="hmap-night">', target.read_text(encoding="utf-8"))
+
+    def test_no_map_when_the_saved_run_is_not_usable(self):
+        target = self.dir / "m.html"
+        self.now = datetime(2026, 12, 12, 9, 0, tzinfo=JST)               # MSM の保存の期限(3 時間)を過ぎた
+        code, out = self.run_main("--map-html", str(target))
+        self.assertFalse(target.exists())
+        self.assertIn("地図: 作っていません", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

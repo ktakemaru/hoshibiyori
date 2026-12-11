@@ -372,6 +372,9 @@ def main(argv: list[str] | None = None, now: datetime | None = None, **plan_kw) 
                     help="モード・次にすること・予告の1行まで出す(いつも終了コード0。docs/asked-night-flow.md)")
     ap.add_argument("--want-milkyway", action="store_true",
                     help="--plan で、天の川を撮りたいと言われたとき。見えない夜なら次に見える夜の範囲も出す")
+    ap.add_argument("--map-html", type=Path, metavar="FILE",
+                    help="判定が「使える」なら、その夜の星空レーダー(地図だけの HTML)を FILE に書く(2026-12-12。地図の雲を取るので"
+                         "通信する。docs/asked-night-flow.md)。付けなければ今までと同じ")
     args = ap.parse_args(argv)
     now = now or datetime.now(JST)
     if args.plan:
@@ -381,13 +384,43 @@ def main(argv: list[str] | None = None, now: datetime | None = None, **plan_kw) 
             print(f"[エラー] {e}", file=sys.stderr)
             return 1
         print("\n".join(lines))
+        if args.map_html is not None:
+            got = dict(x.split(": ", 1) for x in lines)
+            write_map(args.night, got["判定"], Path(got["保存先"]), args.map_html)
         return 0
     path = args.json or (DATA_ROOT / DEFAULT_JSON.format(target=args.target or "milkyway"))
     verdict, sentence = assess(load(path), args.night, now)
     print(f"判定: {verdict}")
     print(f"理由: {sentence or 'なし'}")
     print(f"保存先: {path.resolve()}")
+    if args.map_html is not None:
+        write_map(args.night, verdict, path, args.map_html)
     return EXIT[verdict]
+
+
+def write_map(night: date, verdict: str, json_path: Path, out: Path, cache=None) -> bool:
+    """--map-html(2026-12-12): 判定が「使える」ときだけ、その夜の星空レーダーを out に書き、「地図:」の 1 行を出す。
+    地図の雲の取得の 1 行は標準エラーへ。終了コードは変えない(地図を作れなくても、答えは文でできる)。"""
+    if verdict != USE:
+        print("地図: 作っていません(この夜の保存がまだ使えません。探索のあとに、もう一度実行してください)")
+        return False
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.append(here)
+    import asked_night_map as anm
+    from cloud_forecast import OpenMeteoDailyLimitError
+    if cache is None:
+        from grid_cache import GridCloudCache
+        cache = GridCloudCache()
+    page, line = anm.render_page(load(json_path), night, cache, stop_errors=(OpenMeteoDailyLimitError,))
+    if page is None:
+        print(line)
+        return False
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(page, encoding="utf-8")
+    print(line, file=sys.stderr)
+    print(f"地図: {out.resolve()}")
+    return True
 
 
 if __name__ == "__main__":
