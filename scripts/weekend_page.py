@@ -407,6 +407,19 @@ def _when(c: dict) -> str:
     return f"(狙い目 {esc(c['best_time'])})"
 
 
+FAR_CLOUD_TEXT = {"少ない": "雲が少ない予報", "半分ほど": "雲が半分ほどの予報"}   # 2026-12-12 朝: 地図の雲の段階(cloud_level)
+
+
+def _far_cloud_rows(c: dict, pct: str) -> str:
+    """先の夜のカードの雲の行。雲で選んだ夜(cloud_level がある)は、地図の雲の段階と値を先に出し、参考晴天率は目安とする。
+    cloud_level が無い(雲で絞り込んでいない夜・前のレポート)は今までと同じ 1 行。"""
+    if c.get("cloud_level") is None:
+        return f'<div><dt>参考晴天率</dt><dd>{esc(pct)}<small>(粗い予報。足切りには使っていません)</small></dd></div>'
+    return (f'<div><dt>地図の雲</dt><dd>{esc(FAR_CLOUD_TEXT.get(c["cloud_level"], c["cloud_level"]))}'
+            f'<small>(粗い予報。約{esc(c.get("cloud_pct"))}%)</small></dd></div>'
+            f'<div><dt>参考晴天率</dt><dd>{esc(pct)}<small>(目安)</small></dd></div>')
+
+
 def render_card(c: dict, rank: int, course_id: str, casual_names, islands, notes) -> str:
     tags ="".join(f'<span class="tag {cls}">{esc(t)}</span>' for cls, t in card_tags(c, course_id, casual_names, islands, notes))
     check = f'<p class="check">{esc(notes[c["name"]])}</p>' if c["name"] in notes else ""
@@ -421,7 +434,7 @@ def render_card(c: dict, rank: int, course_id: str, casual_names, islands, notes
         <div class="tags">{tags}</div>
         <dl>
           <div><dt>晴れれば</dt><dd>{esc(c['window'])} にチャンス</dd></div>
-          <div><dt>参考晴天率</dt><dd>{esc(pct)}<small>(粗い予報。足切りには使っていません)</small></dd></div>
+          {_far_cloud_rows(c, pct)}
           {_lp_row(c)}
         </dl>
         {check}
@@ -454,6 +467,9 @@ NIGHT_EMPTY = report_map.NIGHT_EMPTY   # 2026-12-12: 夜ごとの上位がある
 NIGHT_NOT_EXAMINED = "この夜は、予報の範囲の外か暗い時間帯が無いため、地点を調べていません。"
 FAR_CARDS_NOTE = ("この夜は先の予報(粗い予報)なので、雲では絞り込んでいません。"
                   "並びは光害と月の条件の順で、参考晴天率は目安です(レポートの計画用カレンダーと同じ)。")
+# 2026-12-12 朝(利用者の決定): 先の夜を雲で選んだ夜(night_tops の "cloud")の 1 行。雲で選べなかった夜は FAR_CARDS_NOTE のまま
+FAR_CARDS_NOTE_CLOUD = ("先の夜は、粗い予報(ECMWF)の雲が少ない地点から選んでいます(足りないときは、雲が半分ほどの地点を後ろに)。"
+                        "並びは光害と月の条件の順です。先の予報なので、雲の出方は変わりやすいです。")
 
 
 def render_course_block(course: dict, night: date, top: int, casual_names, islands, notes, use_rank: bool = False,
@@ -470,7 +486,8 @@ def render_course_block(course: dict, night: date, top: int, casual_names, islan
         cards = (entry.get(course["id"]) or [])[:top]
         if not cards:
             return head + f'<p class="empty">{esc(NIGHT_EMPTY)}</p>'
-        far = f'<p class="note">{esc(FAR_CARDS_NOTE)}</p>' if entry.get("kind") == "ecmwf" else ""
+        far = (f'<p class="note">{esc(FAR_CARDS_NOTE_CLOUD if entry.get("cloud") else FAR_CARDS_NOTE)}</p>'
+               if entry.get("kind") == "ecmwf" else "")
         body = "".join(render_card(c, c["rank"], course["id"], casual_names, islands, notes) for c in cards)
         memo = ""
         if course["id"] == "casual" and course["weather_note"] and entry.get("kind") != "ecmwf":

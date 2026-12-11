@@ -76,6 +76,9 @@ HINT = "地点を押すと、予報と、近くの代わりの候補が出ます
 FAR_NOTE = "先の予報なので、雲の出方は変わりやすいです(粗い予報で塗っています)。"
 NIGHT_EMPTY = "この夜は、条件を通った地点がありません。"
 OUT_OF_FRAME = "地図の枠に入らない地点 {k} か所は、地図に出していません(一覧のカードにあります)。"
+# 2026-12-12 朝(利用者の決定): 先の夜の地点は、その夜の ECMWF の雲が少ない所から選ぶ(地図の塗りと同じ値。cells_cloud)
+CLOUD_LEVEL_NAMES = ("少ない", "半分ほど", "多い")      # cloud_level の 0・1・2(地図の凡例と同じ呼び方)
+FAR_PICK_TEXT = ("先の予報で、粗い予報(ECMWF)の雲が少ない所", "先の予報で、粗い予報(ECMWF)の雲が半分ほどの予報")
 
 
 def km(lat1, lon1, lat2, lon2):
@@ -277,6 +280,67 @@ def summary_line(cloud):
     # もう出ているので、かっこの中身(「MSM」など)を後ろに付けない
     if cloud.get("source_text") != CLOUD_SRC_BEST and not cloud.get("limit_text"):
         text += f" / {cloud.get('source_text')}"
+    return text
+
+
+# ---- 先の夜の地点を、地図と同じ雲で選ぶ(2026-12-12 朝。利用者の決定) ----
+
+def cell_id(lat, lon, cell=B.CELL_DEG):
+    """地点の入る雲のマスの id(biyori_map.base.frame_cells と同じ切り捨て。grid_cell の四捨五入とは違う)。"""
+    return f"g{math.floor(lat / cell)}_{math.floor(lon / cell)}"
+
+
+class _CellBox:
+    """1 つのマスだけにかかる枠(night_cloud_best に渡す。frame_cells が使う bounds() だけを持つ)。"""
+
+    def __init__(self, cid, cell=B.CELL_DEG):
+        j, i = (int(v) for v in cid[1:].split("_"))
+        self.lat, self.lon = (j + 0.5) * cell, (i + 0.5) * cell
+
+    def bounds(self):
+        return self.lon, self.lon, self.lat, self.lat
+
+
+def cells_cloud(get_ecmwf, get_msm, cell_ids, windows, stop_errors=(), call_count=None):
+    """マス(cell_id の並び)ごとの夜の雲。地図の塗りと同じ関数(night_cloud_best)を、そのマスだけの枠で呼ぶので、
+    同じマス・同じ夜の値は地図と同じになる(四隅の格子点・MSM 優先・いちばん晴れる続きの 3 時間・0.1 に丸め)。
+    返り値も night_cloud_best と同じ形(マスが無ければ None。通信しない)。"""
+    ids = sorted(set(cell_ids))
+    if not ids or not windows:
+        return None
+    return night_cloud_best(get_ecmwf, get_msm, [_CellBox(c) for c in ids], windows, stop_errors=stop_errors,
+                            call_count=call_count)
+
+
+def cloud_level(value):
+    """マスの値 → 0(少ない)・1(半分ほど)・2(多い)・None(値が無い)。境は地図の凡例と同じ(biyori_map.base の
+    CLOUD_LOW_PCT・CLOUD_MANY_PCT。base.cloud_cells と同じ比べ方。tests/test_far_night_cloud.py が照合)。"""
+    if value is None or isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return 0 if value < B.CLOUD_LOW_PCT else 1 if value < B.CLOUD_MANY_PCT else 2
+
+
+def pick_by_cloud(items, level_of, top):
+    """並んだ候補 → (選んだ候補, 選ばなかったが雲の条件を通った候補)。並びの順は変えない。
+    雲が「少ない」(0)を並びの順に top 件まで。足りなければ「半分ほど」(1)を、その後ろに続ける。
+    「多い」(2)と値の無い(None)候補は入れない。"""
+    few = [c for c in items if level_of(c) == 0]
+    half = [c for c in items if level_of(c) == 1]
+    chosen = few[:top] + half[:max(0, top - len(few))]
+    ids = {id(c) for c in chosen}
+    return chosen, [c for c in few + half if id(c) not in ids]
+
+
+def cloud_summary_line(cloud, cells):
+    """先の夜の地点を選ぶ雲の 1 行(generate_report の最後に出す)。"""
+    e_new, m_new = cloud.get("ecmwf_new_calls"), cloud.get("msm_new_calls")
+    text = (f"先の夜の地点を選ぶ雲(地図と同じ値): マス {cells} 個・格子点 {cloud['points']} 点"
+            f"(状態 {cloud['status']})")
+    if e_new is not None and m_new is not None:
+        text += f" / 新しく取った格子点 MSM {m_new} 点・ECMWF {e_new} 点(通信 {e_new + m_new} 回)"
+    text += f" / 計 {cloud['seconds']:.1f} 秒"
+    if cloud.get("stopped") or cloud.get("ecmwf_stopped"):
+        text += f" / 途中でやめました: {cloud.get('stopped') or cloud.get('ecmwf_stopped')}"
     return text
 
 
