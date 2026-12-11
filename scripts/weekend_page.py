@@ -597,6 +597,9 @@ RADAR_MISSING = "このレポートには星空レーダーがありません。
 RADAR_OUT_OF_RANGE = "星空レーダー(雲つきの地図)は、今日からおよそ 3 晩先までの夜だけ描けます。このページの夜は、まだ範囲の外です。"
 RADAR_COURSE_NONE = "{label}の地図には、このページの夜がありません(一覧の地点がある夜だけを描いています)。"
 RADAR_LABELS = {"casual": "🚗 気軽コース", "hardcore": "🏔 硬派コース"}
+# 2026-12-11: 地図にあるのに、このページの別の夜が地図に無いとき(例: 一覧の上位が全部土曜に集まり、日曜を選べない)の 1 行
+RADAR_NIGHT_NOT_LISTED = "{night}は、この一覧(全部の夜の上位 {n} 件)に入った地点が無いため、地図では選べません。"
+RADAR_NIGHT_OUT_OF_RANGE = "{night}は、まだ雲つきの地図を描ける範囲(今日からおよそ 3 晩先まで)の外のため、地図では選べません。"
 # 地図のかたまりが使う色の名前を、このページの色に結び付ける(この節の中だけ。ページの CSS は変えない)
 RADAR_CSS = (".wk-radar{--text-muted:var(--muted);--border:var(--line);--surface:var(--card);--surface-alt:var(--bg);"
              "--accent-soft:rgba(47,91,216,.12)}"
@@ -604,9 +607,27 @@ RADAR_CSS = (".wk-radar{--text-muted:var(--muted);--border:var(--line);--surface
              ".wk-radar-grid h3{margin:0 0 6px}")
 
 
+def radar_missing_nights(report: dict, course_id: str, map_nights: list[date], nights: list[date]) -> list[str]:
+    """このページの夜のうち、そのコースの地図に無い夜の理由の 1 行(2026-12-11)。地図の夜は一覧の地点がある夜だけなので、
+    その夜にこのコースの一覧の地点が無ければ「一覧に入った地点が無い」、あれば「描ける範囲の外」。"""
+    course = next((c for c in report.get("courses") or [] if c["id"] == course_id), None)
+    if course is None:
+        return []
+    out = []
+    for d in nights:
+        if d in map_nights:
+            continue
+        name = f"{night_name(d)}({d.month}/{d.day})"
+        listed = any(c["date"] == d.isoformat() for c in course["candidates"])
+        out.append(RADAR_NIGHT_OUT_OF_RANGE.format(night=name) if listed
+                   else RADAR_NIGHT_NOT_LISTED.format(night=name, n=len(course["candidates"])))
+    return out
+
+
 def render_radar(report: dict, nights: list[date]) -> str:
     """星空レーダーの節。レポートに地図が無ければ ""(ページは今までと同じ)。
-    ページの夜が地図に 1 つも無ければ、地図を載せずに 1 行。"""
+    ページの夜が地図に 1 つも無ければ、地図を載せずに 1 行。
+    地図はあるが、このページのほかの夜がそのコースの地図に無ければ、地図の下に理由を 1 行ずつ(2026-12-11)。"""
     radars = report.get("radars") or []
     if not radars:
         return ""
@@ -618,7 +639,8 @@ def render_radar(report: dict, nights: list[date]) -> str:
         if start is None:
             blocks.append(f'<div><h3>{esc(label)}</h3><p class="note">{esc(RADAR_COURSE_NONE.format(label=label[2:]))}</p></div>')
             continue
-        blocks.append(f'<div><h3>{esc(label)}</h3>{report_map.with_start(r["html"], start)}</div>')
+        why = "".join(f'<p class="note">{esc(t)}</p>' for t in radar_missing_nights(report, r["course"], r["nights"], nights))
+        blocks.append(f'<div><h3>{esc(label)}</h3>{report_map.with_start(r["html"], start)}{why}</div>')
     if not any(d in want for r in radars for d in r["nights"]):
         return (f'\n<section class="wk-radar"><h2>{esc(report_map.NAME)}</h2>'
                 f'<p class="note">{esc(RADAR_OUT_OF_RANGE)}</p></section>')
