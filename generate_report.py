@@ -528,6 +528,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
     # 2026-12-12 朝(利用者の決定): 先の夜の地点は、地図と同じ雲(その夜の ECMWF)が少ない所から選ぶ(far_night_cloud → night_tops)
     real_maps = None
     tier3_cloud = None
+    tier3_cloud_values = None
     if map_mode == "real":
         far_cloud, _ = far_night_cloud(cache, outlooks, nights_with_window, regimes)
         tops = night_tops(finals, outlooks, nights_with_window, regimes, target_mode, far_cloud=far_cloud)
@@ -535,6 +536,8 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
                                     sea=sea_index_by_site(finals, sites, cache), tops=tops)
         # 2026-12-12 昼(利用者の決定 2): 3 段目のカレンダーも、雲で選んだ先の夜は地図と同じ地点(雲が少ない所)を先頭に出す
         tier3_cloud = calendar_cloud_picks(tops)
+        # 2026-12-12 朝(利用者の決定): その夜の地点には、参考晴天率の代わりに地図の雲の値を出す
+        tier3_cloud_values = calendar_cloud_values(tops)
 
     html_out = render_html(
         target=target, generated_at=t_start, all_nights=all_nights, night_icons=night_icons,
@@ -546,7 +549,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
         fetch_warning_html=fetch_warning_html,
         target_mode=target_mode, winter_bands=winter_bands,
         few_results_note=(target_mode == "milkyway" and len(finals) + len(outlooks) < MILKYWAY_FEW_RESULTS),
-        real_maps=real_maps, tier3_cloud=tier3_cloud,
+        real_maps=real_maps, tier3_cloud=tier3_cloud, tier3_cloud_values=tier3_cloud_values,
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html_out, encoding="utf-8")
@@ -875,6 +878,13 @@ def calendar_cloud_picks(tops) -> dict:
     硬派コースの並びは、カレンダーの並び(その夜の outlooks を outlook_rank_key の順)から「少ない」の地点だけを残したもの。
     雲で選べなかった夜・MSM の夜は入れない(カレンダーは今のまま)。"""
     return {t["night"]: list(t["hardcore"]) for t in tops if t.get("cloud")}
+
+
+def calendar_cloud_values(tops) -> dict:
+    """3 段目のカレンダーで、雲で選んだ先の夜の地点に出す地図の雲の値(2026-12-12 朝。利用者の決定: 参考晴天率の代わりに
+    カードと同じ「地図の雲 約○%」)。→ {夜の日付: {地点名: 値(%)}}(night_tops の "cloud" が True の夜だけ)。"""
+    return {t["night"]: {name: lv[1] for name, lv in t.get("levels", {}).items() if lv[1] is not None}
+            for t in tops if t.get("cloud")}
 
 
 def far_night_cloud(cache, outlooks, nights, regimes, stop_errors=(OpenMeteoDailyLimitError,)):
@@ -1520,10 +1530,13 @@ TIER3_CLOUD_EMPTY = "雲が多い予報のため、条件を満たす候補地�
 
 
 def render_tier3(tier3_nights, outlooks_by_date, night_icons, msm_index, stars_mode: bool = False,
-                 regimes: dict | None = None, cloud_picks: dict | None = None) -> str:
+                 regimes: dict | None = None, cloud_picks: dict | None = None,
+                 cloud_values: dict | None = None) -> str:
     """cloud_picks(2026-12-12 昼。利用者の決定 2。--map real のときだけ): calendar_cloud_picks の返り値。
     その夜は、先頭に出す地点を地図と同じ選び方(雲が少ない地点)にする。候補はあるが雲が少ない地点が無い夜は
-    TIER3_CLOUD_EMPTY。渡さない(None)ときと、cloud_picks に無い夜は、今までと同じ。"""
+    TIER3_CLOUD_EMPTY。渡さない(None)ときと、cloud_picks に無い夜は、今までと同じ。
+    cloud_values(2026-12-12 朝。利用者の決定): calendar_cloud_values の返り値。雲で選んだ夜の地点は、参考晴天率の代わりに
+    カードと同じ「地図の雲 約○%」を出す。値が無い地点・夜は今までと同じ。"""
     if msm_index is None:
         msm_note = "現在の精密予報(MSM)圏内: 該当なし(直近14夜すべて対象)"
     elif msm_index == 0:
@@ -1548,9 +1561,13 @@ def render_tier3(tier3_nights, outlooks_by_date, night_icons, msm_index, stars_m
                 body = body.replace("光害・地形", "光害")
         else:
             items = []
+            night_values = (cloud_values or {}).get(n.night_date, {}) if by_cloud else {}
             for o in day_outlooks:
                 origin_label = ORIGIN_LABELS.get(o.origin, o.origin)
-                clear_note = f"参考晴天率 約{o.clear_sky_pct:.0f}%" if o.clear_sky_pct is not None else "晴天率データなし"
+                if night_values.get(o.site_name) is not None:
+                    clear_note = f"地図の雲 約{night_values[o.site_name]:.0f}%"
+                else:
+                    clear_note = f"参考晴天率 約{o.clear_sky_pct:.0f}%" if o.clear_sky_pct is not None else "晴天率データなし"
                 items.append(f"""
                   <li>
                     <div class="cal-site-name">{html.escape(o.site_name)}<span class="cal-site-muni">（{html.escape(o.municipality)}）</span></div>
@@ -1583,7 +1600,7 @@ def render_html(target, generated_at, all_nights, night_icons, regimes, msm_inde
                  night_view_items: list[dict] | None = None, fetch_warning_html: str = "",
                  target_mode: str = DEFAULT_TARGET_MODE, few_results_note: bool = False,
                  winter_bands: dict | None = None, real_maps: dict | None = None,
-                 tier3_cloud: dict | None = None) -> str:
+                 tier3_cloud: dict | None = None, tier3_cloud_values: dict | None = None) -> str:
     stars_mode = target_mode == "stars"
     lp_notice_html = (f'<p class="wmap-caveat">光害の入力: Black Marble由来の相対指数。'
                       f'{html.escape(BM_RELATIVE_NOTE)} 足切りの仮閾値は ALR {BM_ALR_THRESHOLD}'
@@ -1593,7 +1610,8 @@ def render_html(target, generated_at, all_nights, night_icons, regimes, msm_inde
     tier1 = render_tier1(all_nights, night_icons, summary_text, sky_guide, winter_bands)
     tier2 = render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count, casual_weather_note,
                           weather_map_html, night_view_items, stars_mode, real_maps)
-    tier3 = render_tier3(tier3_nights, outlooks_by_date, night_icons, msm_index, stars_mode, regimes, tier3_cloud)
+    tier3 = render_tier3(tier3_nights, outlooks_by_date, night_icons, msm_index, stars_mode, regimes, tier3_cloud,
+                         tier3_cloud_values)
     if stars_mode:
         mode_title = "星の日和 探索レポート(星空・星座モード)"
         target_line = ("星空・星座モード ・ 天の川は対象外(銀河中心の高度・方角・地形は条件にしていません。"

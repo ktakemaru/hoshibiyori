@@ -54,6 +54,9 @@ FAILED_CELL_RATE_ABORT = 0.20
 # 1回の実行(GridCloudCache 1つ)で合計 MINUTELY_RETRY_MAX 回まで。それを超えたら従来どおり中止(終了コード2)。
 MINUTELY_RETRY_WAIT_SEC = 65.0
 MINUTELY_RETRY_MAX = 5
+# 2026-12-12: 1日の上限(daily)の429で中止したときだけ、中止の文の後ろに足す案内。提供元の1日の区切りはUTCの0時で、
+# 日本時間では9時ごろ(見込み。提供元の文書は確かめていない)。「明日」では分かりにくいため。1分・1時間の上限の文は変えない
+DAILY_LIMIT_NOTE = "。提供元の1日の区切りはUTCの0時(日本時間の9時ごろ)です。それを過ぎてから試してください"
 
 # モデルの実際の更新頻度に合わせたディスクキャッシュの有効期限(秒)。
 CACHE_TTL_SEC = {
@@ -260,7 +263,7 @@ class GridCloudCache:
             extra = (f"、1分の上限の待ちを{MINUTELY_RETRY_MAX}回使い切りました" if kind == "minutely" else "")
             raise OpenMeteoDailyLimitError(
                 f"Open-Meteoが429(利用上限、種類={kind}、reason={rl_reason or '(本文なし)'})を返したため"
-                f"{extra}、以降の取得を中止します")
+                f"{extra}、以降の取得を中止します" + (DAILY_LIMIT_NOTE if kind == "daily" else ""))
         hourly = outcome.hourly
         self._cache[key] = hourly
         if hourly is not None:
