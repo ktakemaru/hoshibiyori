@@ -254,11 +254,12 @@ def far_night_for_calendar():
                            moon_free_hours=5.0)
 
 
-def calendar(cloud_picks=None, outlooks=FAR):
+def calendar(cloud_picks=None, outlooks=FAR, cloud_values=None):
     by_date = {}
     for o in sorted(outlooks, key=lambda o: gr.outlook_rank_key(o, "stars"), reverse=True):
         by_date.setdefault(o.night_date, []).append(o)
-    return gr.render_tier3([far_night_for_calendar()], by_date, {D20: "☁"}, 0, True, ra.REGIMES, cloud_picks)
+    return gr.render_tier3([far_night_for_calendar()], by_date, {D20: "☁"}, 0, True, ra.REGIMES, cloud_picks,
+                           cloud_values)
 
 
 def cal_names(html_s):
@@ -295,6 +296,22 @@ class Calendar(unittest.TestCase):
         empty = calendar({D20: []}, outlooks=[])
         self.assertEqual(empty, calendar(None, outlooks=[]))
         self.assertNotIn(gr.TIER3_CLOUD_EMPTY, empty)
+
+    def test_cloud_picked_night_shows_the_map_cloud_not_clear_sky_pct(self):
+        # 2026-12-12 朝(利用者の決定): 雲で選んだ夜は「参考晴天率」ではなく、カードと同じ「地図の雲 約○%」
+        tops, _ = build(LatCache())
+        values = gr.calendar_cloud_values(tops)
+        self.assertEqual(values, {D20: {"南0": 10.0, "南1": 10.0}})
+        page = calendar(gr.calendar_cloud_picks(tops), cloud_values=values)
+        self.assertEqual(page.count("地図の雲 約10%"), 2)
+        self.assertNotIn("参考晴天率", page)
+        # 値を渡さないとき・雲の値が取れなかった夜は、今までと同じ(1 バイトも変えない)
+        self.assertIn("参考晴天率", calendar(gr.calendar_cloud_picks(tops)))
+        self.assertEqual(calendar(None, cloud_values=values), calendar())
+        tops_fail, _ = build(LatCache(fail_ecmwf=True))
+        self.assertEqual(gr.calendar_cloud_values(tops_fail), {})
+        self.assertEqual(calendar(gr.calendar_cloud_picks(tops_fail), cloud_values=gr.calendar_cloud_values(tops_fail)),
+                         calendar())
 
 
 if __name__ == "__main__":
