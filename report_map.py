@@ -707,3 +707,96 @@ def with_start(part, start):
     data["start"] = start
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return part[:m.start(2)] + payload + part[m.end(2):]
+
+
+# ---- 週末ページの夜だけの地図(2026-12-12。利用者の言葉「19〜20の場合はその日にち分だけ表示してほしい」) ----
+# render の出力(地図のかたまり)から、指定した夜だけを残す。雲・地点・番号・文は作り直さない(残す夜の分は 1 文字も変えない)。
+# 最初に開く夜の見た目(ボタンの押された状態・見える層・件数の 1 行など)も、スクリプトを待たずに start の夜に合わせる。
+_LAYER_RE = re.compile(r'<g data-n="(\d+)"(?: style="display:none")?>')
+_CHIPS_RE = re.compile(r'(<div class="hmap-chips" role="group" aria-label="夜" style="--hmap-n:)\d+(">)(.*?)(</div>)', re.S)
+_CHIP_RE = re.compile(r'<button type="button" class="hmap-chip" data-night="(\d+)" aria-pressed="(?:true|false)">(.*?)</button>', re.S)
+
+
+def _g_end(text, i):
+    """text[i] から始まる <g ...> の、対になる </g> の終わりの位置(入れ子の <g> を数える)。"""
+    depth = 0
+    pos = i
+    tag = re.compile(r"<g[\s>]|</g>")
+    while True:
+        m = tag.search(text, pos)
+        if m is None:
+            raise ValueError("星空レーダー: <g> の閉じタグが無い")
+        depth += -1 if m.group(0) == "</g>" else 1
+        pos = m.end()
+        if depth == 0:
+            return pos
+
+
+def night_count(part, i):
+    """地図のかたまりの i 番目の夜の「一覧の地点」の数(夜のボタンに出す数。データの tc[0])。読めなければ None。"""
+    m = _DATA_RE.search(part)
+    if not m:
+        return None
+    n = json.loads(m.group(2).replace("<\\/", "</")).get("n") or []
+    return n[i]["tc"][0] if 0 <= i < len(n) else None
+
+
+def only_nights(part, keep, start=0):
+    """地図のかたまりから、keep(地図の夜の添字の並び。小さい順)の夜だけを残し、start(残した夜の中の添字)の夜で開く。
+    ほかの夜の雲の層・ピンの層・ボタン・データは HTML から除く。残した夜のボタン・層・データは、番号だけ 0 からに振り直す。
+    夜が 1 つだけになっても、ボタン(日付と地点の数)は残す。"""
+    m = _DATA_RE.search(part)
+    if not m:
+        return part
+    data = json.loads(m.group(2).replace("<\\/", "</"))
+    old_n = data.get("n") or []
+    keep = sorted(set(k for k in keep if 0 <= k < len(old_n)))
+    if not keep:
+        return part
+    start = min(max(start, 0), len(keep) - 1)
+    if keep == list(range(len(old_n))) and data.get("start") == keep[start]:
+        return part                                     # 何も変わらない(作ったときの見た目のまま)
+    new_of = {old: new for new, old in enumerate(keep)}
+    data["n"] = [old_n[k] for k in keep]
+    data["start"] = start
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    out = part[:m.start(2)] + payload + part[m.end(2):]
+
+    # 夜の層(雲の層とピンの層。どちらも <g data-n="i">)。後ろから差し替える(位置がずれないように)
+    spans = []
+    for lm in _LAYER_RE.finditer(out):
+        spans.append((lm.start(), _g_end(out, lm.start()), int(lm.group(1)), lm.end()))
+    for a, b, old, head_end in reversed(spans):
+        if old not in new_of:
+            out = out[:a] + out[b:]
+            continue
+        ni = new_of[old]
+        head = f'<g data-n="{ni}"' + ("" if ni == start else ' style="display:none"') + ">"
+        out = out[:a] + head + out[head_end:]
+
+    # 夜のボタン
+    cm = _CHIPS_RE.search(out)
+    if cm:
+        chips = []
+        for bm in _CHIP_RE.finditer(cm.group(3)):
+            old = int(bm.group(1))
+            if old in new_of:
+                ni = new_of[old]
+                chips.append(f'<button type="button" class="hmap-chip" data-night="{ni}" '
+                             f'aria-pressed="{"true" if ni == start else "false"}">{bm.group(2)}</button>')
+        out = (out[:cm.start()] + cm.group(1) + str(min(len(keep), 7)) + cm.group(2) + "".join(chips) + cm.group(4)
+               + out[cm.end():])
+
+    # 最初に開く夜の文(件数・先の予報の 1 行・表示する地点の数・雲の 1 行)
+    s0 = data["n"][start]
+    out = re.sub(r'<p class="hmap-cnt">.*?</p>', lambda _: f'<p class="hmap-cnt">{escape(s0["cnt"])}</p>', out, count=1, flags=re.S)
+    if "fnote" in s0:
+        out = re.sub(r'<p class="hmap-sub hmap-fn"(?: hidden)?>.*?</p>',
+                     lambda _: f'<p class="hmap-sub hmap-fn"{"" if s0["fnote"] else " hidden"}>{escape(s0["fnote"])}</p>',
+                     out, count=1, flags=re.S)
+    tier = data.get("tier", START_TIER)
+    out = re.sub(r'<span class="hmap-lvn">.*?</span>', lambda _: f'<span class="hmap-lvn">{s0["tc"][tier - 1]} か所</span>',
+                 out, count=1, flags=re.S)
+    out = re.sub(r'<span class="hmap-cn">.*?</span>', lambda _: f'<span class="hmap-cn">{escape(s0.get("cnote") or "")}</span>',
+                 out, count=1, flags=re.S)
+    return out

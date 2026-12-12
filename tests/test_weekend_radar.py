@@ -108,7 +108,9 @@ class WeekendRadar(fx.Base):
     def test_start_follows_the_page_night(self):
         page, _ = self.page(self.write(tm.build("real")), "--dates", "2026-10-18")
         self.assertEqual(re.findall(r'<div class="hmap" id="([^"]+)"', page), ["hmap-all"])
-        self.assertEqual(starts(page), [1])                             # 1 枚の地図の 2 つ目の夜(2026-12-11)
+        # 2026-12-12: 地図にはページの夜(10/18)だけを残すので、その夜が 0 番目(前は 2 つの夜のうち 1 番目の [1])
+        self.assertEqual(starts(page), [0])
+        self.assertEqual(re.findall(r'class="hmap-chip" data-night="(\d+)" aria-pressed="(\w+)">([^<]+)<', page), [("0", "true", "10/18")])
         self.assertNotIn(wp.RADAR_COURSE_NONE.format(label="硬派コース"), page)
 
     def test_night_outside_the_map(self):
