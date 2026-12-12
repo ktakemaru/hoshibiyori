@@ -66,7 +66,8 @@ class WeekendRadarNights(fx.Base):
         sec = self.block(page, "all")
         self.assertIn(wp.RADAR_NIGHT_NOT_LISTED_ALL.format(night="日曜の夜(10/18)"), sec)
         self.assertNotIn("土曜の夜(10/17)は", sec)
-        self.assertIn(rm.find_radars(text)[0]["html"], page)      # 地図そのもの(取り出したかたまり)は変えていない
+        # 地図そのもの(取り出したかたまり)は変えていない。2026-12-12(v1.4.1): 地図の中の見出し(hmap-h)だけは外す
+        self.assertIn(wp.without_map_heading(rm.find_radars(text)[0]["html"]), page)
 
     def test_old_two_map_report_concentrated(self):
         # 2 枚だったときの古いレポート: 硬派コースの地図は 10/17 だけ → 硬派コースの地図の下に日曜の理由の 1 行

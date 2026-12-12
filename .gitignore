@@ -50,3 +50,15 @@ out/
 
 # 天気図の解説文(generate_report.py が読む。手で更新する運用、AGENTS.md参照)
 /weather_map_commentary.json
+
+# 手元にだけ置く古いファイル(2026-12-12、v1.4.1。消さずに、追跡しない)
+# 古い実行ログ 2 つ(logs/ のほかのログは追跡しているので、logs/ ごとは除外しない)
+/logs/run_report_20261112.log
+/logs/run_report_stars_20261105.log
+# 通信の確かめの使い捨てスクリプトと、古い指示書
+/net_check.py
+/docs/hoshibiyori_stars_mode_instructions.md
+/docs/release-1.1.0-instructions.md
+# 地点データ(horizon_profile)につながっていない稜線データ(奥只見ダム・水窪ダム。つなぐかは利用者が決める)
+/step2_terrain/horizon_curated_ext044_50km.csv
+/step2_terrain/horizon_curated_ext045_50km.csv
