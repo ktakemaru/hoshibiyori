@@ -82,6 +82,21 @@ def night_name(d: date) -> str:
     return f"{WEEKDAYS[d.weekday()]}曜の夜"
 
 
+def weekend_word(generated: date, nights: list[date]) -> str:
+    """題の頭の言葉(2026-12-12)。ページの夜が全部土・日なら、生成日から最初の夜まで 7 日未満は「今週末」、
+    7〜13 日は「来週末」。それより先(14 日以上)か、週末でない夜を含むときは "" (日付だけの題にする)。"""
+    if not nights or any(d.weekday() < 5 for d in nights):
+        return ""
+    days = (nights[0] - generated).days
+    return "今週末" if days < 7 else "来週末" if days < 14 else ""
+
+
+def page_heading(generated: date, nights: list[date]) -> str:
+    """「今週末の星空撮影」「来週末の星空撮影」「星空撮影」のどれか(<title> と <h1> に使う)。"""
+    w = weekend_word(generated, nights)
+    return f"{w}の星空撮影" if w else "星空撮影"
+
+
 # --- report.html の解析(report_courses.py の解析を使う) ------------------------------------------
 
 def parse_moon_timeline(root: rc.Node, generated: date) -> dict[date, dict]:
@@ -520,7 +535,31 @@ def render_night(night: date, report: dict, top: int, casual_names, islands, not
     return f'<h2>{esc(night_name(night))}({night.month}/{night.day}) {moon_html}</h2>{blocks}'
 
 
-def render_table(report: dict) -> str:
+TABLE_EMPTY = "この夜の候補はありません。"
+
+
+def table_rows(report: dict, course: dict, nights: list[date]) -> list[dict]:
+    """一覧に出す地点(2026-12-12): ページの夜の地点だけ。夜ごとの上位があるレポートは、カードと同じもの(夜の順・その夜の順位順)。
+    無い(前の)レポートは、レポートの一覧からページの夜の地点だけ(レポートの順位順)。"""
+    tops = report.get("night_tops")
+    if tops is not None:
+        return [c for d in nights for c in (tops.get(d.isoformat()) or {}).get(course["id"]) or []]
+    want = {d.isoformat() for d in nights}
+    return [c for c in course["candidates"] if c["date"] in want]
+
+
+def _table_cloud(k: dict) -> str:
+    """一覧の雲の欄。先の夜(雲の段階で選んだ地点)はカードと同じ段階と値、参考晴天率だけの地点はその値。"""
+    if k.get("obstruction_pct") is not None:
+        return f"{k['obstruction_pct']}%"
+    if k.get("cloud_level") is not None:
+        return f"{esc(FAR_CLOUD_TEXT.get(k['cloud_level'], k['cloud_level']))}<small>(粗い予報。約{esc(k.get('cloud_pct'))}%)</small>"
+    if k.get("clear_sky_pct") is not None:
+        return f"参考晴天率 約{esc(k['clear_sky_pct'])}%"
+    return "データなし"
+
+
+def render_table(report: dict, nights: list[date]) -> str:
     parts = []
     stars = report.get("target") == "stars"  # 星空・星座モードはスコアが無いので、スコアの列を出さない
     score_th = "" if stars else "<th>スコア</th>"
@@ -529,21 +568,22 @@ def render_table(report: dict) -> str:
         return "" if stars else f"<td>{k['score']}</td>"
     for c in report["courses"]:
         label = "気軽コース" if c["id"] == "casual" else "硬派コース"
-        if not c["candidates"]:
-            parts.append(f"<h3>{esc(label)}</h3><p class=\"empty\">{esc(c['empty_note'] or '候補なし')}</p>")
+        rows_data = table_rows(report, c, nights)
+        if not rows_data:
+            parts.append(f"<h3>{esc(label)}</h3><p class=\"empty\">{esc(TABLE_EMPTY)}</p>")
             continue
         rows = "".join(
             f"<tr><td>{k['rank']}</td>"
             f"<td><a href=\"{esc(_safe_url(k['maps_url']))}\" target=\"_blank\" rel=\"noopener\">{esc(k['name'])}</a>"
             f"<small>{esc(k['municipality'])}</small></td>"
-            f"<td>{esc(_short_date(k['date']))}</td><td>{esc(k['window'])}</td><td>{k['obstruction_pct']}%</td>"
+            f"<td>{esc(_short_date(k['date']))}</td><td>{esc(k['window'])}</td><td>{_table_cloud(k)}</td>"
             f"<td>{k['alr']:.2f}</td><td>{k['distance_km']}km</td>{score_td(k)}</tr>"
-            for k in c["candidates"])
-        parts.append(f"""<h3>{esc(label)}(レポート内{len(c['candidates'])}件)</h3>
+            for k in rows_data)
+        parts.append(f"""<h3>{esc(label)}(このページの夜 {len(rows_data)}件)</h3>
 <div class="tablewrap"><table>
 <thead><tr><th>順位</th><th>地点</th><th>日付</th><th>見頃</th><th>雲量</th><th>光害(相対指数)<br>ALR</th><th>東京から</th>{score_th}</tr></thead>
 <tbody>{rows}</tbody></table></div>""")
-    return ('<h2>全候補の一覧</h2><details open><summary>レポートに載った全件(夜を問わず・レポートの順位順)</summary>'
+    return ('<h2>全候補の一覧</h2><details open><summary>このページの夜にレポートに載った全件(夜の順・レポートの順位順)</summary>'
             + "".join(parts) + "</details>")
 
 
@@ -624,7 +664,7 @@ def render_checklist(report: dict, has_notes: bool) -> str:
         ("予報の更新", f"このページは{esc(gen)} JST生成のレポートに基づく予報です。出発前に、雲量・天気図・衛星画像を更新してください。"),
         ("アクセス", esc(access)),
         ("雲量の見方", "全天の平均です。数%でも、見たい方角に雲がかかる夜があります。"),
-        ("寒さ・安全", "標高の高い地点は10月でも夜は冷え込みます。人気のない道・林道は、単独行動を避け、帰りの時刻と連絡手段を決めておいてください。"),
+        ("寒さ・安全", "標高の高い地点は、平地より大きく冷え込みます。冬は路面の凍結にも注意してください。人気のない道・林道は、単独行動を避け、帰りの時刻と連絡手段を決めておいてください。"),
     ]
     trs = "".join(f"<tr><th scope=\"row\">{a}</th><td>{b}</td></tr>" for a, b in rows)
     return f'<h2>出かける前に確認すること</h2><div class="tablewrap"><table class="plain">{trs}</table></div>'
@@ -679,7 +719,8 @@ a { color:var(--accent); }
 
 
 # --- 星空レーダー(2026-12-11。利用者の決定 2026-12-10) ------------------------------------------------
-# レポート(--map real)の地図を、目印でそのまま取り出して載せる(数値・マス・文を作り直さない)。最初に開く夜だけを、ページの夜に合わせる。
+# レポート(--map real)の地図を、目印でそのまま取り出して載せる(数値・マス・文を作り直さない)。
+# 2026-12-12: ページの夜だけを残し(report_map.only_nights)、地点のある最初のページの夜で開く。
 RADAR_MISSING = "このレポートには星空レーダーがありません。`generate_report.py --map real` で作り直すと、週末ページにも出ます。"
 RADAR_OUT_OF_RANGE = "星空レーダー(雲つきの地図)は、今日からおよそ 3 晩先までの夜だけ描けます。このページの夜は、まだ範囲の外です。"
 RADAR_COURSE_NONE = "{label}の地図には、このページの夜がありません(一覧の地点がある夜だけを描いています)。"
@@ -725,6 +766,12 @@ def radar_missing_nights(report: dict, course_id: str, map_nights: list[date], n
     return out
 
 
+def radar_start(part: str, keep: list[int]) -> int:
+    """最初に開く夜(keep の中の添字。2026-12-12): ページの夜のうち、一覧の地点(ボタンの数)が 1 か所以上ある最初の夜。
+    どの夜も 0 か所なら、ページの最初の夜。登山レーダーの「行ける山が 1 座以上ある最初の日」と同じ考え。"""
+    return next((j for j, i in enumerate(keep) if (report_map.night_count(part, i) or 0) > 0), 0)
+
+
 def render_radar(report: dict, nights: list[date]) -> str:
     """星空レーダーの節。レポートに地図が無ければ ""(ページは今までと同じ)。
     ページの夜が地図に 1 つも無ければ、地図を載せずに 1 行。
@@ -736,13 +783,13 @@ def render_radar(report: dict, nights: list[date]) -> str:
     blocks = []
     for r in radars:
         label = RADAR_LABELS.get(r["course"], r["course"])
-        start = next((i for i, d in enumerate(r["nights"]) if d in want), None)
-        if start is None:
+        keep = [i for i, d in enumerate(r["nights"]) if d in want]   # 2026-12-12: ページの夜だけを地図に残す
+        if not keep:
             blocks.append(f'<div><h3>{esc(label)}</h3><p class="note">{esc(RADAR_COURSE_NONE.format(label=label[2:]))}</p></div>')
             continue
         why = "".join(f'<p class="note">{esc(t)}</p>' for t in radar_missing_nights(report, r["course"], r["nights"], nights))
         head = f"<h3>{esc(label)}</h3>" if label else ""
-        blocks.append(f'<div>{head}{report_map.with_start(r["html"], start)}{why}</div>')
+        blocks.append(f'<div>{head}{report_map.only_nights(r["html"], keep, radar_start(r["html"], keep))}{why}</div>')
     if not any(d in want for r in radars for d in r["nights"]):
         return (f'\n<section class="wk-radar"><h2>{esc(report_map.NAME)}</h2>'
                 f'<p class="note">{esc(RADAR_NO_FORECAST if report.get("night_tops") is not None else RADAR_OUT_OF_RANGE)}</p></section>')
@@ -757,7 +804,8 @@ def render_page(report: dict, nights: list[date], top: int, commentary: dict | N
     islands = _island_municipalities()
     gen = report["generated"].strftime("%Y-%m-%d %H:%M")
     nights_label = "・".join(day_label(n) for n in nights)
-    title = f"今週末の星空撮影 {nights[0].month}/{nights[0].day}" + (f"-{nights[-1].day}" if len(nights) > 1 else "")
+    heading = page_heading(report["generated"].date(), nights)
+    title = f"{heading} {nights[0].month}/{nights[0].day}" + (f"-{nights[-1].day}" if len(nights) > 1 else "")
     sections = "".join(render_night(n, report, top, casual_names, islands, notes) for n in nights)
     has_notes = any(c["name"] in notes for crs in report["courses"] for c in crs["candidates"])
     footer = "".join(f"<p>{p}</p>" for p in report["footer"])
@@ -775,13 +823,13 @@ def render_page(report: dict, nights: list[date], top: int, commentary: dict | N
 </head>
 <body>
 <main>
-<h1>今週末の星空撮影 — {esc(nights_label)}の夜</h1>
+<h1>{esc(heading)} — {esc(nights_label)}の夜</h1>
 <p class="lead">hoshibiyoriの探索レポート(生成 {esc(gen)} JST)から作成。<strong>雲量は全天の平均で、方角ごとの雲は分かりません。</strong></p>
 {stale_banner}{lp_note}
 {render_verdict(commentary)}
 {render_weather(weather) if weather is not None else ""}{render_radar(report, nights)}
 {sections}
-{render_table(report)}
+{render_table(report, nights)}
 {render_extra(commentary)}
 {render_checklist(report, has_notes)}
 <footer>{footer}</footer>
@@ -811,7 +859,7 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
     ap.add_argument("--spots", type=Path, default=ROOT / "stargazing_spots.json", help="verdict の地点名の照合に使う地点マスター")
     ap.add_argument("--access-notes", type=Path, default=ROOT / "access_check_notes.json")
     ap.add_argument("--dates", nargs="+", type=_iso_date, metavar="YYYY-MM-DD", help="夜の開始日。既定は生成日以降の最初の土曜と日曜")
-    ap.add_argument("--top", type=int, default=6, help="夜ごと・コースごとのカード件数(既定6)。一覧表は常に全件")
+    ap.add_argument("--top", type=int, default=6, help="夜ごと・コースごとのカード件数(既定6)。一覧表はページの夜の全件")
     ap.add_argument("--out", type=Path, help="出力先。既定 out/weekend_stargazing_<最初の夜のYYYYMMDD>.html")
     ap.add_argument("--force", action="store_true", help="出力先が既にあっても上書きする(ユーザーの許可があるときだけ)")
     ap.add_argument("--allow-stale", action="store_true", help="生成日時が今日でなくても、古い旨を明記して出力する")
