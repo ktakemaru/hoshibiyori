@@ -766,6 +766,15 @@ def radar_missing_nights(report: dict, course_id: str, map_nights: list[date], n
     return out
 
 
+_MAP_HEADING_RE = re.compile(r'<h4 class="hmap-h">[^<]*</h4>')
+
+
+def without_map_heading(part: str) -> str:
+    """地図の中の見出し(<h4 class="hmap-h">星空レーダー</h4>)を外す(2026-12-12)。週末ページは節の <h2> に同じ名前が
+    あり、見出しが 2 段重なるため。説明の 1 行(hmap-tag)・図の <title> は残す。レポート本体と asked_night の地図は変えない。"""
+    return _MAP_HEADING_RE.sub("", part, count=1)
+
+
 def radar_start(part: str, keep: list[int]) -> int:
     """最初に開く夜(keep の中の添字。2026-12-12): ページの夜のうち、一覧の地点(ボタンの数)が 1 か所以上ある最初の夜。
     どの夜も 0 か所なら、ページの最初の夜。登山レーダーの「行ける山が 1 座以上ある最初の日」と同じ考え。"""
@@ -789,7 +798,8 @@ def render_radar(report: dict, nights: list[date]) -> str:
             continue
         why = "".join(f'<p class="note">{esc(t)}</p>' for t in radar_missing_nights(report, r["course"], r["nights"], nights))
         head = f"<h3>{esc(label)}</h3>" if label else ""
-        blocks.append(f'<div>{head}{report_map.only_nights(r["html"], keep, radar_start(r["html"], keep))}{why}</div>')
+        part = without_map_heading(report_map.only_nights(r["html"], keep, radar_start(r["html"], keep)))
+        blocks.append(f'<div>{head}{part}{why}</div>')
     if not any(d in want for r in radars for d in r["nights"]):
         return (f'\n<section class="wk-radar"><h2>{esc(report_map.NAME)}</h2>'
                 f'<p class="note">{esc(RADAR_NO_FORECAST if report.get("night_tops") is not None else RADAR_OUT_OF_RANGE)}</p></section>')

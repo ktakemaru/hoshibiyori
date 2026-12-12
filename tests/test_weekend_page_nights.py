@@ -133,6 +133,23 @@ class RadarOnlyPageNights(unittest.TestCase):
         self.assertEqual(len(data_of(maps["all"])["n"]), 3)
 
 
+class MapHeading(unittest.TestCase):
+    """2026-12-12(v1.4.1): 週末ページでは、節の <h2>星空レーダー</h2> の下に地図の中の見出しを重ねない。"""
+
+    def test_weekend_page_has_no_map_heading(self):
+        _, maps = ra.build()
+        sec = wp.render_radar(report_of(maps), [D17, D18])
+        self.assertIn(f"<h2>{rm.NAME}</h2>", sec)
+        self.assertNotIn('class="hmap-h"', sec)
+        self.assertEqual(sec.count(f">{rm.NAME}</h"), 1)            # 見出しは節の h2 だけ
+        self.assertIn(f'<p class="hmap-tag">{rm.TAGLINE}</p>', sec)  # 説明の 1 行は残す
+        self.assertIn(f"<title>{rm.NAME}</title>", sec)              # 図の <title> も残す
+
+    def test_report_map_keeps_its_heading(self):
+        _, maps = ra.build()
+        self.assertIn(f'<h4 class="hmap-h">{rm.NAME}</h4>', maps["all"])   # レポート本体は今までどおり
+
+
 class TableOnlyPageNights(unittest.TestCase):
     def test_table_is_the_page_nights_only_and_same_as_cards(self):
         tops, maps = ra.build()
