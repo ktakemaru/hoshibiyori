@@ -859,7 +859,7 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
     ap.add_argument("--spots", type=Path, default=ROOT / "stargazing_spots.json", help="verdict の地点名の照合に使う地点マスター")
     ap.add_argument("--access-notes", type=Path, default=ROOT / "access_check_notes.json")
     ap.add_argument("--dates", nargs="+", type=_iso_date, metavar="YYYY-MM-DD", help="夜の開始日。既定は生成日以降の最初の土曜と日曜")
-    ap.add_argument("--top", type=int, default=6, help="夜ごと・コースごとのカード件数(既定6)。一覧表は常に全件")
+    ap.add_argument("--top", type=int, default=6, help="夜ごと・コースごとのカード件数(既定6)。一覧表はページの夜の全件")
     ap.add_argument("--out", type=Path, help="出力先。既定 out/weekend_stargazing_<最初の夜のYYYYMMDD>.html")
     ap.add_argument("--force", action="store_true", help="出力先が既にあっても上書きする(ユーザーの許可があるときだけ)")
     ap.add_argument("--allow-stale", action="store_true", help="生成日時が今日でなくても、古い旨を明記して出力する")

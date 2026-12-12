@@ -41,7 +41,8 @@ def report_of(maps, courses=None):
     """build_real_maps の出力 → weekend_page が読む形の report(レーダー・一覧に要る所だけ)。"""
     empty = {"condition_note": "", "weather_note": None, "empty_note": None, "candidates": []}
     return {"courses": courses or [dict(empty, id="casual"), dict(empty, id="hardcore")],
-            "night_tops": wp.parse_night_tops(maps["all"]), "radars": rm.find_radars(maps["all"]), "moon": {}}
+            "night_tops": wp.parse_night_tops(maps["all"]), "radars": rm.find_radars(maps["all"]), "moon": {},
+            "target": "stars"}                                # ra.build は星空・星座モードの上位(スコアなし)
 
 
 def chips(sec):
@@ -147,7 +148,7 @@ class TableOnlyPageNights(unittest.TestCase):
         hard = t[t.index("硬派コース"):]
         hard_names = re.findall(r'rel="noopener">([^<]+)</a>', hard)
         self.assertEqual(hard_names, [c["name"] for d in ("2026-10-18", "2026-10-20") for c in report["night_tops"][d]["hardcore"]])
-        self.assertNotIn("None%", t)
+        self.assertNotIn("None", t)
 
     def test_course_with_no_site_on_the_page_nights(self):
         _, maps = ra.build(finals=ra.SAT, outlooks=[])
