@@ -162,7 +162,10 @@
                     "description": "これから30日以内に極大がある流星群(夜によらないので1回だけ)"},
         "by_night": {"type": "object", "additionalProperties": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/highlight_night"}],
                                                                 "type": ["object", "null"]},
-                     "description": "夜の始まりの日付(YYYY-MM-DD) → その夜の見どころ。scanned_nights[]・requested_nights[] の night_date で引く。暗い時間帯が無い夜は null。走査した夜の外の夜(requested_nights の none_reason が out_of_scanned_range)はキーが無い"}
+                     "description": "夜の始まりの日付(YYYY-MM-DD) → その夜の見どころ。scanned_nights[]・requested_nights[] の night_date で引く。暗い時間帯が無い夜は null。走査した夜の外の夜(requested_nights の none_reason が out_of_scanned_range)はキーが無い"},
+        "calendar": {"type": "object", "additionalProperties": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/calendar_night"}],
+                                                                "type": ["object", "null"]},
+                     "description": "夜空の暦: 走査した夜の日付(YYYY-MM-DD) → 月の条件と、極大の夜が前後30日以内の流星群。条件を通った地点が 0 の夜にもある。暗い時間帯が無い夜は null。流星群の活動の期間のデータは持っていないので、載っていても「この夜に活動している」とは言えない(日数 nights_from_peak だけが事実)。2026-12-16 追加(それより前の出力には無い)"}
       }
     },
     "highlight_night": {
@@ -226,6 +229,39 @@
         "ids": {"type": "array", "items": {"type": "string"}},
         "kinds": {"type": "array", "items": {"type": ["string", "null"]}},
         "coordinates_unverified": {"type": "boolean"}
+      }
+    },
+    "calendar_night": {
+      "type": "object",
+      "required": ["night_date", "dark_start", "dark_end", "moon", "showers"],
+      "properties": {
+        "night_date": {"type": "string", "format": "date"},
+        "dark_start": {"$ref": "#/$defs/datetime_or_null"},
+        "dark_end": {"$ref": "#/$defs/datetime_or_null"},
+        "moon": {"type": "object", "required": ["illuminated_fraction", "up_intervals"],
+                 "properties": {"illuminated_fraction": {"type": "number", "description": "暗い時間帯の真ん中の時刻の輝面比(0〜1)"},
+                                "up_intervals": {"type": "array", "description": "暗い時間帯のうち月が出ている時間帯"}}},
+        "showers": {"type": "array", "items": {"$ref": "#/$defs/calendar_shower"}, "description": "極大の夜に近い順"}
+      }
+    },
+    "calendar_shower": {
+      "type": "object",
+      "required": ["id", "name", "kind", "peak_time", "peak_night_date", "nights_from_peak", "zhr", "zhr_note", "caveat", "source",
+                   "radiant_min_alt_deg", "radiant_start", "radiant_end"],
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "kind": {"const": "流星群"},
+        "peak_time": {"$ref": "#/$defs/datetime_or_null"},
+        "peak_night_date": {"type": "string", "format": "date", "description": "極大の夜(highlight_shower の night_date と同じ決め方)"},
+        "nights_from_peak": {"type": "integer", "description": "極大の夜からの日数(前の夜は負、極大の夜は 0、後の夜は正)"},
+        "zhr": {"type": ["number", "null"], "description": "極大のときの例年の目安。この夜の数ではない"},
+        "zhr_note": {"type": "string"},
+        "caveat": {"type": "string"},
+        "source": {"type": "string"},
+        "radiant_min_alt_deg": {"type": "number"},
+        "radiant_start": {"$ref": "#/$defs/datetime_or_null", "description": "この夜に放射点が radiant_min_alt_deg 以上の最初の時刻(出なければ null)"},
+        "radiant_end": {"$ref": "#/$defs/datetime_or_null"}
       }
     },
     "highlight_shower": {

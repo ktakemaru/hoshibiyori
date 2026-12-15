@@ -259,6 +259,52 @@ def upcoming_showers(ex, ts, eph, lat, lon, now: datetime, days: int = METEOR_DA
     return out
 
 
+def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dict]) -> dict:
+    """夜空の暦(2026-12-16): 夜ごとの、月の条件と、極大が近い流星群の事実。地点・雲・順位によらない。通信しない。
+    nights は (夜の日付, dark_start, dark_end) の並び(日付順)。showers は upcoming_showers の値(同じ流星群は、その極大の時刻と極大の夜を
+    そのまま使う。now より前に極大が過ぎたものは showers に無いので、ここで同じ式で計算する)。
+
+    載せるのは、極大の夜がその夜の前後 METEOR_DAYS_AHEAD 日以内の流星群。**活動の期間のデータは持っていない**ので、その夜に流星群が
+    活動しているとは言えない。極大の夜からの日数 nights_from_peak(前は負、後は正)だけを事実にする。"""
+    import winter_milkyway as wm
+    from catalog import Target
+    from sky_engine import altaz_at_time
+    if not nights:
+        return {}
+    radiants = {s["id"]: Target(id=s["id"], name=s["name"], name_en="", ra_hours=s["radiant_ra_deg"] / 15.0,
+                                dec_deg=s["radiant_dec_deg"], best_season="", best_months=[]) for s in load_showers()}
+    first, last = nights[0][0], nights[-1][0]
+    near = timedelta(days=METEOR_DAYS_AHEAD)
+    known = {(s["id"], s["night_date"]): s for s in showers}
+    start = datetime(first.year, first.month, first.day, tzinfo=JST) - near
+    around = []
+    for s in upcoming_showers(ex, ts, eph, lat, lon, start, (last - first).days + 2 * METEOR_DAYS_AHEAD + 1):
+        around.append(known.get((s["id"], s["night_date"]), s))
+    out = {}
+    for d, dark_start, dark_end in nights:
+        if dark_start is None or dark_end is None:
+            out[d] = None
+            continue
+        times = _grid(dark_start, dark_end)
+        t = _utc(ts, times)
+        mid = ex.compute_moon_position(ts, eph, lat, lon, 0.0, dark_start + (dark_end - dark_start) / 2)
+        rows = []
+        for s in around:
+            if s["night_date"] is None or abs(s["night_date"] - d) > near:
+                continue
+            az, alt = altaz_at_time(t, eph, lat, lon, 0.0, radiants[s["id"]])
+            r = _visible_range(times, az, alt, RADIANT_MIN_ALT_DEG)
+            rows.append({"id": s["id"], "name": s["name"], "peak_time": s["peak_time"], "peak_night_date": s["night_date"],
+                         "nights_from_peak": (d - s["night_date"]).days, "zhr": s["zhr"], "caveat": s["caveat"], "source": s["source"],
+                         "radiant_start": r["start"] if r else None, "radiant_end": r["end"] if r else None})
+        rows.sort(key=lambda r: (abs(r["nights_from_peak"]), r["peak_time"]))
+        out[d] = {"night_date": d, "dark_start": dark_start, "dark_end": dark_end,
+                  "moon": {"illuminated_fraction": (1.0 + math.cos(math.radians(mid.phase_angle_deg))) / 2.0,
+                           "up_intervals": [{"start": a, "end": b} for a, b in wm.moon_up_intervals(ts, eph, lat, lon, dark_start, dark_end)]},
+                  "showers": rows}
+    return out
+
+
 def build(ex, ts, eph, lat: float, lon: float, night_date: date, dark_start: datetime | None, dark_end: datetime | None,
           now: datetime, min_alt: float, winter_band: dict | None = None, showers: list[dict] | None = None) -> dict:
     """見どころの値。ex は explore_hoshibiyori モジュール(天文薄明・月の計算を借りる)。
