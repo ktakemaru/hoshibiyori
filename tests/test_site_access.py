@@ -23,8 +23,10 @@ import asked_night as an  # noqa: E402
 import asked_night_map as anm  # noqa: E402
 import explore_hoshibiyori as ex  # noqa: E402
 import generate_report as gr  # noqa: E402
+import report_courses as rc  # noqa: E402
 import site_access as sa  # noqa: E402
 import test_concierge_interface as tci  # noqa: E402
+import weekend_page as wp  # noqa: E402
 from test_explore_json import make_final, make_outlook  # noqa: E402
 
 NOTE = "登山が必要(一般向けではありません)"
@@ -38,6 +40,25 @@ class RuleTests(unittest.TestCase):
         self.assertTrue(sa.is_listed("mountaineering", True))
         for include in (False, True):
             self.assertFalse(sa.is_listed("excluded", include))
+
+    def test_winter_months(self):
+        got = {m for m in range(1, 13) if sa.winter_note("mountaineering", date(2027, m, 1))}
+        self.assertEqual(got, {11, 12, 1, 2, 3, 4, 5})
+        self.assertEqual(sa.winter_note("mountaineering", "2027-05-31"), sa.WINTER_NOTE)
+        self.assertIsNone(sa.winter_note("mountaineering", "2027-06-01"))
+        self.assertIsNone(sa.winter_note(None, "2027-01-01"))
+        self.assertIsNone(sa.winter_note("mountaineering", None))
+
+    def test_hidden_only_on_winter_nights(self):
+        """冬は出さない印の地点は、11〜5 月の夜だけ、引数を付けても出さない。印の無い登山の地点(宝永山など)は今までどおり。"""
+        top, other = {"access": "mountaineering", "hide_in_winter": True}, {"access": "mountaineering"}
+        shown = lambda s, d, inc=True: sa.is_listed(sa.access_on(s, d), inc)     # noqa: E731
+        self.assertEqual([shown(top, d) for d in ("2026-10-31", "2026-11-01", "2027-05-31", "2027-06-01")], [True, False, False, True])
+        self.assertTrue(shown(other, date(2026, 12, 19)))
+        for s in (top, other):
+            for d in ("2026-08-01", "2026-12-19"):
+                self.assertFalse(shown(s, d, False))
+        self.assertIsNone(sa.access_on({}, "2026-12-19"))
 
     def test_unknown_value_is_refused(self):
         with self.assertRaises(ValueError):
@@ -56,13 +77,50 @@ class DataTests(unittest.TestCase):
         for name in ("乗鞍畳平", "美ヶ原高原", "石廊崎", "三方五湖レインボーライン山頂公園"):      # 車・バスで行ける高い所などは外さない
             self.assertIsNone(sites[name]["access"], name)
 
+    def test_mountaineering_sites(self):
+        """登山が必要な地点は 19 か所(2026-12-16 の 6 と、利用者が決めた 2026-12-17 の 13)。"""
+        sites = {s["id"]: s for s in json.loads(ex.STARGAZING_SPOTS_PATH.read_text(encoding="utf-8"))["spots"]
+                 + json.loads(ex.STARGAZING_SPOTS_PATH.read_text(encoding="utf-8"))["viewpoint_reference"]}
+        marked = {i for i, s in sites.items() if s.get("access") == "mountaineering"}
+        added = {"curated_ext:009", "curated_ext:036", "viewpoint:1402646535", "viewpoint:1863871113", "viewpoint:2217829128",
+                 "viewpoint:4456280289", "viewpoint:1525926868", "curated:031", "curated:052", "viewpoint:4678585175",
+                 "viewpoint:12749537701", "viewpoint:2090550553", "viewpoint:10770488306"}
+        self.assertEqual(len(marked), 19)
+        self.assertLessEqual(added, marked)
+        self.assertEqual({sites[i]["access_note"] for i in added}, {"本人の判断(2026-12-17)"})
+
+    def test_only_the_summit_of_fuji_is_hidden_in_winter(self):
+        """冬は出さないのは富士山頂だけ(利用者の決定 2026-12-17)。宝永山山頂と富士山五合目は冬も出す。"""
+        sites = {s["id"]: s for s in ex.load_candidate_sites()}
+        self.assertEqual([i for i, s in sites.items() if s["hide_in_winter"]], ["test:富士山頂"])
+        night = date(2026, 12, 19)
+        self.assertEqual([sa.access_on(sites[i], night) for i in ("test:富士山頂", "viewpoint:5566208331", "curated_ext:032")],
+                         ["excluded", "mountaineering", None])
+
     def test_unnatural_names_are_excluded(self):
         """名前の決まりに当たる地点が、データで全部 excluded になっている(地点を足したときの付け忘れも見つける)。"""
         sites = ex.load_candidate_sites()
-        self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"}, {s["id"] for s in sites if sa.unnatural_name(s["name"])})
+        by_user = {"viewpoint:5857411287", "viewpoint:12452733552"}     # 下諏訪町と鎌倉市の「富士山」(利用者の判断 2026-12-17。名前の決まりではない)
+        self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"},
+                         {s["id"] for s in sites if sa.unnatural_name(s["name"])} | by_user)
         self.assertIn("柿木第一トンネル", {s["name"] for s in sites if s["access"] == "excluded"})
         self.assertFalse(sa.unnatural_name("旧トンネル展望台"))
         self.assertFalse(sa.unnatural_name("バラのトンネル"))
+
+    def test_corrected_sites(self):
+        """利用者が確かめて直した地点(2026-12-17)。標高は国土地理院の標高タイルの値。"""
+        sites = {s["id"]: s for s in ex.load_candidate_sites()}
+        fuji, yahiko = sites["curated_ext:032"], sites["curated:063"]
+        self.assertEqual((fuji["lat"], fuji["lon"], fuji["elevation_m"], fuji["access"]), (35.39512, 138.73247, 2286.56, None))
+        happo = sites["curated_ext:009"]        # 池のほとり(第3ケルンのそば)
+        self.assertEqual((happo["lat"], happo["lon"], happo["elevation_m"], happo["access"]), (36.69444, 137.78457, 2069.81, "mountaineering"))
+        road = "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"     # 五合目と宝永山(利用者の決定)
+        self.assertEqual({i: s["site_note"] for i, s in sites.items() if s["site_note"]},
+                         {"curated_ext:032": road, "viewpoint:5566208331": road})
+        hoei = sa.notes(sites["viewpoint:5566208331"]["access"], date(2026, 12, 19), sites["viewpoint:5566208331"]["site_note"])
+        self.assertEqual(hoei, {"access_note": NOTE, "winter_note": sa.WINTER_NOTE, "site_note": road})
+        self.assertEqual((yahiko["lat"], yahiko["lon"], yahiko["elevation_m"]), (37.70487, 138.80972, 594.17))
+        self.assertEqual((sites["viewpoint:417314623"]["name"], sites["viewpoint:417314623"]["access"]), ("粟ヶ岳", None))
 
     def test_every_access_has_a_reason(self):
         data = json.loads(ex.STARGAZING_SPOTS_PATH.read_text(encoding="utf-8"))
@@ -82,8 +140,8 @@ class ExploreTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.tmp.cleanup)
 
-    def run_with(self, access, include=False, target="stars"):
-        sites = [dict(s, access=access.get(s["id"])) for s in tci.SITES]
+    def run_with(self, access, include=False, target="stars", hide=()):
+        sites = [dict(s, access=access.get(s["id"]), hide_in_winter=s["id"] in hide) for s in tci.SITES]
         run = functools.partial(ex._explore, include_mountaineering=include)
         nights = [self.NEW_MOON.date()]
         with mock.patch.object(tci, "SITES", sites), mock.patch.object(ex, "_explore", run):
@@ -102,6 +160,11 @@ class ExploreTests(unittest.TestCase):
             self.assertEqual(ids(shown, key), ids(plain, key))
         self.assertNotIn("暗い高原", text)
         self.assertIn(NOTE, text3)
+        winter = tci.RequestedNightsTests.NEW_MOON.month in sa.WINTER_MONTHS
+        for x in shown["finals"] + shown["outlooks"] + shown["requested_nights"][0]["sites"]:     # JSON にも載る
+            self.assertIn("site_note", x)
+            self.assertEqual(x["winter_note"], sa.WINTER_NOTE if winter and x["site_id"] == "curated:a" else None)
+        self.assertEqual({s["site_note"] for s in shown["site_index"]}, {None})
         # 点数・値は変わらない
         pick = lambda d: [x["mean_obstruction"] for x in d["finals"] if x["site_id"] != "curated:a"]     # noqa: E731
         self.assertEqual(pick(hidden), pick(plain))
@@ -116,6 +179,26 @@ class ExploreTests(unittest.TestCase):
         self.assertEqual(ranks, list(range(1, len(ranks) + 1)))
         self.assertEqual({s["site_id"]: s["access"] for s in hidden["site_index"]}["curated:a"], "mountaineering")
         self.assertEqual(a["mountaineering_sites"], [])
+
+    def test_hide_in_winter(self):
+        """印の地点は、冬の夜は引数を付けても・分けて残す一覧(mountaineering_sites)でも出ない。冬でなければ、印が無いときと同じ。"""
+        climb = {"curated:a": "mountaineering"}
+        listed = lambda d: {x["site_id"] for x in d["finals"] + d["outlooks"] + d["requested_nights"][0]["sites"]     # noqa: E731
+                            + d["requested_nights"][0]["mountaineering_sites"]}
+        for include in (False, True):
+            with mock.patch.object(sa, "WINTER_MONTHS", tuple(range(1, 13))):
+                base, _, calls = self.run_with(climb, include)
+                doc, text, calls2 = self.run_with(climb, include, hide=("curated:a",))
+            self.assertEqual(calls, calls2)                          # 通信は変わらない
+            self.assertIn("curated:a", listed(base))
+            self.assertEqual(listed(doc), listed(base) - {"curated:a"})
+            self.assertNotIn("暗い高原", text)
+            self.assertEqual({s["site_id"] for s in doc["site_index"] if s["hide_in_winter"]}, {"curated:a"})
+            self.assertEqual(doc["requested_nights"][0]["cloud_all"], base["requested_nights"][0]["cloud_all"])
+            pick = lambda d: [(x["site_id"], x["mean_obstruction"]) for x in d["finals"] if x["site_id"] != "curated:a"]     # noqa: E731
+            self.assertEqual(pick(doc), pick(base))                  # ほかの地点の値・並びは変わらない
+        with mock.patch.object(sa, "WINTER_MONTHS", ()):
+            self.assertIn("curated:a", listed(self.run_with(climb, True, hide=("curated:a",))[0]))
 
     def test_night_with_only_a_mountaineering_site(self):
         others = {s["id"]: "excluded" for s in tci.SITES if s["id"] not in ("curated:a", "curated:d", "viewpoint:c")}
@@ -165,6 +248,27 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn("access_note", gr.night_card(make_final("街"), 1, "msm", False))
         self.assertIn(NOTE, gr._access_badge(f))
         self.assertEqual(gr._access_badge(make_final("街")), "")
+
+    def test_winter_and_site_notes_on_the_card(self):
+        """冬山の注意は登山の地点の 11〜5 月の夜だけ。地点ごとの注意は、区分が無くても、いつでも。レポートの HTML から週末ページの札まで届く。"""
+        closed = "冬期は通行止めになります"
+        winter = make_final("山", access="mountaineering", night_date=date(2026, 12, 19))
+        summer = make_final("山", access="mountaineering", night_date=date(2026, 8, 1))
+        road = make_final("五合目", site_note=closed, night_date=date(2026, 12, 19))
+        self.assertEqual(gr.night_card(winter, 1, "msm", False)["winter_note"], sa.WINTER_NOTE)
+        self.assertNotIn("winter_note", gr.night_card(summer, 1, "msm", False))
+        self.assertIn(sa.WINTER_NOTE, gr._map_site(winter)["info"])
+        self.assertNotIn(sa.WINTER_NOTE, gr._map_site(summer)["info"])
+        card = gr.night_card(road, 1, "msm", False)
+        self.assertEqual((card.get("access_note"), card.get("winter_note"), card["site_note"]), (None, None, closed))
+
+        page = gr.render_candidate_group([winter, road], "見出し", "説明", "なし")
+        cards = [rc.parse_card(c, "カード") for c in rc._find_all(rc.parse_html(page), "div", "cand-card")]
+        self.assertEqual((cards[0]["access_note"], cards[0]["winter_note"]), (NOTE, sa.WINTER_NOTE))
+        self.assertEqual(cards[1]["site_note"], closed)
+        tags = [t for _, t in wp.card_tags(cards[0], "casual", set(), set(), {})]
+        self.assertIn(sa.WINTER_NOTE, tags)
+        self.assertIn(closed, [t for _, t in wp.card_tags(cards[1], "casual", set(), set(), {})])
 
     def test_argument(self):
         with contextlib.redirect_stderr(io.StringIO()):

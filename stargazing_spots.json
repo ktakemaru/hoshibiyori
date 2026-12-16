@@ -432,7 +432,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated031_50km.csv",
       "elevation_m": 469.81,
-      "site_type": "night_view"
+      "site_type": "night_view",
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "curated:032",
@@ -739,7 +741,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated052_50km.csv",
       "elevation_m": 1913.31,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "curated:053",
@@ -859,14 +863,14 @@
       "prefecture": "新潟県",
       "municipality": "弥彦村",
       "description": "日本海側を望む山",
-      "nominatim_display_name": "弥彦山ロープウェー 山麓駅, 杜の道, 大字弥彦, 弥彦村, 西蒲原郡, 新潟県, 959-0323, 日本",
-      "lat": 37.708678,
-      "lon": 138.821349,
-      "coordinate_source": "nominatim_geocoding",
+      "nominatim_display_name": null,
+      "lat": 37.70487,
+      "lon": 138.80972,
+      "coordinate_source": "本人の確認(2026-12-17)",
       "origin": "curated",
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated063_50km.csv",
-      "elevation_m": 116.25,
+      "elevation_m": 594.17,
       "site_type": "dark_sky"
     },
     {
@@ -1535,14 +1539,16 @@
       "municipality": "白馬村",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 36.7028,
-      "lon": 137.8089,
-      "coordinate_source": "user_provided",
+      "lat": 36.69444,
+      "lon": 137.78457,
+      "coordinate_source": "本人の確認(地図上の位置。2026-12-17)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 1492.57,
-      "site_type": "dark_sky"
+      "elevation_m": 2069.81,
+      "site_type": "dark_sky",
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "curated_ext:010",
@@ -1903,18 +1909,19 @@
     {
       "id": "curated_ext:032",
       "name": "富士山五合目（富士スバルライン）",
-      "prefecture": "静岡県",
-      "municipality": "富士宮市",
+      "prefecture": "山梨県",
+      "municipality": "鳴沢村",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 35.3606,
-      "lon": 138.7306,
-      "coordinate_source": "user_provided",
+      "lat": 35.39512,
+      "lon": 138.73247,
+      "coordinate_source": "本人の確認(地図上の位置。2026-12-17)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 3654.7,
-      "site_type": "dark_sky"
+      "elevation_m": 2286.56,
+      "site_type": "dark_sky",
+      "site_note": "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"
     },
     {
       "id": "curated_ext:033",
@@ -1978,7 +1985,9 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 2015.37,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "curated_ext:037",
@@ -2409,7 +2418,9 @@
       "origin": "test_site",
       "horizon_profile": "step2_terrain/horizon_fuji_50km.csv",
       "access": "mountaineering",
-      "access_note": "名前が山頂(標高3776m)"
+      "access_note": "名前が山頂(標高3776m)",
+      "hide_in_winter": true,
+      "hide_in_winter_note": "本人の判断(2026-12-17。冬の富士山頂は登れない)"
     },
     {
       "id": "test:須走口五合目",
@@ -2513,7 +2524,7 @@
     {
       "id": "viewpoint:417314623",
       "source": "viewpoint",
-      "name": "栗ヶ岳",
+      "name": "粟ヶ岳",
       "lat": 34.8418401,
       "lon": 138.0686102,
       "ele": "538",
@@ -2750,7 +2761,9 @@
       "ele": "2230",
       "municipality": "小山町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:1436512588",
@@ -2816,7 +2829,9 @@
       "ele": null,
       "municipality": "伊勢原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:1525932293",
@@ -3025,7 +3040,9 @@
       "ele": "1413",
       "municipality": "山中湖村",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:1873552277",
@@ -3190,7 +3207,9 @@
       "ele": "472.5",
       "municipality": "相模原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:2091831585",
@@ -3432,7 +3451,9 @@
       "ele": "1003",
       "municipality": "大月市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:2241101922",
@@ -5618,7 +5639,9 @@
       "ele": "1379",
       "municipality": "道志村",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:4478959358",
@@ -5838,7 +5861,9 @@
       "ele": null,
       "municipality": "箱根町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:4678633729",
@@ -6821,7 +6846,8 @@
       "origin": "viewpoint",
       "horizon_profile": null,
       "access": "mountaineering",
-      "access_note": "名前が山頂(宝永山山頂)"
+      "access_note": "名前が山頂(宝永山山頂)",
+      "site_note": "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"
     },
     {
       "id": "viewpoint:5568509328",
@@ -7291,7 +7317,9 @@
       "ele": null,
       "municipality": "下諏訪町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:5868687826",
@@ -9328,7 +9356,9 @@
       "ele": null,
       "municipality": "富士河口湖町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:10825682983",
@@ -9999,7 +10029,9 @@
       "ele": null,
       "municipality": "鎌倉市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:12478149403",
@@ -10131,7 +10163,9 @@
       "ele": null,
       "municipality": "青梅市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:12769684234",

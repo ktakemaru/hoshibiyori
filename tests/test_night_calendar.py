@@ -63,7 +63,15 @@ class NightCalendarTests(unittest.TestCase):
         self.assertEqual([r["active"] for r in rows], [False, True, True, True, False])
         self.assertEqual({(r["active_start"], r["active_end"]) for r in rows}, {("2026-12-28", "2027-01-12")})
         self.assertEqual([r["active_text"] for r in rows],
-                         [None] + ["しぶんぎ座流星群の活動期間中(極大は1月4日)"] * 3 + [None])
+                         [None, None, "しぶんぎ座流星群の活動期間中(極大は1月4日)", None, None])      # 文は極大の前後 3 夜まで(2026-12-17)
+
+    def test_active_text_within_three_nights_of_the_peak(self):
+        """「活動期間中」の文は、極大の夜(1/3)の前後 3 夜まで。外の夜も、期間のデータ(active)は残る。"""
+        days = [date(2027, 1, 3) + timedelta(days=n) for n in (-4, -3, 0, 3, 4)]
+        d = self.doc(days)
+        rows = [next(s for s in d["calendar"][k.isoformat()]["showers"] if s["id"] == "quadrantids") for k in days]
+        self.assertEqual([bool(r["active_text"]) for r in rows], [False, True, True, True, False])
+        self.assertEqual([r["active"] for r in rows], [True] * 5)
 
     def test_every_shower_has_a_period_with_a_source(self):
         for s in sh.load_showers():

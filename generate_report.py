@@ -455,7 +455,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
         # 観賞向きスポットとして別枠で残す。地点ごとに最も晴れる(視界遮蔽雲量が低い)夜を1件だけ選ぶ。
         night_view_by_site: dict[str, dict] = {}
         for s in survivors:
-            if s["site"].get("site_type") != "night_view" or not site_access.is_listed(s["site"].get("access"), include_mountaineering):
+            if s["site"].get("site_type") != "night_view" or not site_access.is_listed(site_access.access_on(s["site"], s["night"].night_date), include_mountaineering):
                 continue
             name = s["site"]["name"]
             if name not in night_view_by_site or s["mean_obstruction"] < night_view_by_site[name]["mean_obstruction"]:
@@ -465,6 +465,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
                     "night_date": s["night"].night_date,
                     "window_start": s["window_start"], "window_end": s["window_end"],
                     "mean_obstruction": s["mean_obstruction"],
+                    "access": s["site"].get("access"), "site_note": s["site"].get("site_note"),
                 }
                 reading = lp_store.get(s["site"]["lat"], s["site"]["lon"])
                 night_view_by_site[name].update(alr=reading.alr, alr_rank_pct=reading.rank_pct)
@@ -760,15 +761,23 @@ def render_tier1(all_nights, night_icons, summary_text, sky_guide: dict | None =
 MAP_MODES = ("schema", "real")
 
 
+# 添える文の種類(site_access.notes)→ カードの印の class。weekend_page は report_courses.NOTE_CLASSES でこの class から読む
+NOTE_CLASSES = {"access_note": "access", "winter_note": "winter", "site_note": "sitenote"}
+
+
+def _site_notes(c) -> dict[str, str]:
+    """候補(オブジェクトか dict)に添える文(登山が必要・冬山・地点ごとの注意。site_access.py)。"""
+    get = c.get if isinstance(c, dict) else (lambda k: getattr(c, k, None))
+    return site_access.notes(get("access"), get("night_date"), get("site_note"))
+
+
 def _access_sentence(c) -> str:
-    """地図の地点の文に足す「登山が必要」の 1 文(無ければ空。site_access.py。2026-12-16)。"""
-    note = site_access.access_note(getattr(c, "access", None))
-    return f"{note}。" if note else ""
+    """地図の地点の文に足す注意の文(無ければ空。2026-12-16。冬山・地点ごとの注意は 2026-12-17)。"""
+    return "".join(f"{v}。" for v in _site_notes(c).values())
 
 
 def _access_badge(c) -> str:
-    note = site_access.access_note(getattr(c, "access", None))
-    return f'<span class="badge access">{html.escape(note)}</span>' if note else ""
+    return "".join(f'<span class="badge {NOTE_CLASSES[k]}">{html.escape(v)}</span>' for k, v in _site_notes(c).items())
 
 
 def _map_site(c, n: int = 0, sea: dict | None = None) -> dict:
@@ -954,9 +963,7 @@ def night_card(c, rank: int, kind: str, stars_mode: bool, level=None) -> dict:
             "score": None if stars_mode else int(f"{c.score:.0f}"),
             "distance_km": int(f"{distance_from_tokyo_km(c.site_lat, c.site_lon):.0f}"),
             "origin": ORIGIN_LABELS.get(c.origin, c.origin), "date": c.night_date.isoformat()}
-    note = site_access.access_note(getattr(c, "access", None))
-    if note:                    # 登山が必要な地点だけ(--include-mountaineering のとき。2026-12-16)
-        base["access_note"] = note
+    base.update(_site_notes(c))     # 登山が必要・冬山・地点ごとの注意(あるものだけ。2026-12-16・12-17)
     if kind == "ecmwf":
         out = {**base, "window": fmt_range(c.visible_start, c.visible_end), "best_time": None, "clear_hours": None,
                "obstruction_pct": None,
@@ -1246,7 +1253,7 @@ def render_night_view_group(items: list[dict]) -> str:
             <div class="cand-body">
               <h3>{html.escape(c['site_name'])}<span class="cand-muni">（{html.escape(c['municipality'])}）</span></h3>
               <div class="cand-badges">
-                <span class="badge nv">星空観賞向き(撮影には不向き)</span>
+                <span class="badge nv">星空観賞向き(撮影には不向き)</span>{_access_badge(c)}
               </div>
               <dl class="cand-stats">
                 <div><dt>晴れ間</dt><dd>{fmt_range(c['window_start'], c['window_end'])}</dd></div>
@@ -1778,7 +1785,7 @@ h1, h2, h3 { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS M
 .badge.origin { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); }
 .badge.dist { background: var(--surface); border: 1px solid var(--border); color: var(--gold); font-family: Consolas, monospace; }
 .badge.nv { background: var(--gold); color: #fff; }
-.badge.access { background: #7A2E1D; color: #fff; }
+.badge.access, .badge.winter, .badge.sitenote { background: #7A2E1D; color: #fff; }
 .nv-group .cand-rank { font-size: 1.2rem; }
 .cand-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0 0 8px; font-size: .8rem; }
 .cand-stats dt { color: var(--text-muted); display: inline; }

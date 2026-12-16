@@ -131,6 +131,8 @@ def _build_site(entry: dict) -> dict:
         "horizon_csv": entry.get("horizon_profile"),
         "requires_lift_access": entry.get("requires_lift_access", False),
         "access": site_access.check_access(entry.get("access")),     # 行き方の区分(site_access.py。欄が無ければ None)
+        "site_note": entry.get("site_note"),     # 地点ごとの注意の文(通行止めなど。欄が無ければ None。2026-12-17)
+        "hide_in_winter": bool(entry.get("hide_in_winter")),     # 冬山の月の夜は一覧に出さない地点(site_access.access_on。2026-12-17)
         # classify_site_darkness.py(2026-09-07)がspots配列(curated由来)に事前計算した分類。
         # viewpoint_reference側には無いため未計算の地点はNone(まだ「night_view」と決めつけない)。
         "site_type": entry.get("site_type"),
@@ -343,6 +345,7 @@ class FinalCandidate:
     site_id: str | None = None          # 地点の変わらないID(2026-11-24)
     sky_openness: dict | None = None    # 空の開け具合(地形データの無い地点は None。順位には使わない。2026-11-24)
     access: str | None = None           # 行き方の区分(site_access.py。2026-12-16)
+    site_note: str | None = None        # 地点ごとの注意の文(2026-12-17)
 
 
 @dataclass
@@ -370,6 +373,7 @@ class OutlookCandidate:
     site_id: str | None = None
     sky_openness: dict | None = None
     access: str | None = None
+    site_note: str | None = None
 
 
 def make_lp_store() -> BmLightPollutionStore:
@@ -859,7 +863,9 @@ def stage3_direction_filter(ts, eph, survivors: list[dict], lp_store: BmLightPol
                     horizon_alt=None, terrain_available=False,
                     mean_obstruction=s["mean_obstruction"], lp_index=lp_result.brightness_ratio,
                     moon_free_hours=moon_free_hours, clear_hours=s["clear_hours"], score=0.0,
-                    alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"), access=site.get("access"),
+                    alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"),
+                    access=site_access.access_on(site, night.night_date),
+                    site_note=site.get("site_note"),
                     sky_openness=sky_openness(site),
                 ))
             continue
@@ -901,7 +907,9 @@ def stage3_direction_filter(ts, eph, survivors: list[dict], lp_store: BmLightPol
                 horizon_alt=h_alt, terrain_available=terrain_available,
                 mean_obstruction=s["mean_obstruction"], lp_index=lp_result.brightness_ratio,
                 moon_free_hours=moon_free_hours, clear_hours=s["clear_hours"], score=score,
-                alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"), access=site.get("access"),
+                alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"),
+                access=site_access.access_on(site, night.night_date),
+                site_note=site.get("site_note"),
                 sky_openness=sky_openness(site),
             ))
 
@@ -979,7 +987,9 @@ def stage_outlook(ts, eph, nights: list["NightCandidate"], sites: list[dict],
                 terrain_available=profile is not None,
                 lp_index=lp_result.brightness_ratio,
                 clear_sky_pct=clear_sky_pct, moon_free_hours=moon_free_hours, score=score,
-                alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"), access=site.get("access"),
+                alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"),
+                access=site_access.access_on(site, night.night_date),
+                site_note=site.get("site_note"),
                 sky_openness=sky_openness(site),
             ))
 
@@ -998,6 +1008,15 @@ NO_TERRAIN_NOTE = "地形データなし(地平線を高度0°として判定)"
 ECMWF_ONLY_NOTE = "ECMWFだけの予報(目安)"
 
 
+def _print_site_notes(c) -> None:
+    """候補に添える文(登山が必要・冬山・地点ごとの注意。site_access.py)。無ければ何も出さない。"""
+    notes = site_access.notes(c.access, c.night_date, c.site_note)
+    if "access_note" in notes:
+        print(f"  行き方    : {notes.pop('access_note')}")
+    for text in notes.values():
+        print(f"  注意      : {text}")
+
+
 def _print_outlook_items(outlooks: list[OutlookCandidate], target, top_n: int,
                          target_mode: str = DEFAULT_TARGET_MODE) -> None:
     stars_mode = target_mode == "stars"
@@ -1008,8 +1027,7 @@ def _print_outlook_items(outlooks: list[OutlookCandidate], target, top_n: int,
         print(f"\n[{i}位]" + ("" if stars_mode else f" スコア {o.score:.1f}"))
         print(f"  日付      : {o.night_date} {ECMWF_ONLY_NOTE}")
         print(f"  地点      : {o.site_name}（{o.municipality}）")
-        if site_access.access_note(o.access):
-            print(f"  行き方    : {site_access.access_note(o.access)}")
+        _print_site_notes(o)
         print(f"  由来      : {ORIGIN_LABELS.get(o.origin, o.origin)}")
         if stars_mode:
             print(f"  暗い無月時間帯: {o.visible_start.strftime('%H:%M')} 〜 {o.visible_end.strftime('%H:%M')}")
@@ -1066,8 +1084,7 @@ def _print_final_items(finals: list[FinalCandidate], target, top_n: int,
         print(f"\n[{i}位]" + ("" if stars_mode else f" スコア {f.score:.1f}"))
         print(f"  日付      : {f.night_date}")
         print(f"  地点      : {f.site_name}（{f.municipality}）")
-        if site_access.access_note(f.access):
-            print(f"  行き方    : {site_access.access_note(f.access)}")
+        _print_site_notes(f)
         print(f"  由来      : {ORIGIN_LABELS.get(f.origin, f.origin)}")
         if stars_mode:
             print(f"  推奨時間帯 : {f.window_start.strftime('%H:%M')} 〜 {f.window_end.strftime('%H:%M')}"

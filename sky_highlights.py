@@ -27,6 +27,7 @@ MAX_ITEMS_PER_SLOT = 4         # 時間帯ごとの件数の上限(仮の値)
 # 月の無い夏の夜に、天の川銀河中心が1等星を含む星座に4件の枠を取られて見どころから消えていた
 BRIGHT_LIKE_IDS = frozenset({"galactic_center"})
 METEOR_DAYS_AHEAD = 30         # これ以内に極大がある流星群を出す(仮の値)
+METEOR_TEXT_NIGHTS = 3         # 「活動期間中」と書くのは、極大の夜の前後この夜数まで(利用者の決定 2026-12-17)
 RADIANT_MIN_ALT_DEG = 20.0     # 放射点がこの高度以上の時間帯を出す(指示書の値)
 NEXT_VISIBLE_MONTHS = 12       # 「次に見えるのは○月ごろ」を探す月数
 
@@ -283,8 +284,9 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
     そのまま使う。now より前に極大が過ぎたものは showers に無いので、ここで同じ式で計算する)。
 
     載せるのは、極大の夜がその夜の前後 METEOR_DAYS_AHEAD 日以内の流星群と、その夜が活動の期間(active_period。出典は
-    meteor_showers.json の active_source)に入っている流星群。active が真の夜だけ「活動期間中」の文 active_text を付ける
-    (期間が分からない流星群は active が None で、活動しているとは言えない)。極大の夜からの日数は nights_from_peak(前は負、後は正)。"""
+    meteor_showers.json の active_source)に入っている流星群。「活動期間中」の文 active_text を付けるのは、active が真で、
+    極大の夜の前後 METEOR_TEXT_NIGHTS 夜までの夜だけ(それより外の夜は、active が真でも文は None。2026-12-17)。
+    期間が分からない流星群は active が None で、活動しているとは言えない。極大の夜からの日数は nights_from_peak(前は負、後は正)。"""
     import winter_milkyway as wm
     from catalog import Target
     from sky_engine import altaz_at_time
@@ -317,13 +319,14 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
             if abs(s["night_date"] - d) > near and not active:
                 continue
             peak_day = s["peak_time"].astimezone(JST).date()
+            say_active = bool(active) and abs((d - s["night_date"]).days) <= METEOR_TEXT_NIGHTS
             az, alt = altaz_at_time(t, eph, lat, lon, 0.0, radiants[s["id"]])
             r = _visible_range(times, az, alt, RADIANT_MIN_ALT_DEG)
             rows.append({"id": s["id"], "name": s["name"], "peak_time": s["peak_time"], "peak_night_date": s["night_date"],
                          "nights_from_peak": (d - s["night_date"]).days, "zhr": s["zhr"], "caveat": s["caveat"], "source": s["source"],
                          "radiant_start": r["start"] if r else None, "radiant_end": r["end"] if r else None,
                          "active": active, "active_start": period[0] if period else None, "active_end": period[1] if period else None,
-                         "active_text": f"{s['name']}の活動期間中(極大は{peak_day.month}月{peak_day.day}日)" if active else None,
+                         "active_text": f"{s['name']}の活動期間中(極大は{peak_day.month}月{peak_day.day}日)" if say_active else None,
                          "active_source": periods[s["id"]].get("active_source")})
         rows.sort(key=lambda r: (abs(r["nights_from_peak"]), r["peak_time"]))
         out[d] = {"night_date": d, "dark_start": dark_start, "dark_end": dark_end,

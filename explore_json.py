@@ -21,6 +21,8 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Iterable
 
+import site_access
+
 SCHEMA = "hoshibiyori-explore/1"
 JST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent
@@ -134,6 +136,8 @@ def site_index_records(sites: Iterable[dict], is_primary: Callable[[str], bool])
             "requires_lift_access": bool(s.get("requires_lift_access", False)),
             "origin": s["origin"],      # 2026-11-27: 地点の出どころ(候補の origin と同じ値)
             "access": s.get("access"),  # 2026-12-16: 行き方の区分(site_access.py。分かっていない地点は null)
+            "site_note": s.get("site_note"),    # 2026-12-17: 地点ごとの注意の文(無ければ null)
+            "hide_in_winter": bool(s.get("hide_in_winter")),    # 2026-12-17: 冬山の月の夜は一覧に出さない地点か
         })
     return out
 
@@ -203,6 +207,7 @@ def ranked_records(items: Iterable, rank_key: Callable, is_primary: Callable[[st
         rec = dataclass_record(x)
         if score_unused:
             rec["score"] = None
+        rec["winter_note"] = site_access.winter_note(getattr(x, "access", None), x.night_date)     # 冬山の注意(2026-12-17)
         rec["score_kind"] = score_kind
         rec["is_primary"] = primary
         rec["group"] = group
