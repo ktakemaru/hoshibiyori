@@ -306,7 +306,8 @@
         "requires_lift_access": {"type": "boolean"},
         "origin": {"enum": ["curated", "curated+test_site", "curated+viewpoint", "curated_external", "viewpoint", "test_site"],
                    "description": "地点の出どころ(候補の origin と同じ値)。curated・curated+test_site・curated+viewpoint・curated_external が主軸、viewpoint・test_site が参考。viewpoint は OpenStreetMap の展望データ(ODbL)由来、curated+viewpoint は OSM の地点と統合した主軸の地点(座標は curated 側)。2026-11-27 追加"},
-        "access": {"enum": ["car", "short_walk", "mountaineering", "excluded", null], "description": "行き方の区分。car=車で行ける、short_walk=駐車場やバス停から歩いて短時間、mountaineering=登山が必要、excluded=星空の観察地として不自然な名前(トンネルなど)。分かっていない地点は null(ふだんの一覧に出る)。finals・outlooks・requested_nights の sites には、mountaineering(--include-mountaineering を付けたときを除く)と excluded を入れない。2026-12-16 追加"}
+        "access": {"enum": ["car", "short_walk", "mountaineering", "excluded", null], "description": "行き方の区分。car=車で行ける、short_walk=駐車場やバス停から歩いて短時間、mountaineering=登山が必要、excluded=星空の観察地として不自然な名前(トンネルなど)。分かっていない地点は null(ふだんの一覧に出る)。finals・outlooks・requested_nights の sites には、mountaineering(--include-mountaineering を付けたときを除く)と excluded を入れない。2026-12-16 追加"},
+        "site_note": {"type": ["string", "null"], "description": "地点ごとの注意の文(冬の通行止めなど)。答え・画面でこの地点を出すときに添える。無ければ null。2026-12-17 追加"}
       }
     },
     "requested_night": {
@@ -402,6 +403,8 @@
         "alr_rank_pct": {"type": ["number", "null"]},
         "score": {"type": "null", "description": "指定した夜ではスコアを出さない"},
         "access": {"enum": ["car", "short_walk", "mountaineering", "excluded", null], "description": "行き方の区分(site_index の access と同じ)。2026-12-16 追加"},
+        "site_note": {"type": ["string", "null"], "description": "地点ごとの注意の文(冬の通行止めなど)。答え・画面でこの地点を出すときに添える。無ければ null。2026-12-17 追加"},
+        "winter_note": {"type": ["string", "null"], "description": "access が mountaineering で、その夜が冬山の月(11〜5 月。仮の値)のときの注意の文。それ以外は null。2026-12-17 追加"},
         "night_rank": {"type": ["integer", "null"], "minimum": 1,
                        "description": "その夜の中の順位(group ごとに1から)。status が passed の地点だけ、ほかは null。星空・星座モードはどの夜も outlooks と同じ「ALR が小さい→月の影響が小さい時間が長い順」(予報が MSM の夜の finals[晴れ時間が先]とは並びが違うことがある)。天の川モードはスコア順で、予報が MSM の夜(候補の夜は regime、それ以外は forecast_regime)は finals、ECMWF の夜は outlooks のスコアの式と並び。天の川モードでスコアが求まらない地点はグループの最後。2026-11-27 追加"}
       }
@@ -410,10 +413,12 @@
       "type": "object",
       "required": ["night_date", "site_name", "municipality", "origin", "site_lat", "site_lon", "requires_lift_access",
                    "target_az", "target_alt", "horizon_alt", "terrain_available", "lp_index", "moon_free_hours",
-                   "score", "alr", "alr_rank_pct", "site_id", "sky_openness", "access", "score_kind", "is_primary", "group", "rank"],
+                   "score", "alr", "alr_rank_pct", "site_id", "sky_openness", "access", "site_note", "score_kind", "is_primary", "group", "rank"],
       "properties": {
         "site_id": {"type": ["string", "null"], "description": "地点の変わらない ID(site_index の site_id と同じ)"},
         "access": {"enum": ["car", "short_walk", "mountaineering", "excluded", null], "description": "行き方の区分(site_index の access と同じ)。2026-12-16 追加"},
+        "site_note": {"type": ["string", "null"], "description": "地点ごとの注意の文(冬の通行止めなど)。答え・画面でこの地点を出すときに添える。無ければ null。2026-12-17 追加"},
+        "winter_note": {"type": ["string", "null"], "description": "access が mountaineering で、その夜が冬山の月(11〜5 月。仮の値)のときの注意の文。それ以外は null。2026-12-17 追加"},
         "night_date": {"type": "string", "format": "date"},
         "site_name": {"type": "string"},
         "municipality": {"type": "string"},

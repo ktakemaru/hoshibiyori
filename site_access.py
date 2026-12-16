@@ -3,14 +3,18 @@
 - car(車で行ける)/ short_walk(駐車場やバス停から歩いて短時間)/ mountaineering(登山が必要)/ excluded(星空の観察地として不自然)。
 - 欄の無い地点は None。今までどおり、ふだんの一覧に出る(推測で埋めない)。
 - mountaineering は、登山を前提に聞かれたとき(--include-mountaineering)だけ一覧に入れる。excluded は引数を付けても入れない。
-- スコア・足切りの計算は変えない。計算が終わった候補を、並べる前に外すだけ。"""
+- スコア・足切りの計算は変えない。計算が終わった候補を、並べる前に外すだけ。
+- 添える注意(2026-12-17): 登山の地点で、その夜が冬山の月なら WINTER_NOTE。地点ごとの注意は、データの site_note(区分に関係なく、いつも添える)。"""
 from __future__ import annotations
 
+from datetime import date
 from typing import Callable, Iterable
 
 CAR, SHORT_WALK, MOUNTAINEERING, EXCLUDED = "car", "short_walk", "mountaineering", "excluded"
 ACCESS_VALUES = (CAR, SHORT_WALK, MOUNTAINEERING, EXCLUDED)
 MOUNTAINEERING_NOTE = "登山が必要(一般向けではありません)"
+WINTER_MONTHS = (11, 12, 1, 2, 3, 4, 5)     # 冬山の注意を付ける月(夜の始まりの日付。仮の値。利用者の決定 2026-12-17)
+WINTER_NOTE = "冬山です。雪山の装備と経験が無い場合は行かないでください"
 
 # 名前を見て除く語(星空の観察地として不自然な名前。利用者の決定 2026-12-16)。見晴らし地点のように見える名前は除かない
 UNNATURAL_NAME_WORDS = ("トンネル", "隧道", "ガード下", "地下壕")
@@ -48,6 +52,25 @@ def listed(items: Iterable, include_mountaineering: bool = False, access_of: Cal
 def access_note(access: str | None) -> str | None:
     """カード・地図・画面に添える文。添えるものが無ければ None。"""
     return MOUNTAINEERING_NOTE if access == MOUNTAINEERING else None
+
+
+def winter_note(access: str | None, night: date | str | None) -> str | None:
+    """登山の地点に、冬山の月の夜だけ添える注意。night は夜の始まりの日付(date か YYYY-MM-DD)。添えるものが無ければ None。"""
+    if access != MOUNTAINEERING or night is None:
+        return None
+    d = date.fromisoformat(night[:10]) if isinstance(night, str) else night
+    return WINTER_NOTE if d.month in WINTER_MONTHS else None
+
+
+def notes(access: str | None, night: date | str | None, site_note: str | None = None) -> dict[str, str]:
+    """カード・地図・画面に添える文(無いものは入れない)。access_note=登山が必要、winter_note=冬山、site_note=地点ごとの注意。"""
+    found = {"access_note": access_note(access), "winter_note": winter_note(access, night), "site_note": site_note}
+    return {k: v for k, v in found.items() if v}
+
+
+def notes_sentence(access: str | None, night: date | str | None, site_note: str | None = None) -> str:
+    """地図の地点の文に足す文(それぞれ「。」で終わる。無ければ空)。"""
+    return "".join(f"{v}。" for v in notes(access, night, site_note).values())
 
 
 def night_records(req: dict, include_mountaineering: bool = False) -> list[dict]:

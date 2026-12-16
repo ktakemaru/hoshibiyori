@@ -47,4 +47,6 @@
 - `excluded` は、引数を付けても出さない。名前の語の一覧は `site_access.py` の `UNNATURAL_NAME_WORDS`(「展望」「見晴」を含む名前と、`NAME_KEPT` の地点は除かない)。
 - 雲・光害・方角の判定と点数は全部の地点で今までどおり計算し、並べる前に外す。`--json-out` の聞かれた夜では、条件を通った登山の地点を `mountaineering_sites` に分けて残すので、保存した JSON があれば探索し直さずに `asked_night.py --include-mountaineering` で見られる。
 - 1 か所を名指しした星空ガイド(`make_sky_guide.py --spot`)は、区分によらず作れる。
+- **冬山の注意**(2026-12-17): `mountaineering` の地点は、その夜が 11〜5 月(仮の値。`site_access.WINTER_MONTHS`)なら「冬山です。雪山の装備と経験が無い場合は行かないでください」をカード・地図・画面に添える。`--json-out` では候補と聞かれた夜の地点の `winter_note`。
+- **地点ごとの注意**(2026-12-17): 地点のデータの `site_note`(例: 冬の通行止め)。区分の有無・季節によらず、その地点を出すときにいつも添える。`--json-out` では `site_index`・候補・聞かれた夜の地点の `site_note`。答えでも、`winter_note`・`site_note` がある地点をすすめるときは、その文を添える。
 - 区分を足すのは、今あるデータか利用者の指示ではっきり分かる地点だけ。標高だけで決めない。

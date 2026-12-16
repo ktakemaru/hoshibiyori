@@ -23,8 +23,10 @@ import asked_night as an  # noqa: E402
 import asked_night_map as anm  # noqa: E402
 import explore_hoshibiyori as ex  # noqa: E402
 import generate_report as gr  # noqa: E402
+import report_courses as rc  # noqa: E402
 import site_access as sa  # noqa: E402
 import test_concierge_interface as tci  # noqa: E402
+import weekend_page as wp  # noqa: E402
 from test_explore_json import make_final, make_outlook  # noqa: E402
 
 NOTE = "登山が必要(一般向けではありません)"
@@ -38,6 +40,14 @@ class RuleTests(unittest.TestCase):
         self.assertTrue(sa.is_listed("mountaineering", True))
         for include in (False, True):
             self.assertFalse(sa.is_listed("excluded", include))
+
+    def test_winter_months(self):
+        got = {m for m in range(1, 13) if sa.winter_note("mountaineering", date(2027, m, 1))}
+        self.assertEqual(got, {11, 12, 1, 2, 3, 4, 5})
+        self.assertEqual(sa.winter_note("mountaineering", "2027-05-31"), sa.WINTER_NOTE)
+        self.assertIsNone(sa.winter_note("mountaineering", "2027-06-01"))
+        self.assertIsNone(sa.winter_note(None, "2027-01-01"))
+        self.assertIsNone(sa.winter_note("mountaineering", None))
 
     def test_unknown_value_is_refused(self):
         with self.assertRaises(ValueError):
@@ -114,6 +124,11 @@ class ExploreTests(unittest.TestCase):
             self.assertEqual(ids(shown, key), ids(plain, key))
         self.assertNotIn("暗い高原", text)
         self.assertIn(NOTE, text3)
+        winter = tci.RequestedNightsTests.NEW_MOON.month in sa.WINTER_MONTHS
+        for x in shown["finals"] + shown["outlooks"] + shown["requested_nights"][0]["sites"]:     # JSON にも載る
+            self.assertIn("site_note", x)
+            self.assertEqual(x["winter_note"], sa.WINTER_NOTE if winter and x["site_id"] == "curated:a" else None)
+        self.assertEqual({s["site_note"] for s in shown["site_index"]}, {None})
         # 点数・値は変わらない
         pick = lambda d: [x["mean_obstruction"] for x in d["finals"] if x["site_id"] != "curated:a"]     # noqa: E731
         self.assertEqual(pick(hidden), pick(plain))
@@ -177,6 +192,27 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn("access_note", gr.night_card(make_final("街"), 1, "msm", False))
         self.assertIn(NOTE, gr._access_badge(f))
         self.assertEqual(gr._access_badge(make_final("街")), "")
+
+    def test_winter_and_site_notes_on_the_card(self):
+        """冬山の注意は登山の地点の 11〜5 月の夜だけ。地点ごとの注意は、区分が無くても、いつでも。レポートの HTML から週末ページの札まで届く。"""
+        closed = "冬期は通行止めになります"
+        winter = make_final("山", access="mountaineering", night_date=date(2026, 12, 19))
+        summer = make_final("山", access="mountaineering", night_date=date(2026, 8, 1))
+        road = make_final("五合目", site_note=closed, night_date=date(2026, 12, 19))
+        self.assertEqual(gr.night_card(winter, 1, "msm", False)["winter_note"], sa.WINTER_NOTE)
+        self.assertNotIn("winter_note", gr.night_card(summer, 1, "msm", False))
+        self.assertIn(sa.WINTER_NOTE, gr._map_site(winter)["info"])
+        self.assertNotIn(sa.WINTER_NOTE, gr._map_site(summer)["info"])
+        card = gr.night_card(road, 1, "msm", False)
+        self.assertEqual((card.get("access_note"), card.get("winter_note"), card["site_note"]), (None, None, closed))
+
+        page = gr.render_candidate_group([winter, road], "見出し", "説明", "なし")
+        cards = [rc.parse_card(c, "カード") for c in rc._find_all(rc.parse_html(page), "div", "cand-card")]
+        self.assertEqual((cards[0]["access_note"], cards[0]["winter_note"]), (NOTE, sa.WINTER_NOTE))
+        self.assertEqual(cards[1]["site_note"], closed)
+        tags = [t for _, t in wp.card_tags(cards[0], "casual", set(), set(), {})]
+        self.assertIn(sa.WINTER_NOTE, tags)
+        self.assertIn(closed, [t for _, t in wp.card_tags(cards[1], "casual", set(), set(), {})])
 
     def test_argument(self):
         with contextlib.redirect_stderr(io.StringIO()):
