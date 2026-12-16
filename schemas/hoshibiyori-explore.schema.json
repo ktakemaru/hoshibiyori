@@ -252,7 +252,7 @@
         "active": {"type": ["boolean", "null"], "description": "この夜が活動の期間の中か。期間の出典が無い流星群は null(活動しているとは言えない)"},
         "active_start": {"type": ["string", "null"], "format": "date", "description": "活動の期間の始まり(国際流星機構 IMO の 2027 年版の月日)"},
         "active_end": {"type": ["string", "null"], "format": "date"},
-        "active_text": {"type": ["string", "null"], "description": "active が true の夜だけ。「○○流星群の活動期間中(極大は○月○日)」"},
+        "active_text": {"type": ["string", "null"], "description": "「○○流星群の活動期間中(極大は○月○日)」。active が true で、極大の夜の前後 3 夜まで(nights_from_peak が -3〜3)の夜だけ。それより外の夜は null(2026-12-17 から)"},
         "active_source": {"type": ["string", "null"], "description": "活動の期間の出典"},
         "id": {"type": "string"},
         "name": {"type": "string"},
