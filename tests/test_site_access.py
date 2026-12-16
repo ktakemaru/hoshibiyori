@@ -92,7 +92,9 @@ class DataTests(unittest.TestCase):
         """利用者が確かめて直した地点(2026-12-17)。標高は国土地理院の標高タイルの値。"""
         sites = {s["id"]: s for s in ex.load_candidate_sites()}
         fuji, yahiko = sites["curated_ext:032"], sites["curated:063"]
-        self.assertEqual((fuji["lat"], fuji["lon"], fuji["elevation_m"], fuji["access"]), (35.3989, 138.732, 2135.3, None))
+        self.assertEqual((fuji["lat"], fuji["lon"], fuji["elevation_m"], fuji["access"]), (35.39512, 138.73247, 2286.56, None))
+        happo = sites["curated_ext:009"]        # 池のほとり(第3ケルンのそば)
+        self.assertEqual((happo["lat"], happo["lon"], happo["elevation_m"], happo["access"]), (36.69444, 137.78457, 2069.81, "mountaineering"))
         self.assertEqual(fuji["site_note"], "冬期は富士スバルラインが通行止めになります")
         self.assertEqual((yahiko["lat"], yahiko["lon"], yahiko["elevation_m"]), (37.70487, 138.80972, 594.17))
         self.assertEqual((sites["viewpoint:417314623"]["name"], sites["viewpoint:417314623"]["access"]), ("粟ヶ岳", None))

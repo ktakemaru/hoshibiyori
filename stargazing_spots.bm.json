@@ -567,7 +567,7 @@
    "lon": 137.557484,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.2046,
-   "skyglow_bm_rank_pct": 18.62
+   "skyglow_bm_rank_pct": 19.31
   },
   {
    "id": "curated:068",
@@ -577,7 +577,7 @@
    "lon": 137.595254,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.128,
-   "skyglow_bm_rank_pct": 16.55
+   "skyglow_bm_rank_pct": 17.24
   },
   {
    "id": "curated:069",
@@ -927,17 +927,17 @@
    "lon": 137.8486,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.1346,
-   "skyglow_bm_rank_pct": 17.24
+   "skyglow_bm_rank_pct": 17.93
   },
   {
    "id": "curated_ext:009",
    "name": "八方池",
    "prefecture": "長野県",
-   "lat": 36.7028,
-   "lon": 137.8089,
+   "lat": 36.69444,
+   "lon": 137.78457,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 1.2061,
-   "skyglow_bm_rank_pct": 19.31
+   "skyglow_bm_index": 1.127,
+   "skyglow_bm_rank_pct": 16.55
   },
   {
    "id": "curated_ext:010",
@@ -1163,10 +1163,10 @@
    "id": "curated_ext:032",
    "name": "富士山五合目（富士スバルライン）",
    "prefecture": "山梨県",
-   "lat": 35.3989,
-   "lon": 138.732,
+   "lat": 35.39512,
+   "lon": 138.73247,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 4.571,
+   "skyglow_bm_index": 4.5713,
    "skyglow_bm_rank_pct": 71.72
   },
   {
@@ -1267,7 +1267,7 @@
    "lon": 138.6475,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.1857,
-   "skyglow_bm_rank_pct": 17.93
+   "skyglow_bm_rank_pct": 18.62
   },
   {
    "id": "curated_ext:043",
