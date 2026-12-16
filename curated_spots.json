@@ -520,10 +520,11 @@
       "name": "弥彦山",
       "prefecture": "新潟県",
       "municipality": "弥彦村",
-      "lat": 37.708678,
-      "lon": 138.821349,
+      "lat": 37.70487,
+      "lon": 138.80972,
       "description": "日本海側を望む山",
-      "nominatim_display_name": "弥彦山ロープウェー 山麓駅, 杜の道, 大字弥彦, 弥彦村, 西蒲原郡, 新潟県, 959-0323, 日本"
+      "nominatim_display_name": null,
+      "coordinate_source": "本人の確認(2026-12-17)"
     },
     {
       "id": "curated:064",
