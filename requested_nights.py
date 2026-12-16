@@ -15,6 +15,8 @@ import dataclasses
 import math
 from datetime import date, datetime
 
+import site_access
+
 WINDOW_MOON_FREE = "moon_free"
 WINDOW_DARK = "dark"
 WINDOW_NONE = "none"
@@ -140,7 +142,8 @@ def evaluate_site(ex, ts, eph, site: dict, night_date: date, kind: str, reader: 
            "window_start": None, "window_end": None,
            "clear_start": None, "clear_end": None, "clear_hours": None,
            "mean_obstruction": None, "mean_obstruction_window": None,
-           "alr": None, "alr_rank_pct": None, "score": None, "night_rank": None}
+           "alr": None, "alr_rank_pct": None, "score": None, "night_rank": None,
+           "access": site.get("access")}
     reading = lp_store.get(site["lat"], site["lon"])
     rec["alr"], rec["alr_rank_pct"] = reading.alr, reading.rank_pct
     reasons = []
@@ -276,8 +279,11 @@ def _counts(records: list[dict]) -> dict:
 
 
 def evaluate(ex, ts, eph, requested: list[date], scan: list, selected_dates: set, msm_dates: set, sites: list[dict],
-             ref_site: dict, cache, lp_store, target_mode: str, astro) -> list[dict]:
-    """指定した夜ごとの結果(日付順)。通信しない。"""
+             ref_site: dict, cache, lp_store, target_mode: str, astro, include_mountaineering: bool = False) -> list[dict]:
+    """指定した夜ごとの結果(日付順)。通信しない。
+    ふだんの一覧に出さない地点(site_access.py。登山が必要・観察地として不自然。2026-12-16)は、判定は今までどおりにしてから、
+    並べる前に外す(counts・sites・night_rank に入らない。cloud_all は地図の雲の元なので全部のまま)。登山が必要な地点のうち
+    条件を通ったものは mountaineering_sites に分けて残す(登山を前提に聞かれたときに使う。ビヨリコンシェルも読む)。"""
     reader = FetchedOnlyCache(cache)
     by_date = {n.night_date: (n, reason) for n, reason in scan}
     profiles: dict = {}
@@ -328,15 +334,24 @@ def evaluate(ex, ts, eph, requested: list[date], scan: list, selected_dates: set
         # そうでない夜は forecast_regime で分ける。探索が夜を finals と outlooks に分けるのと同じ区分)
         regime = rec["regime"] if selected else rec["forecast_regime"]
         list_kind = "outlook" if target_mode == "stars" or regime != "MSM" else "final"
-        assign_night_ranks(ex, ts, eph, records, sites, d, list_kind, target_mode, astro, lp_store, profiles)
+        rec["cloud_all"] = cloud_all(records)
+        climbs = [(r, s) for r, s in zip(records, sites) if r["access"] == site_access.MOUNTAINEERING]
+        pairs = [(r, s) for r, s in zip(records, sites) if site_access.is_listed(r["access"], include_mountaineering)]
+        if not include_mountaineering and any(r["status"] == "passed" for r, _ in climbs):
+            # 登山の地点の night_rank は「登山の地点も入れて並べたときの順位」。ふだんの地点の順位は、このあと付け直す
+            both = [(r, s) for r, s in zip(records, sites) if site_access.is_listed(r["access"], True)]
+            assign_night_ranks(ex, ts, eph, [r for r, _ in both], [s for _, s in both], d, list_kind, target_mode, astro,
+                               lp_store, profiles)
+        records = [r for r, _ in pairs]
+        assign_night_ranks(ex, ts, eph, records, [s for _, s in pairs], d, list_kind, target_mode, astro, lp_store, profiles)
+        rec["mountaineering_sites"] = [r for r, _ in climbs if r["status"] == "passed"]
         rec["counts"] = {"all": _counts(records),
                          "primary": _counts([r for r in records if r["is_primary"]]),
                          "reference": _counts([r for r in records if not r["is_primary"]])}
         # 地点が多いので、条件を通った地点は全部、通らなかった・調べていない地点は主軸だけを1件ずつ出す(残りは件数)
         rec["sites"] = [r for r in records if r["status"] == "passed" or r["is_primary"]]
         # 2026-12-07: その夜に雲を調べた全部の地点の、夜の窓の平均の視界遮蔽雲量(小数 1 桁)。地図の雲の元(ビヨリコンシェル)。
-        # sites は変えない。調べていない地点(not_examined)は入れない。形は {site_id: 値} に詰める(1 夜 約 900 地点)
-        rec["cloud_all"] = cloud_all(records)
+        # sites は変えない。調べていない地点(not_examined)は入れない。形は {site_id: 値} に詰める(1 夜 約 900 地点)。上で、外す前の全部の地点から作る
     return out
 
 

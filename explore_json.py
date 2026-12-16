@@ -133,6 +133,7 @@ def site_index_records(sites: Iterable[dict], is_primary: Callable[[str], bool])
             "is_primary": primary, "group": "primary" if primary else "reference",
             "requires_lift_access": bool(s.get("requires_lift_access", False)),
             "origin": s["origin"],      # 2026-11-27: 地点の出どころ(候補の origin と同じ値)
+            "access": s.get("access"),  # 2026-12-16: 行き方の区分(site_access.py。分かっていない地点は null)
         })
     return out
 

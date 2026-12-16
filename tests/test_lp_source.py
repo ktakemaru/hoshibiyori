@@ -129,7 +129,8 @@ class SingleSourceTests(unittest.TestCase):
         allowed = {
             "spots": {"id", "name", "prefecture", "municipality", "description", "nominatim_display_name", "lat", "lon",
                       "coordinate_source", "origin", "matched_candidate", "horizon_profile", "elevation_m", "site_type",
-                      "requires_lift_access", "requires_lift_access_note"},
+                      "requires_lift_access", "requires_lift_access_note",
+                      "access", "access_note"},
         }
         data = json.loads(sg.SPOTS_PATH.read_text(encoding="utf-8"))
         extra = {k for s in data["spots"] for k in s} - allowed["spots"]

@@ -41,6 +41,7 @@ for sub in ["step1_astronomy", "step2_terrain", "step3_light_pollution", "step4_
 
 from hb_paths import DATA_ROOT, ephemeris_load as load  # noqa: E402
 
+import site_access  # noqa: E402
 from catalog import get_target  # noqa: E402
 from grid_cache import FAILED_CELL_RATE_ABORT, FetchSummary, GridCloudCache, timing_line  # noqa: E402
 from cloud_forecast import ECMWF_MAX_FORECAST_DAYS, ECMWF_MODEL, MSM_MAX_FORECAST_DAYS, MSM_MODEL, OpenMeteoDailyLimitError  # noqa: E402
@@ -356,6 +357,7 @@ def parse_args(argv=None):
     ap.add_argument("--map", choices=MAP_MODES, default="schema",
                     help="候補の一覧の横の図。schema=今までの模式図(既定) / real=海岸線つきの地図「星空レーダー」"
                          "(夜の雲つき。地図の枠のマスの雲を取るので、通信が増えることがある。docs/report-map.md)")
+    site_access.add_access_argument(ap)
     ap.add_argument("--out", metavar="ファイル",
                     help="出力先(既定: report.html。星空・星座モードは report_stars.html)。--map real を試すときなどに、ふだんのファイルを上書きしないため")
     return ap.parse_args(argv)
@@ -381,7 +383,8 @@ def main(argv=None) -> int:
     if args.out:
         out_path = Path(args.out)
     try:
-        return _generate(cache, args.target, out_path, astro, map_mode=args.map)
+        return _generate(cache, args.target, out_path, astro, map_mode=args.map,
+                         include_mountaineering=args.include_mountaineering)
     except OpenMeteoDailyLimitError as e:
         print(f"\n[中止] {e}。{out_path.name}は更新していません。")
         print("  " + cache.summary().console_line())
@@ -399,7 +402,7 @@ def main(argv=None) -> int:
 
 
 def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out_path: Path = OUTPUT_PATH,
-              astro=None, map_mode: str = "schema") -> int:
+              astro=None, map_mode: str = "schema", include_mountaineering: bool = False) -> int:
     t_start = datetime.now(JST)
     ts = load.timescale()
     eph_path = DATA_ROOT / "step1_astronomy" / "de421.bsp"
@@ -446,13 +449,13 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
     night_view_items: list[dict] = []
     if msm_nights:
         survivors = stage2_cloud_filter(ts, eph, msm_nights, sites, cache, astro)
-        finals = stage3_direction_filter(ts, eph, survivors, lp_store, target_mode)
+        finals = site_access.listed(stage3_direction_filter(ts, eph, survivors, lp_store, target_mode), include_mountaineering)
         # 「星空観賞向き」枠(2026-09-07追加): stage3の光害の足切りで気軽/硬派コースから
         # 除外される夜景系地点(site_type=="night_view")も、天気(晴れ間)条件さえ満たせば
         # 観賞向きスポットとして別枠で残す。地点ごとに最も晴れる(視界遮蔽雲量が低い)夜を1件だけ選ぶ。
         night_view_by_site: dict[str, dict] = {}
         for s in survivors:
-            if s["site"].get("site_type") != "night_view":
+            if s["site"].get("site_type") != "night_view" or not site_access.is_listed(s["site"].get("access"), include_mountaineering):
                 continue
             name = s["site"]["name"]
             if name not in night_view_by_site or s["mean_obstruction"] < night_view_by_site[name]["mean_obstruction"]:
@@ -469,7 +472,8 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
 
     outlooks: list[OutlookCandidate] = []
     if ecmwf_nights:
-        outlooks = stage_outlook(ts, eph, ecmwf_nights, sites, lp_store, cache, target_mode, astro)
+        outlooks = site_access.listed(stage_outlook(ts, eph, ecmwf_nights, sites, lp_store, cache, target_mode, astro),
+                                      include_mountaineering)
 
     # MSM圏内に入るまでの残り日数
     msm_index = next((i for i, n in enumerate(all_nights) if regimes.get(n.night_date) == "MSM"), None)
@@ -756,6 +760,17 @@ def render_tier1(all_nights, night_icons, summary_text, sky_guide: dict | None =
 MAP_MODES = ("schema", "real")
 
 
+def _access_sentence(c) -> str:
+    """地図の地点の文に足す「登山が必要」の 1 文(無ければ空。site_access.py。2026-12-16)。"""
+    note = site_access.access_note(getattr(c, "access", None))
+    return f"{note}。" if note else ""
+
+
+def _access_badge(c) -> str:
+    note = site_access.access_note(getattr(c, "access", None))
+    return f'<span class="badge access">{html.escape(note)}</span>' if note else ""
+
+
 def _map_site(c, n: int = 0, sea: dict | None = None) -> dict:
     """候補(FinalCandidate)→ 地図に置く 1 地点(押したときの文の数字は、カードと同じ値)。
     sea: {(夜の日付 iso, 地点の名前): 見頃の区間の雲海指数}(2026-12-09。「雲の上」の印。無ければ印なし)。"""
@@ -763,6 +778,7 @@ def _map_site(c, n: int = 0, sea: dict | None = None) -> dict:
             f"視界遮蔽雲量 平均{c.mean_obstruction:.0f}%。"
             f"光害 {describe_alr(getattr(c, 'alr', None), getattr(c, 'alr_rank_pct', None))}。"
             f"{report_map.ORIGIN_NAME}から直線 {distance_from_tokyo_km(c.site_lat, c.site_lon):.0f} km。")
+    info += _access_sentence(c)
     out = {"n": n, "night": c.night_date, "name": c.site_name, "muni": c.municipality, "lat": c.site_lat, "lon": c.site_lon,
            "info": info, "hours": c.clear_hours}
     v = (sea or {}).get((c.night_date.isoformat(), c.site_name))
@@ -920,6 +936,7 @@ def _map_outlook_site(o, n: int = 0, level=None) -> dict:
                   f"{report_map.FAR_PICK_TEXT}(地図の雲 約{level[1]:.0f}%)。")
     info = (chance + f"光害 {describe_alr(getattr(o, 'alr', None), getattr(o, 'alr_rank_pct', None))}。"
             f"{report_map.ORIGIN_NAME}から直線 {distance_from_tokyo_km(o.site_lat, o.site_lon):.0f} km。")
+    info += _access_sentence(o)
     return {"n": n, "night": o.night_date, "name": o.site_name, "muni": o.municipality, "lat": o.site_lat, "lon": o.site_lon,
             "info": info, "hours": None}
 
@@ -937,6 +954,9 @@ def night_card(c, rank: int, kind: str, stars_mode: bool, level=None) -> dict:
             "score": None if stars_mode else int(f"{c.score:.0f}"),
             "distance_km": int(f"{distance_from_tokyo_km(c.site_lat, c.site_lon):.0f}"),
             "origin": ORIGIN_LABELS.get(c.origin, c.origin), "date": c.night_date.isoformat()}
+    note = site_access.access_note(getattr(c, "access", None))
+    if note:                    # 登山が必要な地点だけ(--include-mountaineering のとき。2026-12-16)
+        base["access_note"] = note
     if kind == "ecmwf":
         out = {**base, "window": fmt_range(c.visible_start, c.visible_end), "best_time": None, "clear_hours": None,
                "obstruction_pct": None,
@@ -1166,7 +1186,7 @@ def render_candidate_group(cards, group_title: str, group_note: str, empty_note:
               <div class="cand-badges">
                 {"" if stars_mode else f'<span class="badge score">スコア {c.score:.0f}</span>'}
                 <span class="badge origin">{html.escape(origin_label)}</span>
-                <span class="badge dist">東京から直線{dist_km:.0f}km</span>{_sea_badge(c, sea)}
+                <span class="badge dist">東京から直線{dist_km:.0f}km</span>{_sea_badge(c, sea)}{_access_badge(c)}
               </div>
               <dl class="cand-stats">
                 <div><dt>見頃</dt><dd>{fmt_range(c.window_start, c.window_end)}{f"(晴れ間 {c.clear_hours:.1f}時間)" if stars_mode else f"(狙い目 {fmt_hm(c.best_time)})"}</dd></div>
@@ -1506,9 +1526,9 @@ def render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count: int,
     )
     hardcore_html = render_candidate_group(
         tier2_hardcore, f"硬派コース TOP{len(tier2_hardcore) or TOP_N_TIER2}",
-        ("距離・アクセス方法を問わず、条件(雲・月・光害)だけで見た全国TOP。遠征・登山・離島渡航が前提の地点も含む。"
+        ("距離・アクセス方法を問わず、条件(雲・月・光害)だけで見た全国TOP。遠征・離島渡航が前提の地点も含む(登山が必要な地点は、頼まれたときだけ入れる)。"
          if stars_mode else
-         "距離・アクセス方法を問わず、条件(月・地形・光害)だけで見た全国TOP。遠征・登山・離島渡航が前提の地点も含む。"),
+         "距離・アクセス方法を問わず、条件(月・地形・光害)だけで見た全国TOP。遠征・離島渡航が前提の地点も含む(登山が必要な地点は、頼まれたときだけ入れる)。"),
         empty_note, stars_mode=stars_mode,
         map_panel=panels["hardcore"], sea=(real_maps or {}).get("sea"), numbers=numbers.get("hardcore"),
     )
@@ -1570,7 +1590,7 @@ def render_tier3(tier3_nights, outlooks_by_date, night_icons, msm_index, stars_m
                     clear_note = f"参考晴天率 約{o.clear_sky_pct:.0f}%" if o.clear_sky_pct is not None else "晴天率データなし"
                 items.append(f"""
                   <li>
-                    <div class="cal-site-name">{html.escape(o.site_name)}<span class="cal-site-muni">（{html.escape(o.municipality)}）</span></div>
+                    <div class="cal-site-name">{html.escape(o.site_name)}<span class="cal-site-muni">（{html.escape(o.municipality)}）</span>{_access_badge(o)}</div>
                     <div class="cal-site-badge">{html.escape(origin_label)}{"" if stars_mode else f" ・ スコア{o.score:.0f}"}</div>
                     <div class="cal-chance">→ 晴れれば {fmt_range(o.visible_start, o.visible_end)} にチャンス（{clear_note}）</div>
                   </li>""")
@@ -1758,6 +1778,7 @@ h1, h2, h3 { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS M
 .badge.origin { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); }
 .badge.dist { background: var(--surface); border: 1px solid var(--border); color: var(--gold); font-family: Consolas, monospace; }
 .badge.nv { background: var(--gold); color: #fff; }
+.badge.access { background: #7A2E1D; color: #fff; }
 .nv-group .cand-rank { font-size: 1.2rem; }
 .cand-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0 0 8px; font-size: .8rem; }
 .cand-stats dt { color: var(--text-muted); display: inline; }

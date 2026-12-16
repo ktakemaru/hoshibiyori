@@ -403,6 +403,8 @@ def card_tags(c: dict, course_id: str, casual_names: set[str], islands: set[str]
             tags.append(("far", f"遠征圏(東京から{FAR_KM}km超)"))
         if c["municipality"] in islands:
             tags.append(("warn", "離島(フェリー)"))
+    if c.get("access_note"):        # 登山が必要な地点(--include-mountaineering で作ったレポートだけ。2026-12-16)
+        tags.append(("warn", c["access_note"]))
     if c["name"] in notes:
         tags.append(("warn", "アクセス要確認"))
     return tags

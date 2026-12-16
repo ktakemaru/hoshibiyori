@@ -162,6 +162,15 @@ BM_NOTE = "光害はBlack Marble由来の相対指数です(日本で未較正�
 
 
 def parse_card(card: Node, where: str, stars: bool = False) -> dict:
+    """カード 1 枚の値。「登山が必要」の印(2026-12-16)があるカードだけ access_note を足す。"""
+    out = _parse_card(card, where, stars)
+    note = [n for n in _find_all(card, "span", "badge") if "access" in n.classes]
+    if note:
+        out["access_note"] = _norm(note[0].text())
+    return out
+
+
+def _parse_card(card: Node, where: str, stars: bool = False) -> dict:
     rank = int(_match(r"\d+", _norm(_one(card, "div", "cand-rank", where).text()), f"{where} 順位").group())
     body = _one(card, "div", "cand-body", where)
     h3 = _find_all(body, "h3")
