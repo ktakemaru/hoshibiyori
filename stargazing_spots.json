@@ -863,14 +863,14 @@
       "prefecture": "新潟県",
       "municipality": "弥彦村",
       "description": "日本海側を望む山",
-      "nominatim_display_name": "弥彦山ロープウェー 山麓駅, 杜の道, 大字弥彦, 弥彦村, 西蒲原郡, 新潟県, 959-0323, 日本",
-      "lat": 37.708678,
-      "lon": 138.821349,
-      "coordinate_source": "nominatim_geocoding",
+      "nominatim_display_name": null,
+      "lat": 37.70487,
+      "lon": 138.80972,
+      "coordinate_source": "本人の確認(2026-12-17)",
       "origin": "curated",
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated063_50km.csv",
-      "elevation_m": 116.25,
+      "elevation_m": 594.17,
       "site_type": "dark_sky"
     },
     {
@@ -1909,18 +1909,19 @@
     {
       "id": "curated_ext:032",
       "name": "富士山五合目（富士スバルライン）",
-      "prefecture": "静岡県",
-      "municipality": "富士宮市",
+      "prefecture": "山梨県",
+      "municipality": "鳴沢村",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 35.3606,
-      "lon": 138.7306,
-      "coordinate_source": "user_provided",
+      "lat": 35.3989,
+      "lon": 138.732,
+      "coordinate_source": "本人の確認(2026-12-17)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 3654.7,
-      "site_type": "dark_sky"
+      "elevation_m": 2135.3,
+      "site_type": "dark_sky",
+      "site_note": "冬期は富士スバルラインが通行止めになります"
     },
     {
       "id": "curated_ext:033",
@@ -2521,7 +2522,7 @@
     {
       "id": "viewpoint:417314623",
       "source": "viewpoint",
-      "name": "栗ヶ岳",
+      "name": "粟ヶ岳",
       "lat": 34.8418401,
       "lon": 138.0686102,
       "ele": "538",
@@ -7313,7 +7314,9 @@
       "ele": null,
       "municipality": "下諏訪町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:5868687826",
@@ -10023,7 +10026,9 @@
       "ele": null,
       "municipality": "鎌倉市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:12478149403",

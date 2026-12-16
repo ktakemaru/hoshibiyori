@@ -197,7 +197,7 @@
    "lon": 139.888385,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.4019,
-   "skyglow_bm_rank_pct": 50.34
+   "skyglow_bm_rank_pct": 51.03
   },
   {
    "id": "curated:025",
@@ -427,7 +427,7 @@
    "lon": 138.140291,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.2865,
-   "skyglow_bm_rank_pct": 47.59
+   "skyglow_bm_rank_pct": 48.28
   },
   {
    "id": "curated:051",
@@ -457,7 +457,7 @@
    "lon": 138.237963,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.3667,
-   "skyglow_bm_rank_pct": 49.66
+   "skyglow_bm_rank_pct": 50.34
   },
   {
    "id": "curated:054",
@@ -523,11 +523,11 @@
    "id": "curated:063",
    "name": "弥彦山",
    "prefecture": "新潟県",
-   "lat": 37.708678,
-   "lon": 138.821349,
+   "lat": 37.70487,
+   "lon": 138.80972,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 2.4206,
-   "skyglow_bm_rank_pct": 51.03
+   "skyglow_bm_index": 2.2605,
+   "skyglow_bm_rank_pct": 46.21
   },
   {
    "id": "curated:064",
@@ -847,7 +847,7 @@
    "lon": 137.718911,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.285,
-   "skyglow_bm_rank_pct": 46.9
+   "skyglow_bm_rank_pct": 47.59
   },
   {
    "id": "curated_ext:001",
@@ -897,7 +897,7 @@
    "lon": 138.4728,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.2963,
-   "skyglow_bm_rank_pct": 48.28
+   "skyglow_bm_rank_pct": 48.97
   },
   {
    "id": "curated_ext:006",
@@ -907,7 +907,7 @@
    "lon": 138.4778,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.2749,
-   "skyglow_bm_rank_pct": 46.21
+   "skyglow_bm_rank_pct": 46.9
   },
   {
    "id": "curated_ext:007",
@@ -1162,12 +1162,12 @@
   {
    "id": "curated_ext:032",
    "name": "富士山五合目（富士スバルライン）",
-   "prefecture": "静岡県",
-   "lat": 35.3606,
-   "lon": 138.7306,
+   "prefecture": "山梨県",
+   "lat": 35.3989,
+   "lon": 138.732,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 4.6117,
-   "skyglow_bm_rank_pct": 72.41
+   "skyglow_bm_index": 4.571,
+   "skyglow_bm_rank_pct": 71.72
   },
   {
    "id": "curated_ext:033",
@@ -1187,7 +1187,7 @@
    "lon": 138.6653,
    "site_type": "dark_sky",
    "skyglow_bm_index": 4.5726,
-   "skyglow_bm_rank_pct": 71.72
+   "skyglow_bm_rank_pct": 72.41
   },
   {
    "id": "curated_ext:035",
@@ -1377,7 +1377,7 @@
    "lon": 137.5817,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.3572,
-   "skyglow_bm_rank_pct": 48.97
+   "skyglow_bm_rank_pct": 49.66
   },
   {
    "id": "curated_ext:054",

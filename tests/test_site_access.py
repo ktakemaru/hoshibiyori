@@ -81,10 +81,22 @@ class DataTests(unittest.TestCase):
     def test_unnatural_names_are_excluded(self):
         """名前の決まりに当たる地点が、データで全部 excluded になっている(地点を足したときの付け忘れも見つける)。"""
         sites = ex.load_candidate_sites()
-        self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"}, {s["id"] for s in sites if sa.unnatural_name(s["name"])})
+        by_user = {"viewpoint:5857411287", "viewpoint:12452733552"}     # 下諏訪町と鎌倉市の「富士山」(利用者の判断 2026-12-17。名前の決まりではない)
+        self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"},
+                         {s["id"] for s in sites if sa.unnatural_name(s["name"])} | by_user)
         self.assertIn("柿木第一トンネル", {s["name"] for s in sites if s["access"] == "excluded"})
         self.assertFalse(sa.unnatural_name("旧トンネル展望台"))
         self.assertFalse(sa.unnatural_name("バラのトンネル"))
+
+    def test_corrected_sites(self):
+        """利用者が確かめて直した地点(2026-12-17)。標高は国土地理院の標高タイルの値。"""
+        sites = {s["id"]: s for s in ex.load_candidate_sites()}
+        fuji, yahiko = sites["curated_ext:032"], sites["curated:063"]
+        self.assertEqual((fuji["lat"], fuji["lon"], fuji["elevation_m"], fuji["access"]), (35.3989, 138.732, 2135.3, None))
+        self.assertEqual(fuji["site_note"], "冬期は富士スバルラインが通行止めになります")
+        self.assertEqual((yahiko["lat"], yahiko["lon"], yahiko["elevation_m"]), (37.70487, 138.80972, 594.17))
+        self.assertEqual((sites["viewpoint:417314623"]["name"], sites["viewpoint:417314623"]["access"]), ("粟ヶ岳", None))
+        self.assertEqual([i for i, s in sites.items() if s["site_note"]], ["curated_ext:032"])
 
     def test_every_access_has_a_reason(self):
         data = json.loads(ex.STARGAZING_SPOTS_PATH.read_text(encoding="utf-8"))
