@@ -1001,7 +1001,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated071_50km.csv",
       "elevation_m": 2496.29,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "access": "mountaineering",
+      "access_note": "本人が名指しした地点(2026-12-16)。説明文も「剱岳を望む山岳キャンプ地」"
     },
     {
       "id": "curated:072",
@@ -1065,7 +1067,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated075_50km.csv",
       "elevation_m": 2700.97,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "access": "mountaineering",
+      "access_note": "説明文「日本三名山、山頂付近から満天の星」・標高2701m"
     },
     {
       "id": "curated:076",
@@ -2403,7 +2407,9 @@
       "ele": null,
       "municipality": "富士宮市",
       "origin": "test_site",
-      "horizon_profile": "step2_terrain/horizon_fuji_50km.csv"
+      "horizon_profile": "step2_terrain/horizon_fuji_50km.csv",
+      "access": "mountaineering",
+      "access_note": "名前が山頂(標高3776m)"
     },
     {
       "id": "test:須走口五合目",
@@ -3701,7 +3707,9 @@
       "ele": null,
       "municipality": "東吾妻町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:2463546459",
@@ -3910,7 +3918,9 @@
       "ele": "760",
       "municipality": "愛川町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "名前が山頂(仏果山山頂展望台・標高760m)"
     },
     {
       "id": "viewpoint:2663012183",
@@ -4944,7 +4954,9 @@
       "ele": null,
       "municipality": "愛川町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "名前が山頂(高取山山頂展望台)"
     },
     {
       "id": "viewpoint:4134894295",
@@ -5296,7 +5308,9 @@
       "ele": null,
       "municipality": "横浜市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:4347286191",
@@ -6770,7 +6784,9 @@
       "ele": null,
       "municipality": "大多喜町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:5519588825",
@@ -6803,7 +6819,9 @@
       "ele": null,
       "municipality": "御殿場市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "名前が山頂(宝永山山頂)"
     },
     {
       "id": "viewpoint:5568509328",
@@ -6814,7 +6832,9 @@
       "ele": null,
       "municipality": "市原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:5568509329",
@@ -6847,7 +6867,9 @@
       "ele": null,
       "municipality": "市原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:5568520533",
@@ -6858,7 +6880,9 @@
       "ele": null,
       "municipality": "市原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:5568520623",
@@ -6869,7 +6893,9 @@
       "ele": null,
       "municipality": "市原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:5569258747",
@@ -8772,7 +8798,9 @@
       "ele": null,
       "municipality": "桐生市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:8826683219",

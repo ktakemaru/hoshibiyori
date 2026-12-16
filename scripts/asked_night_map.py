@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 for _p in (ROOT, ROOT / "step3_light_pollution", ROOT / "step5_cloud_forecast"):
     if str(_p) not in sys.path:
         sys.path.append(str(_p))
+import site_access  # noqa: E402
 import report_map  # noqa: E402
 
 TOP_N = 10                      # 番号のピンにする上位の数(レポートの一覧の件数 TOP_N_TIER2 と同じ)
@@ -85,7 +86,7 @@ def night_sites(data: dict, night: date):
             out.append({"name": s.get("site_name") or meta.get("name"), "muni": s.get("municipality") or meta.get("municipality", ""),
                         "lat": meta["lat"], "lon": meta["lon"], "start": _dt(s.get("clear_start")), "end": _dt(s.get("clear_end")),
                         "hours": s.get("clear_hours"), "obstruction": s.get("mean_obstruction"),
-                        "alr": s.get("alr"), "rank_pct": s.get("alr_rank_pct")})
+                        "alr": s.get("alr"), "rank_pct": s.get("alr_rank_pct"), "access": s.get("access")})
         return out, req, "requested_nights"
     # 候補の夜の finals は、主な地点(is_primary)だけ。rank は主な地点と参考の地点で別々に振られている(聞かれた夜の結果も主な地点だけ)
     finals = [f for f in data.get("finals") or [] if isinstance(f, dict) and f.get("night_date") == night.isoformat()
@@ -96,7 +97,8 @@ def night_sites(data: dict, night: date):
     finals.sort(key=lambda f: (f.get("rank") is None, f.get("rank") or 0))
     out = [{"name": f["site_name"], "muni": f.get("municipality", ""), "lat": f["site_lat"], "lon": f["site_lon"],
             "start": _dt(f.get("window_start")), "end": _dt(f.get("window_end")), "hours": f.get("clear_hours"),
-            "obstruction": f.get("mean_obstruction"), "alr": f.get("alr"), "rank_pct": f.get("alr_rank_pct")} for f in finals]
+            "obstruction": f.get("mean_obstruction"), "alr": f.get("alr"), "rank_pct": f.get("alr_rank_pct"),
+            "access": f.get("access")} for f in finals]
     info = dict(scan or {})
     info.setdefault("forecast_regime", info.get("regime"))
     return out, info, "finals"
@@ -107,7 +109,8 @@ def _info(s) -> str:
     obs = s["obstruction"]
     return (f"見頃 {_range(s['start'], s['end'])}" + (f"(晴れ間 {hours:.1f} 時間)" if isinstance(hours, (int, float)) else "") + "。"
             + (f"視界遮蔽雲量 平均{obs:.0f}%。" if isinstance(obs, (int, float)) else "")
-            + f"光害 {_alr(s['alr'], s['rank_pct'])}。{report_map.ORIGIN_NAME}から直線 {_km(s['lat'], s['lon']):.0f} km。")
+            + f"光害 {_alr(s['alr'], s['rank_pct'])}。{report_map.ORIGIN_NAME}から直線 {_km(s['lat'], s['lon']):.0f} km。"
+            + (f"{site_access.access_note(s.get('access'))}。" if site_access.access_note(s.get("access")) else ""))
 
 
 def listed_and_others(sites, night: date, top: int = TOP_N):

@@ -1,0 +1,177 @@
+"""地点の行き方の区分(site_access.py。利用者の決定 2026-12-16)。通信しない。
+
+- 登山が必要な地点は、ふだんの一覧・順位・件数から外れる。引数を付けたときだけ入り、「登山が必要」の文が付く。
+- 区分の欄の無い地点は、今までどおり出る(外す地点が無いときの出力は、区分を見ない場合と同じ)。
+"""
+import contextlib
+import functools
+import io
+import json
+import sys
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+for _p in (ROOT, ROOT / "scripts", Path(__file__).resolve().parent):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
+import asked_night as an  # noqa: E402
+import asked_night_map as anm  # noqa: E402
+import explore_hoshibiyori as ex  # noqa: E402
+import generate_report as gr  # noqa: E402
+import site_access as sa  # noqa: E402
+import test_concierge_interface as tci  # noqa: E402
+from test_explore_json import make_final, make_outlook  # noqa: E402
+
+NOTE = "登山が必要(一般向けではありません)"
+
+
+class RuleTests(unittest.TestCase):
+    def test_listed(self):
+        for access in (None, "car", "short_walk"):
+            self.assertTrue(sa.is_listed(access))
+        self.assertFalse(sa.is_listed("mountaineering"))
+        self.assertTrue(sa.is_listed("mountaineering", True))
+        for include in (False, True):
+            self.assertFalse(sa.is_listed("excluded", include))
+
+    def test_unknown_value_is_refused(self):
+        with self.assertRaises(ValueError):
+            sa.check_access("mountain")
+
+    def test_order_is_kept(self):
+        items = [make_final("a"), make_final("b", access="mountaineering"), make_final("c")]
+        self.assertEqual([x.site_name for x in sa.listed(items)], ["a", "c"])
+        self.assertEqual([x.site_name for x in sa.listed(items, True)], ["a", "b", "c"])
+
+
+class DataTests(unittest.TestCase):
+    def test_named_site(self):
+        sites = {s["name"]: s for s in ex.load_candidate_sites()}
+        self.assertEqual(sites["剱沢キャンプ場"]["access"], "mountaineering")
+        for name in ("乗鞍畳平", "美ヶ原高原", "石廊崎", "三方五湖レインボーライン山頂公園"):      # 車・バスで行ける高い所などは外さない
+            self.assertIsNone(sites[name]["access"], name)
+
+    def test_unnatural_names_are_excluded(self):
+        """名前の決まりに当たる地点が、データで全部 excluded になっている(地点を足したときの付け忘れも見つける)。"""
+        sites = ex.load_candidate_sites()
+        self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"}, {s["id"] for s in sites if sa.unnatural_name(s["name"])})
+        self.assertIn("柿木第一トンネル", {s["name"] for s in sites if s["access"] == "excluded"})
+        self.assertFalse(sa.unnatural_name("旧トンネル展望台"))
+        self.assertFalse(sa.unnatural_name("バラのトンネル"))
+
+    def test_every_access_has_a_reason(self):
+        data = json.loads(ex.STARGAZING_SPOTS_PATH.read_text(encoding="utf-8"))
+        for s in data["spots"] + data["viewpoint_reference"]:
+            self.assertEqual("access" in s, bool(s.get("access_note")), s["name"])
+
+
+@unittest.skipUnless(tci.BSP.exists(), "de421.bsp が無い環境では天文計算のテストをスキップ")
+class ExploreTests(unittest.TestCase):
+    """_explore を実際に動かす(作りものの 5 地点。「暗い高原」を登山の地点にする)。"""
+    NEW_MOON = tci.RequestedNightsTests.NEW_MOON
+    explore = tci.RequestedNightsTests.explore
+    doc = tci.RequestedNightsTests.doc
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+
+    def run_with(self, access, include=False, target="stars"):
+        sites = [dict(s, access=access.get(s["id"])) for s in tci.SITES]
+        run = functools.partial(ex._explore, include_mountaineering=include)
+        nights = [self.NEW_MOON.date()]
+        with mock.patch.object(tci, "SITES", sites), mock.patch.object(ex, "_explore", run):
+            result, text, calls, cache = self.explore(self.NEW_MOON, target, nights)
+        return self.doc(result, target, cache, self.NEW_MOON), text, calls
+
+    def test_hidden_by_default_and_included_on_request(self):
+        plain, _, calls = self.run_with({})
+        hidden, text, calls2 = self.run_with({"curated:a": "mountaineering"})
+        shown, text3, _ = self.run_with({"curated:a": "mountaineering"}, include=True)
+        self.assertEqual(calls, calls2)                          # 通信は変わらない
+        ids = lambda d, key: {x["site_id"] for x in d[key]}     # noqa: E731
+        for key in ("finals", "outlooks"):
+            self.assertIn("curated:a", ids(plain, key))
+            self.assertEqual(ids(hidden, key), ids(plain, key) - {"curated:a"})
+            self.assertEqual(ids(shown, key), ids(plain, key))
+        self.assertNotIn("暗い高原", text)
+        self.assertIn(NOTE, text3)
+        # 点数・値は変わらない
+        pick = lambda d: [x["mean_obstruction"] for x in d["finals"] if x["site_id"] != "curated:a"]     # noqa: E731
+        self.assertEqual(pick(hidden), pick(plain))
+
+        a, b = plain["requested_nights"][0], hidden["requested_nights"][0]
+        self.assertEqual(b["counts"]["all"]["total"], a["counts"]["all"]["total"] - 1)
+        self.assertNotIn("curated:a", {s["site_id"] for s in b["sites"]})
+        self.assertEqual([s["site_id"] for s in b["mountaineering_sites"]], ["curated:a"])
+        self.assertIsNotNone(b["mountaineering_sites"][0]["night_rank"])
+        self.assertEqual(a["cloud_all"], b["cloud_all"])         # 地図の雲の元は全部の地点のまま
+        ranks = sorted(s["night_rank"] for s in b["sites"] if s["status"] == "passed" and s["group"] == "primary")
+        self.assertEqual(ranks, list(range(1, len(ranks) + 1)))
+        self.assertEqual({s["site_id"]: s["access"] for s in hidden["site_index"]}["curated:a"], "mountaineering")
+        self.assertEqual(a["mountaineering_sites"], [])
+
+    def test_night_with_only_a_mountaineering_site(self):
+        others = {s["id"]: "excluded" for s in tci.SITES if s["id"] not in ("curated:a", "curated:d", "viewpoint:c")}
+        doc, _, _ = self.run_with({**others, "curated:a": "mountaineering"})
+        night = doc["requested_nights"][0]
+        self.assertEqual(night["counts"]["all"]["passed"], 0)    # 一覧に出せる地点が無いのに「1 地点」と言わない
+        self.assertEqual(len(night["mountaineering_sites"]), 1)
+        self.assertEqual(doc["finals"], [])
+
+    def test_excluded_never_comes_back(self):
+        doc, _, _ = self.run_with({"curated:a": "excluded"}, include=True)
+        self.assertNotIn("curated:a", json.dumps([doc["finals"], doc["outlooks"], doc["requested_nights"][0]["sites"],
+                                                  doc["requested_nights"][0]["mountaineering_sites"]]))
+
+
+class AskedNightTests(unittest.TestCase):
+    def data(self):
+        site = lambda i, access=None: {"site_id": i, "site_name": i, "status": "passed", "night_rank": 1, "access": access}  # noqa: E731
+        return {"schema": "hoshibiyori-explore/1", "requested_nights": [
+            {"night_date": "2026-12-19", "sites": [site("a")], "mountaineering_sites": [site("m", "mountaineering")]}]}
+
+    def test_saved_json_is_enough(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "x.json"
+            path.write_text(json.dumps(self.data()), encoding="utf-8")
+            self.assertEqual(an.passed_count(an.load(path), date(2026, 12, 19)), 1)
+            self.assertEqual(an.passed_count(an.load(path, True), date(2026, 12, 19)), 2)
+
+    def test_json_made_with_the_argument_is_filtered(self):
+        d = self.data()
+        d["requested_nights"][0]["sites"] += d["requested_nights"][0]["mountaineering_sites"]
+        self.assertEqual([s["site_id"] for s in sa.night_records(d["requested_nights"][0])], ["a"])
+        self.assertEqual([s["site_id"] for s in sa.night_records(d["requested_nights"][0], True)], ["a", "m"])
+
+    def test_map_sentence(self):
+        s = {"start": None, "end": None, "hours": None, "obstruction": None, "alr": 1.0, "rank_pct": 5.0, "lat": 36.0, "lon": 138.0}
+        self.assertNotIn("登山", anm._info(s))
+        self.assertIn(NOTE, anm._info(dict(s, access="mountaineering")))
+
+
+class ReportTests(unittest.TestCase):
+    def test_card_and_map(self):
+        f, o = make_final("山", access="mountaineering"), make_outlook("山", access="mountaineering")
+        self.assertIn(NOTE, gr._map_site(f)["info"])
+        self.assertIn(NOTE, gr._map_outlook_site(o)["info"])
+        self.assertEqual(gr.night_card(f, 1, "msm", False)["access_note"], NOTE)
+        self.assertNotIn("access_note", gr.night_card(make_final("街"), 1, "msm", False))
+        self.assertIn(NOTE, gr._access_badge(f))
+        self.assertEqual(gr._access_badge(make_final("街")), "")
+
+    def test_argument(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            for parse in (ex.parse_args, gr.parse_args):
+                self.assertFalse(parse([]).include_mountaineering)
+                self.assertTrue(parse(["--include-mountaineering"]).include_mountaineering)
+
+
+if __name__ == "__main__":
+    unittest.main()

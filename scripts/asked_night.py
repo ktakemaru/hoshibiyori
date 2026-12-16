@@ -39,6 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 for _p in (ROOT, ROOT / "step5_cloud_forecast"):
     if str(_p) not in sys.path:
         sys.path.append(str(_p))
+import site_access  # noqa: E402
 from hb_paths import DATA_ROOT  # noqa: E402
 
 JST = timezone(timedelta(hours=9))
@@ -166,12 +167,22 @@ def assess(data: dict | None, night: date, now: datetime) -> tuple[str, str | No
     return NEED_EXPLORE, bare
 
 
-def load(path: Path) -> dict | None:
+def load(path: Path, include_mountaineering: bool = False) -> dict | None:
+    """探索の JSON を読む。一覧に出さない地点(site_access.py。2026-12-16)は、ここで外す(どの使い道でも同じ)。
+    include_mountaineering なら登山が必要な地点も入れる(探索し直さない。JSON に分けて残してある)。"""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return data if isinstance(data, dict) and str(data.get("schema", "")).startswith("hoshibiyori-explore/") else None
+    if not (isinstance(data, dict) and str(data.get("schema", "")).startswith("hoshibiyori-explore/")):
+        return None
+    for req in data.get("requested_nights") or []:
+        if isinstance(req, dict) and (req.get("sites") or req.get("mountaineering_sites")):
+            req["sites"] = site_access.night_records(req, include_mountaineering)
+    for key in ("finals", "outlooks"):
+        if data.get(key):
+            data[key] = [c for c in data[key] if not isinstance(c, dict) or site_access.is_listed(c.get("access"), include_mountaineering)]
+    return data
 
 
 # ---- --plan(どのモードで調べるか。2026-11-29) ----
@@ -308,7 +319,8 @@ def passed_count(data: dict | None, night: date) -> int | None:
 
 
 def plan(night: date, target: str | None, want_milkyway: bool, json_path: Path | None, now: datetime,
-         sky_factory=Sky, estimate=estimate_time, count=site_count) -> list[str]:
+         sky_factory=Sky, estimate=estimate_time, count=site_count,
+         include_mountaineering: bool = False) -> list[str]:
     """--plan の出力の行(docs/asked-night-flow.md の表のとおり)。"""
     gc, sentence, next_line, mode = "調べていない", None, None, target
     if target is None or want_milkyway:
@@ -329,13 +341,13 @@ def plan(night: date, target: str | None, want_milkyway: bool, json_path: Path |
             return json_path.resolve()
         return (DATA_ROOT / DEFAULT_JSON.format(target=m)).resolve()
 
-    data = load(path_of(mode))
+    data = load(path_of(mode), include_mountaineering)
     verdict, reason = assess(data, night, now)
     passed = passed_count(data, night) if verdict == USE else None
     switched = mode == "milkyway" and verdict == USE and passed == 0
     if switched:                       # 天の川モードで通った地点が無い → 利用者に聞かず星空・星座モードへ
         mode = "stars"
-        data = load(path_of(mode))
+        data = load(path_of(mode), include_mountaineering)
         verdict, reason = assess(data, night, now)
         passed = passed_count(data, night) if verdict == USE else None
 
@@ -375,30 +387,33 @@ def main(argv: list[str] | None = None, now: datetime | None = None, **plan_kw) 
     ap.add_argument("--map-html", type=Path, metavar="FILE",
                     help="判定が「使える」なら、その夜の星空レーダー(地図だけの HTML)を FILE に書く(2026-12-12。地図の雲を取るので"
                          "通信する。docs/asked-night-flow.md)。付けなければ今までと同じ")
+    site_access.add_access_argument(ap)
     args = ap.parse_args(argv)
     now = now or datetime.now(JST)
+    view = {"include_mountaineering": True} if args.include_mountaineering else {}
     if args.plan:
         try:
-            lines = plan(args.night, args.target, args.want_milkyway, args.json, now, **plan_kw)
+            lines = plan(args.night, args.target, args.want_milkyway, args.json, now, **view, **plan_kw)
         except PlanError as e:
             print(f"[エラー] {e}", file=sys.stderr)
             return 1
         print("\n".join(lines))
         if args.map_html is not None:
             got = dict(x.split(": ", 1) for x in lines)
-            write_map(args.night, got["判定"], Path(got["保存先"]), args.map_html)
+            write_map(args.night, got["判定"], Path(got["保存先"]), args.map_html, **view)
         return 0
     path = args.json or (DATA_ROOT / DEFAULT_JSON.format(target=args.target or "milkyway"))
-    verdict, sentence = assess(load(path), args.night, now)
+    verdict, sentence = assess(load(path, **view), args.night, now)
     print(f"判定: {verdict}")
     print(f"理由: {sentence or 'なし'}")
     print(f"保存先: {path.resolve()}")
     if args.map_html is not None:
-        write_map(args.night, verdict, path, args.map_html)
+        write_map(args.night, verdict, path, args.map_html, **view)
     return EXIT[verdict]
 
 
-def write_map(night: date, verdict: str, json_path: Path, out: Path, cache=None) -> bool:
+def write_map(night: date, verdict: str, json_path: Path, out: Path, cache=None,
+              include_mountaineering: bool = False) -> bool:
     """--map-html(2026-12-12): 判定が「使える」ときだけ、その夜の星空レーダーを out に書き、「地図:」の 1 行を出す。
     地図の雲の取得の 1 行は標準エラーへ。終了コードは変えない(地図を作れなくても、答えは文でできる)。
     先の夜を雲で選んだときだけ、続けて「答えの一覧の順(地図の番号): 1 地点 / 2 地点 …」の 1 行(order_line)を出す。"""
@@ -414,7 +429,7 @@ def write_map(night: date, verdict: str, json_path: Path, out: Path, cache=None)
         from grid_cache import GridCloudCache
         cache = GridCloudCache()
     order: dict = {}
-    page, line = anm.render_page(load(json_path), night, cache, stop_errors=(OpenMeteoDailyLimitError,), order=order)
+    page, line = anm.render_page(load(json_path, include_mountaineering), night, cache, stop_errors=(OpenMeteoDailyLimitError,), order=order)
     if page is None:
         print(line)
         return False

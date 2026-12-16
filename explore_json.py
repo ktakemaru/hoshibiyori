@@ -53,6 +53,16 @@ HIGHLIGHTS_NOTE = ("highlights はレポートの「この時期の見どころ�
                    "時刻は丸めていません(レポートは30分単位に丸めて表示)。coordinates_unverified が true の対象は座標を星表と照らしていません。")
 
 
+def calendar_record(highlights: dict) -> dict:
+    """夜空の暦(sky_highlights.night_calendar)を JSON の形にする(2026-12-16)。値はそのまま。出現数の言い方と放射点の高度の基準を添える。"""
+    out = {}
+    for d, g in (highlights.get("calendar") or {}).items():
+        out[json_value(d)] = None if g is None else json_value(g) | {"showers": [
+            json_value(s) | {"kind": "流星群", "zhr_note": SHOWER_ZHR_NOTE, "radiant_min_alt_deg": json_value(highlights["radiant_min_alt_deg"])}
+            for s in g["showers"]]}
+    return out
+
+
 def highlights_record(highlights: dict | None) -> dict | None:
     """見どころの値(explore の _explore が sky_highlights で作ったもの)を JSON の形にする。無ければ None。
 
@@ -88,6 +98,7 @@ def highlights_record(highlights: dict | None) -> dict | None:
         "computed_at": json_value(highlights["computed_at"]),
         "showers": showers,
         "by_night": by_night,
+        "calendar": calendar_record(highlights),
     }
 
 
@@ -122,6 +133,7 @@ def site_index_records(sites: Iterable[dict], is_primary: Callable[[str], bool])
             "is_primary": primary, "group": "primary" if primary else "reference",
             "requires_lift_access": bool(s.get("requires_lift_access", False)),
             "origin": s["origin"],      # 2026-11-27: 地点の出どころ(候補の origin と同じ値)
+            "access": s.get("access"),  # 2026-12-16: 行き方の区分(site_access.py。分かっていない地点は null)
         })
     return out
 
