@@ -307,7 +307,8 @@
         "origin": {"enum": ["curated", "curated+test_site", "curated+viewpoint", "curated_external", "viewpoint", "test_site"],
                    "description": "地点の出どころ(候補の origin と同じ値)。curated・curated+test_site・curated+viewpoint・curated_external が主軸、viewpoint・test_site が参考。viewpoint は OpenStreetMap の展望データ(ODbL)由来、curated+viewpoint は OSM の地点と統合した主軸の地点(座標は curated 側)。2026-11-27 追加"},
         "access": {"enum": ["car", "short_walk", "mountaineering", "excluded", null], "description": "行き方の区分。car=車で行ける、short_walk=駐車場やバス停から歩いて短時間、mountaineering=登山が必要、excluded=星空の観察地として不自然な名前(トンネルなど)。分かっていない地点は null(ふだんの一覧に出る)。finals・outlooks・requested_nights の sites には、mountaineering(--include-mountaineering を付けたときを除く)と excluded を入れない。2026-12-16 追加"},
-        "site_note": {"type": ["string", "null"], "description": "地点ごとの注意の文(冬の通行止めなど)。答え・画面でこの地点を出すときに添える。無ければ null。2026-12-17 追加"}
+        "site_note": {"type": ["string", "null"], "description": "地点ごとの注意の文(冬の通行止めなど)。答え・画面でこの地点を出すときに添える。無ければ null。2026-12-17 追加"},
+        "hide_in_winter": {"type": "boolean", "description": "冬山の月(11〜5 月。仮の値)の夜は一覧に出さない地点か(富士山頂だけ)。true の地点は、その月の夜の finals・outlooks・requested_nights の sites・mountaineering_sites に、--include-mountaineering を付けても入れない。2026-12-17 追加"}
       }
     },
     "requested_night": {

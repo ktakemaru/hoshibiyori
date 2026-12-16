@@ -132,6 +132,7 @@ def _build_site(entry: dict) -> dict:
         "requires_lift_access": entry.get("requires_lift_access", False),
         "access": site_access.check_access(entry.get("access")),     # 行き方の区分(site_access.py。欄が無ければ None)
         "site_note": entry.get("site_note"),     # 地点ごとの注意の文(通行止めなど。欄が無ければ None。2026-12-17)
+        "hide_in_winter": bool(entry.get("hide_in_winter")),     # 冬山の月の夜は一覧に出さない地点(site_access.access_on。2026-12-17)
         # classify_site_darkness.py(2026-09-07)がspots配列(curated由来)に事前計算した分類。
         # viewpoint_reference側には無いため未計算の地点はNone(まだ「night_view」と決めつけない)。
         "site_type": entry.get("site_type"),
@@ -862,7 +863,8 @@ def stage3_direction_filter(ts, eph, survivors: list[dict], lp_store: BmLightPol
                     horizon_alt=None, terrain_available=False,
                     mean_obstruction=s["mean_obstruction"], lp_index=lp_result.brightness_ratio,
                     moon_free_hours=moon_free_hours, clear_hours=s["clear_hours"], score=0.0,
-                    alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"), access=site.get("access"),
+                    alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"),
+                    access=site_access.access_on(site, night.night_date),
                     site_note=site.get("site_note"),
                     sky_openness=sky_openness(site),
                 ))
@@ -905,7 +907,8 @@ def stage3_direction_filter(ts, eph, survivors: list[dict], lp_store: BmLightPol
                 horizon_alt=h_alt, terrain_available=terrain_available,
                 mean_obstruction=s["mean_obstruction"], lp_index=lp_result.brightness_ratio,
                 moon_free_hours=moon_free_hours, clear_hours=s["clear_hours"], score=score,
-                alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"), access=site.get("access"),
+                alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"),
+                access=site_access.access_on(site, night.night_date),
                 site_note=site.get("site_note"),
                 sky_openness=sky_openness(site),
             ))
@@ -984,7 +987,8 @@ def stage_outlook(ts, eph, nights: list["NightCandidate"], sites: list[dict],
                 terrain_available=profile is not None,
                 lp_index=lp_result.brightness_ratio,
                 clear_sky_pct=clear_sky_pct, moon_free_hours=moon_free_hours, score=score,
-                alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"), access=site.get("access"),
+                alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"),
+                access=site_access.access_on(site, night.night_date),
                 site_note=site.get("site_note"),
                 sky_openness=sky_openness(site),
             ))

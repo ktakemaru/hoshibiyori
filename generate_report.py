@@ -455,7 +455,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
         # 観賞向きスポットとして別枠で残す。地点ごとに最も晴れる(視界遮蔽雲量が低い)夜を1件だけ選ぶ。
         night_view_by_site: dict[str, dict] = {}
         for s in survivors:
-            if s["site"].get("site_type") != "night_view" or not site_access.is_listed(s["site"].get("access"), include_mountaineering):
+            if s["site"].get("site_type") != "night_view" or not site_access.is_listed(site_access.access_on(s["site"], s["night"].night_date), include_mountaineering):
                 continue
             name = s["site"]["name"]
             if name not in night_view_by_site or s["mean_obstruction"] < night_view_by_site[name]["mean_obstruction"]:

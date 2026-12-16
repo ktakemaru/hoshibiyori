@@ -137,6 +137,7 @@ def site_index_records(sites: Iterable[dict], is_primary: Callable[[str], bool])
             "origin": s["origin"],      # 2026-11-27: 地点の出どころ(候補の origin と同じ値)
             "access": s.get("access"),  # 2026-12-16: 行き方の区分(site_access.py。分かっていない地点は null)
             "site_note": s.get("site_note"),    # 2026-12-17: 地点ごとの注意の文(無ければ null)
+            "hide_in_winter": bool(s.get("hide_in_winter")),    # 2026-12-17: 冬山の月の夜は一覧に出さない地点か
         })
     return out
 

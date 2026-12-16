@@ -143,7 +143,7 @@ def evaluate_site(ex, ts, eph, site: dict, night_date: date, kind: str, reader: 
            "clear_start": None, "clear_end": None, "clear_hours": None,
            "mean_obstruction": None, "mean_obstruction_window": None,
            "alr": None, "alr_rank_pct": None, "score": None, "night_rank": None,
-           "access": site.get("access"), "site_note": site.get("site_note"),
+           "access": site_access.access_on(site, night_date), "site_note": site.get("site_note"),
            "winter_note": site_access.winter_note(site.get("access"), night_date)}
     reading = lp_store.get(site["lat"], site["lon"])
     rec["alr"], rec["alr_rank_pct"] = reading.alr, reading.rank_pct

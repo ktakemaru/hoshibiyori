@@ -2418,7 +2418,9 @@
       "origin": "test_site",
       "horizon_profile": "step2_terrain/horizon_fuji_50km.csv",
       "access": "mountaineering",
-      "access_note": "名前が山頂(標高3776m)"
+      "access_note": "名前が山頂(標高3776m)",
+      "hide_in_winter": true,
+      "hide_in_winter_note": "本人の判断(2026-12-17。冬の富士山頂は登れない)"
     },
     {
       "id": "test:須走口五合目",

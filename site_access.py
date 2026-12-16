@@ -4,7 +4,8 @@
 - 欄の無い地点は None。今までどおり、ふだんの一覧に出る(推測で埋めない)。
 - mountaineering は、登山を前提に聞かれたとき(--include-mountaineering)だけ一覧に入れる。excluded は引数を付けても入れない。
 - スコア・足切りの計算は変えない。計算が終わった候補を、並べる前に外すだけ。
-- 添える注意(2026-12-17): 登山の地点で、その夜が冬山の月なら WINTER_NOTE。地点ごとの注意は、データの site_note(区分に関係なく、いつも添える)。"""
+- 添える注意(2026-12-17): 登山の地点で、その夜が冬山の月なら WINTER_NOTE。地点ごとの注意は、データの site_note(区分に関係なく、いつも添える)。
+- hide_in_winter の印がある地点(2026-12-17。富士山頂だけ)は、冬山の月の夜だけ excluded と同じに扱う(--include-mountaineering でも出さない)。"""
 from __future__ import annotations
 
 from datetime import date
@@ -13,7 +14,7 @@ from typing import Callable, Iterable
 CAR, SHORT_WALK, MOUNTAINEERING, EXCLUDED = "car", "short_walk", "mountaineering", "excluded"
 ACCESS_VALUES = (CAR, SHORT_WALK, MOUNTAINEERING, EXCLUDED)
 MOUNTAINEERING_NOTE = "登山が必要(一般向けではありません)"
-WINTER_MONTHS = (11, 12, 1, 2, 3, 4, 5)     # 冬山の注意を付ける月(夜の始まりの日付。仮の値。利用者の決定 2026-12-17)
+WINTER_MONTHS = (11, 12, 1, 2, 3, 4, 5)     # 冬山の注意を付ける月・冬は出さない地点を外す月(夜の始まりの日付。仮の値。利用者の決定 2026-12-17)
 WINTER_NOTE = "冬山です。雪山の装備と経験が無い場合は行かないでください"
 
 # 名前を見て除く語(星空の観察地として不自然な名前。利用者の決定 2026-12-16)。見晴らし地点のように見える名前は除かない
@@ -34,6 +35,17 @@ def check_access(value):
     if value is not None and value not in ACCESS_VALUES:
         raise ValueError(f"access の値が不正: {value!r}")
     return value
+
+
+def is_winter(night: date | str) -> bool:
+    """冬山の月の夜か。night は夜の始まりの日付(date か YYYY-MM-DD)。"""
+    d = date.fromisoformat(night[:10]) if isinstance(night, str) else night
+    return d.month in WINTER_MONTHS
+
+
+def access_on(site: dict, night: date | str) -> str | None:
+    """その夜の区分。hide_in_winter の地点は、冬山の月の夜だけ excluded(一覧に出さない)。ほかは地点の区分のまま。"""
+    return EXCLUDED if site.get("hide_in_winter") and is_winter(night) else site.get("access")
 
 
 def is_listed(access: str | None, include_mountaineering: bool = False) -> bool:
@@ -58,8 +70,7 @@ def winter_note(access: str | None, night: date | str | None) -> str | None:
     """登山の地点に、冬山の月の夜だけ添える注意。night は夜の始まりの日付(date か YYYY-MM-DD)。添えるものが無ければ None。"""
     if access != MOUNTAINEERING or night is None:
         return None
-    d = date.fromisoformat(night[:10]) if isinstance(night, str) else night
-    return WINTER_NOTE if d.month in WINTER_MONTHS else None
+    return WINTER_NOTE if is_winter(night) else None
 
 
 def notes(access: str | None, night: date | str | None, site_note: str | None = None) -> dict[str, str]:

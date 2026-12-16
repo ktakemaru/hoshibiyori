@@ -49,6 +49,17 @@ class RuleTests(unittest.TestCase):
         self.assertIsNone(sa.winter_note(None, "2027-01-01"))
         self.assertIsNone(sa.winter_note("mountaineering", None))
 
+    def test_hidden_only_on_winter_nights(self):
+        """冬は出さない印の地点は、11〜5 月の夜だけ、引数を付けても出さない。印の無い登山の地点(宝永山など)は今までどおり。"""
+        top, other = {"access": "mountaineering", "hide_in_winter": True}, {"access": "mountaineering"}
+        shown = lambda s, d, inc=True: sa.is_listed(sa.access_on(s, d), inc)     # noqa: E731
+        self.assertEqual([shown(top, d) for d in ("2026-10-31", "2026-11-01", "2027-05-31", "2027-06-01")], [True, False, False, True])
+        self.assertTrue(shown(other, date(2026, 12, 19)))
+        for s in (top, other):
+            for d in ("2026-08-01", "2026-12-19"):
+                self.assertFalse(shown(s, d, False))
+        self.assertIsNone(sa.access_on({}, "2026-12-19"))
+
     def test_unknown_value_is_refused(self):
         with self.assertRaises(ValueError):
             sa.check_access("mountain")
@@ -77,6 +88,14 @@ class DataTests(unittest.TestCase):
         self.assertEqual(len(marked), 19)
         self.assertLessEqual(added, marked)
         self.assertEqual({sites[i]["access_note"] for i in added}, {"本人の判断(2026-12-17)"})
+
+    def test_only_the_summit_of_fuji_is_hidden_in_winter(self):
+        """冬は出さないのは富士山頂だけ(利用者の決定 2026-12-17)。宝永山山頂と富士山五合目は冬も出す。"""
+        sites = {s["id"]: s for s in ex.load_candidate_sites()}
+        self.assertEqual([i for i, s in sites.items() if s["hide_in_winter"]], ["test:富士山頂"])
+        night = date(2026, 12, 19)
+        self.assertEqual([sa.access_on(sites[i], night) for i in ("test:富士山頂", "viewpoint:5566208331", "curated_ext:032")],
+                         ["excluded", "mountaineering", None])
 
     def test_unnatural_names_are_excluded(self):
         """名前の決まりに当たる地点が、データで全部 excluded になっている(地点を足したときの付け忘れも見つける)。"""
@@ -118,8 +137,8 @@ class ExploreTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.tmp.cleanup)
 
-    def run_with(self, access, include=False, target="stars"):
-        sites = [dict(s, access=access.get(s["id"])) for s in tci.SITES]
+    def run_with(self, access, include=False, target="stars", hide=()):
+        sites = [dict(s, access=access.get(s["id"]), hide_in_winter=s["id"] in hide) for s in tci.SITES]
         run = functools.partial(ex._explore, include_mountaineering=include)
         nights = [self.NEW_MOON.date()]
         with mock.patch.object(tci, "SITES", sites), mock.patch.object(ex, "_explore", run):
@@ -157,6 +176,26 @@ class ExploreTests(unittest.TestCase):
         self.assertEqual(ranks, list(range(1, len(ranks) + 1)))
         self.assertEqual({s["site_id"]: s["access"] for s in hidden["site_index"]}["curated:a"], "mountaineering")
         self.assertEqual(a["mountaineering_sites"], [])
+
+    def test_hide_in_winter(self):
+        """印の地点は、冬の夜は引数を付けても・分けて残す一覧(mountaineering_sites)でも出ない。冬でなければ、印が無いときと同じ。"""
+        climb = {"curated:a": "mountaineering"}
+        listed = lambda d: {x["site_id"] for x in d["finals"] + d["outlooks"] + d["requested_nights"][0]["sites"]     # noqa: E731
+                            + d["requested_nights"][0]["mountaineering_sites"]}
+        for include in (False, True):
+            with mock.patch.object(sa, "WINTER_MONTHS", tuple(range(1, 13))):
+                base, _, calls = self.run_with(climb, include)
+                doc, text, calls2 = self.run_with(climb, include, hide=("curated:a",))
+            self.assertEqual(calls, calls2)                          # 通信は変わらない
+            self.assertIn("curated:a", listed(base))
+            self.assertEqual(listed(doc), listed(base) - {"curated:a"})
+            self.assertNotIn("暗い高原", text)
+            self.assertEqual({s["site_id"] for s in doc["site_index"] if s["hide_in_winter"]}, {"curated:a"})
+            self.assertEqual(doc["requested_nights"][0]["cloud_all"], base["requested_nights"][0]["cloud_all"])
+            pick = lambda d: [(x["site_id"], x["mean_obstruction"]) for x in d["finals"] if x["site_id"] != "curated:a"]     # noqa: E731
+            self.assertEqual(pick(doc), pick(base))                  # ほかの地点の値・並びは変わらない
+        with mock.patch.object(sa, "WINTER_MONTHS", ()):
+            self.assertIn("curated:a", listed(self.run_with(climb, True, hide=("curated:a",))[0]))
 
     def test_night_with_only_a_mountaineering_site(self):
         others = {s["id"]: "excluded" for s in tci.SITES if s["id"] not in ("curated:a", "curated:d", "viewpoint:c")}
