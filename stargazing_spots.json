@@ -432,7 +432,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated031_50km.csv",
       "elevation_m": 469.81,
-      "site_type": "night_view"
+      "site_type": "night_view",
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "curated:032",
@@ -739,7 +741,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated052_50km.csv",
       "elevation_m": 1913.31,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "curated:053",
@@ -1542,7 +1546,9 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1492.57,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "curated_ext:010",
@@ -1978,7 +1984,9 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 2015.37,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "curated_ext:037",
@@ -2750,7 +2758,9 @@
       "ele": "2230",
       "municipality": "小山町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:1436512588",
@@ -2816,7 +2826,9 @@
       "ele": null,
       "municipality": "伊勢原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:1525932293",
@@ -3025,7 +3037,9 @@
       "ele": "1413",
       "municipality": "山中湖村",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:1873552277",
@@ -3190,7 +3204,9 @@
       "ele": "472.5",
       "municipality": "相模原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:2091831585",
@@ -3432,7 +3448,9 @@
       "ele": "1003",
       "municipality": "大月市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:2241101922",
@@ -5618,7 +5636,9 @@
       "ele": "1379",
       "municipality": "道志村",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:4478959358",
@@ -5838,7 +5858,9 @@
       "ele": null,
       "municipality": "箱根町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:4678633729",
@@ -9328,7 +9350,9 @@
       "ele": null,
       "municipality": "富士河口湖町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:10825682983",
@@ -10131,7 +10155,9 @@
       "ele": null,
       "municipality": "青梅市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "mountaineering",
+      "access_note": "本人の判断(2026-12-17)"
     },
     {
       "id": "viewpoint:12769684234",

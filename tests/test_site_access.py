@@ -56,6 +56,18 @@ class DataTests(unittest.TestCase):
         for name in ("乗鞍畳平", "美ヶ原高原", "石廊崎", "三方五湖レインボーライン山頂公園"):      # 車・バスで行ける高い所などは外さない
             self.assertIsNone(sites[name]["access"], name)
 
+    def test_mountaineering_sites(self):
+        """登山が必要な地点は 19 か所(2026-12-16 の 6 と、利用者が決めた 2026-12-17 の 13)。"""
+        sites = {s["id"]: s for s in json.loads(ex.STARGAZING_SPOTS_PATH.read_text(encoding="utf-8"))["spots"]
+                 + json.loads(ex.STARGAZING_SPOTS_PATH.read_text(encoding="utf-8"))["viewpoint_reference"]}
+        marked = {i for i, s in sites.items() if s.get("access") == "mountaineering"}
+        added = {"curated_ext:009", "curated_ext:036", "viewpoint:1402646535", "viewpoint:1863871113", "viewpoint:2217829128",
+                 "viewpoint:4456280289", "viewpoint:1525926868", "curated:031", "curated:052", "viewpoint:4678585175",
+                 "viewpoint:12749537701", "viewpoint:2090550553", "viewpoint:10770488306"}
+        self.assertEqual(len(marked), 19)
+        self.assertLessEqual(added, marked)
+        self.assertEqual({sites[i]["access_note"] for i in added}, {"本人の判断(2026-12-17)"})
+
     def test_unnatural_names_are_excluded(self):
         """名前の決まりに当たる地点が、データで全部 excluded になっている(地点を足したときの付け忘れも見つける)。"""
         sites = ex.load_candidate_sites()
