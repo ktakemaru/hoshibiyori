@@ -31,6 +31,13 @@ METEOR_TEXT_NIGHTS = 3         # 「活動期間中」と書くのは、極大�
 RADIANT_MIN_ALT_DEG = 20.0     # 放射点がこの高度以上の時間帯を出す(指示書の値)
 NEXT_VISIBLE_MONTHS = 12       # 「次に見えるのは○月ごろ」を探す月数
 
+# 夜空の暦の、月と惑星の事実(2026-12-17。どれも仮の値)
+SKY_SUN_MAX_ALT_DEG = -6.0     # 惑星・月との接近を見る時間帯: 太陽がこれより低い間(市民薄明の終わり〜始まり。宵の明星が薄明のうちに沈むため)
+MOON_NEAR_DEG = 5.0            # 月との離角がこれ以内なら「接近」
+PLANET_MIN_ALT_DEG = 20.0      # 惑星がこの高度以上の時間帯を出す
+MOON_PHASES = ("新月", "上弦", "満月", "下弦")      # skyfield の almanac.moon_phases の番号の順
+NEAR_STAR_IDS = ("pleiades",)  # 1等星(targets.json の first_magnitude)のほかに、月との接近を見る対象(すばる)
+
 SLOTS = (("evening", "宵"), ("midnight", "夜半"), ("dawn", "明け方"))
 PLANETS = (("金星", "venus"), ("火星", "mars barycenter"), ("木星", "jupiter barycenter"), ("土星", "saturn barycenter"))
 # 惑星の ID(--json-out の見どころで対象を見分けるため。2026-11-27)
@@ -278,6 +285,68 @@ def upcoming_showers(ex, ts, eph, lat, lon, now: datetime, days: int = METEOR_DA
     return out
 
 
+def _noon(d: date) -> datetime:
+    return datetime(d.year, d.month, d.day, 12, tzinfo=JST)
+
+
+def moon_events(ts, eph, lat, lon, first: date, last: date) -> dict[date, dict]:
+    """夜(その日の正午〜翌日の正午)ごとの、月の出・月の入り(時刻と方位)と、満月・新月・上弦・下弦の瞬間(あればその夜だけ)。
+    月の出・入りがその間に無い夜は None。first〜last をまとめて 1 回だけ計算する。"""
+    from skyfield import almanac
+    from skyfield.api import wgs84
+    topos = wgs84.latlon(lat, lon, elevation_m=0.0)
+    t0, t1 = _utc(ts, [_noon(first)])[0], _utc(ts, [_noon(last) + timedelta(days=1)])[0]
+    out = {first + timedelta(days=i): {"rise": None, "set": None, "phase_event": None} for i in range((last - first).days + 1)}
+    night_of = lambda dt: (dt - timedelta(hours=12)).date()  # noqa: E731
+    times, ups = almanac.find_discrete(t0, t1, almanac.risings_and_settings(eph, eph["moon"], topos))
+    if len(ups):
+        az = (eph["earth"] + topos).at(times).observe(eph["moon"]).apparent().altaz()[1].degrees
+        for t, up, a in zip(times, ups, az):
+            dt = t.utc_datetime().astimezone(JST)
+            row = out.get(night_of(dt))
+            if row is not None and row["rise" if up else "set"] is None:
+                row["rise" if up else "set"] = {"time": dt, "az_deg": float(a)}
+    times, codes = almanac.find_discrete(t0, t1, almanac.moon_phases(eph))
+    for t, c in zip(times, codes):
+        dt = t.utc_datetime().astimezone(JST)
+        if night_of(dt) in out:
+            out[night_of(dt)]["phase_event"] = {"name": MOON_PHASES[int(c)], "time": dt}
+    return out
+
+
+def night_planets(ts, eph, lat, lon, night_date: date, near_targets: list) -> dict:
+    """その夜の、見える惑星(高度 PLANET_MIN_ALT_DEG 以上の時間帯)と、月との接近(惑星・すばる・1等星が離角 MOON_NEAR_DEG 以内)。
+    太陽の高度が SKY_SUN_MAX_ALT_DEG より低い間だけを見る。接近は、月と相手の両方が地平線(平らな地平線)より上の時刻だけで、
+    「いちばん近づく時刻」もその中で選ぶ(昼や地平線の下で近づく分は入らない)。"""
+    from skyfield.api import Star, wgs84
+    grid = _grid(_noon(night_date), _noon(night_date) + timedelta(days=1))
+    at = (eph["earth"] + wgs84.latlon(lat, lon, elevation_m=0.0)).at(_utc(ts, grid))
+    sun = at.observe(eph["sun"]).apparent().altaz()[0].degrees
+    moon = at.observe(eph["moon"]).apparent()
+    moon_alt = moon.altaz()[0].degrees
+    dark = [i for i, a in enumerate(sun) if a < SKY_SUN_MAX_ALT_DEG]
+    planets, near = [], []
+    bodies = [(PLANET_IDS[name], name, "惑星", False, eph[key]) for name, key in PLANETS]
+    bodies += [(x.id, x.name, x.kind or None, coordinates_unverified(x), Star(ra_hours=x.ra_hours, dec_degrees=x.dec_deg)) for x in near_targets]
+    for id_, name, kind, unverified, body in bodies:
+        pos = at.observe(body).apparent()
+        alt, az, _ = pos.altaz()
+        alt, az = alt.degrees, az.degrees
+        if kind == "惑星" and dark:
+            r = _visible_range([grid[i] for i in dark], [az[i] for i in dark], [alt[i] for i in dark], PLANET_MIN_ALT_DEG)
+            if r and r["start"] < r["end"]:
+                planets.append({"id": id_, "name": name, **r})
+        sep = moon.separation_from(pos).degrees
+        idx = [i for i in dark if alt[i] > 0 and moon_alt[i] > 0 and sep[i] <= MOON_NEAR_DEG]
+        if idx:
+            k = min(idx, key=lambda i: sep[i])
+            near.append({"id": id_, "name": name, "kind": kind, "start": grid[idx[0]], "end": grid[idx[-1]], "closest_time": grid[k],
+                         "separation_deg": float(sep[k]), "az_deg": float(az[k]), "alt_deg": float(alt[k]), "moon_alt_deg": float(moon_alt[k]),
+                         "coordinates_unverified": unverified})
+    near.sort(key=lambda x: (x["separation_deg"], x["id"]))
+    return {"planets": planets, "moon_conjunctions": near}
+
+
 def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dict]) -> dict:
     """夜空の暦(2026-12-16): 夜ごとの、月の条件と、極大・活動の期間が近い流星群の事実。地点・雲・順位によらない。通信しない。
     nights は (夜の日付, dark_start, dark_end) の並び(日付順)。showers は upcoming_showers の値(同じ流星群は、その極大の時刻と極大の夜を
@@ -286,9 +355,10 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
     載せるのは、極大の夜がその夜の前後 METEOR_DAYS_AHEAD 日以内の流星群と、その夜が活動の期間(active_period。出典は
     meteor_showers.json の active_source)に入っている流星群。「活動期間中」の文 active_text を付けるのは、active が真で、
     極大の夜の前後 METEOR_TEXT_NIGHTS 夜までの夜だけ(それより外の夜は、active が真でも文は None。2026-12-17)。
-    期間が分からない流星群は active が None で、活動しているとは言えない。極大の夜からの日数は nights_from_peak(前は負、後は正)。"""
+    期間が分からない流星群は active が None で、活動しているとは言えない。極大の夜からの日数は nights_from_peak(前は負、後は正)。
+    2026-12-17 から、月の出・入りと満ち欠けの印(moon_events)、見える惑星と月との接近(night_planets)も入れる。"""
     import winter_milkyway as wm
-    from catalog import Target
+    from catalog import Target, load_targets
     from sky_engine import altaz_at_time
     if not nights:
         return {}
@@ -302,6 +372,8 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
     around = []
     for s in upcoming_showers(ex, ts, eph, lat, lon, start, (last - first).days + 2 * METEOR_DAYS_AHEAD + 1):
         around.append(known.get((s["id"], s["night_date"]), s))
+    moon_of = moon_events(ts, eph, lat, lon, first, last)
+    near_targets = [x for x in load_targets() if x.first_magnitude or x.id in NEAR_STAR_IDS]
     out = {}
     for d, dark_start, dark_end in nights:
         if dark_start is None or dark_end is None:
@@ -331,7 +403,9 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
         rows.sort(key=lambda r: (abs(r["nights_from_peak"]), r["peak_time"]))
         out[d] = {"night_date": d, "dark_start": dark_start, "dark_end": dark_end,
                   "moon": {"illuminated_fraction": (1.0 + math.cos(math.radians(mid.phase_angle_deg))) / 2.0,
-                           "up_intervals": [{"start": a, "end": b} for a, b in wm.moon_up_intervals(ts, eph, lat, lon, dark_start, dark_end)]},
+                           "up_intervals": [{"start": a, "end": b} for a, b in wm.moon_up_intervals(ts, eph, lat, lon, dark_start, dark_end)],
+                           **moon_of[d]},
+                  **night_planets(ts, eph, lat, lon, d, near_targets),
                   "showers": rows}
     return out
 
