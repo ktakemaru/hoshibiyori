@@ -1235,7 +1235,9 @@ def night_highlights(ts, eph, ref_site: dict, scan: list, now: datetime | None =
                                           n.dark_end, now, sh.GUIDE_MIN_ALT_DEG, None, showers)
     return {"reference_site": ref_site, "computed_at": now, "min_alt_deg": sh.GUIDE_MIN_ALT_DEG,
             "radiant_min_alt_deg": sh.RADIANT_MIN_ALT_DEG, "max_items_per_slot": sh.MAX_ITEMS_PER_SLOT,
-            "showers": showers, "by_night": by_night}
+            "showers": showers, "by_night": by_night,
+            "calendar": sh.night_calendar(me, ts, eph, ref_site["lat"], ref_site["lon"],
+                                          [(n.night_date, n.dark_start, n.dark_end) for n, _reason in scan], showers)}
 
 
 def compute_timing_line(compute_sec: dict | None) -> str | None:
