@@ -165,7 +165,7 @@
                      "description": "夜の始まりの日付(YYYY-MM-DD) → その夜の見どころ。scanned_nights[]・requested_nights[] の night_date で引く。暗い時間帯が無い夜は null。走査した夜の外の夜(requested_nights の none_reason が out_of_scanned_range)はキーが無い"},
         "calendar": {"type": "object", "additionalProperties": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/calendar_night"}],
                                                                 "type": ["object", "null"]},
-                     "description": "夜空の暦: 走査した夜の日付(YYYY-MM-DD) → 月の条件と、極大の夜が前後30日以内の流星群。条件を通った地点が 0 の夜にもある。暗い時間帯が無い夜は null。流星群の活動の期間のデータは持っていないので、載っていても「この夜に活動している」とは言えない(日数 nights_from_peak だけが事実)。2026-12-16 追加(それより前の出力には無い)"}
+                     "description": "夜空の暦: 走査した夜の日付(YYYY-MM-DD) → 月の条件と、極大の夜が前後30日以内か、活動の期間の中の流星群。条件を通った地点が 0 の夜にもある。暗い時間帯が無い夜は null。「この夜に活動している」と言えるのは、showers[].active が true のときだけ。2026-12-16 追加(それより前の出力には無い)"}
       }
     },
     "highlight_night": {
@@ -247,8 +247,13 @@
     "calendar_shower": {
       "type": "object",
       "required": ["id", "name", "kind", "peak_time", "peak_night_date", "nights_from_peak", "zhr", "zhr_note", "caveat", "source",
-                   "radiant_min_alt_deg", "radiant_start", "radiant_end"],
+                   "radiant_min_alt_deg", "radiant_start", "radiant_end", "active", "active_start", "active_end", "active_text", "active_source"],
       "properties": {
+        "active": {"type": ["boolean", "null"], "description": "この夜が活動の期間の中か。期間の出典が無い流星群は null(活動しているとは言えない)"},
+        "active_start": {"type": ["string", "null"], "format": "date", "description": "活動の期間の始まり(国際流星機構 IMO の 2027 年版の月日)"},
+        "active_end": {"type": ["string", "null"], "format": "date"},
+        "active_text": {"type": ["string", "null"], "description": "active が true の夜だけ。「○○流星群の活動期間中(極大は○月○日)」"},
+        "active_source": {"type": ["string", "null"], "description": "活動の期間の出典"},
         "id": {"type": "string"},
         "name": {"type": "string"},
         "kind": {"const": "流星群"},

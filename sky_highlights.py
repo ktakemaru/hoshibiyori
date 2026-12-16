@@ -192,6 +192,24 @@ def load_showers(path: Path = SHOWERS_PATH) -> list[dict]:
     return json.loads(Path(path).read_text(encoding="utf-8"))["showers"]
 
 
+def active_period(shower: dict, peak_night: date) -> tuple[date, date] | None:
+    """流星群の活動の期間(極大の夜 peak_night をはさむ年の日付)。出典のある値を持っていなければ None(推測で埋めない)。
+    夜は日本時間の夕方に始まり、世界時では同じ日付のうちに終わるので、夜の始まりの日付とそのまま比べてよい。"""
+    if not shower.get("active_from") or not shower.get("active_to"):
+        return None
+
+    def on(md: str, year: int) -> date:
+        m, d = (int(x) for x in md.split("-"))
+        return date(year, m, d)
+    start = on(shower["active_from"], peak_night.year)
+    if start > peak_night:
+        start = on(shower["active_from"], peak_night.year - 1)
+    end = on(shower["active_to"], peak_night.year)
+    if end < peak_night:
+        end = on(shower["active_to"], peak_night.year + 1)
+    return start, end
+
+
 def solar_longitude(ts, eph, dt: datetime) -> float:
     """太陽の黄経(度)。春分点は J2000(流星群の一覧の太陽黄経は2000.0年分点。国際流星機構の説明)。"""
     t = ts.from_datetime(dt.astimezone(timezone.utc))
@@ -260,12 +278,13 @@ def upcoming_showers(ex, ts, eph, lat, lon, now: datetime, days: int = METEOR_DA
 
 
 def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dict]) -> dict:
-    """夜空の暦(2026-12-16): 夜ごとの、月の条件と、極大が近い流星群の事実。地点・雲・順位によらない。通信しない。
+    """夜空の暦(2026-12-16): 夜ごとの、月の条件と、極大・活動の期間が近い流星群の事実。地点・雲・順位によらない。通信しない。
     nights は (夜の日付, dark_start, dark_end) の並び(日付順)。showers は upcoming_showers の値(同じ流星群は、その極大の時刻と極大の夜を
     そのまま使う。now より前に極大が過ぎたものは showers に無いので、ここで同じ式で計算する)。
 
-    載せるのは、極大の夜がその夜の前後 METEOR_DAYS_AHEAD 日以内の流星群。**活動の期間のデータは持っていない**ので、その夜に流星群が
-    活動しているとは言えない。極大の夜からの日数 nights_from_peak(前は負、後は正)だけを事実にする。"""
+    載せるのは、極大の夜がその夜の前後 METEOR_DAYS_AHEAD 日以内の流星群と、その夜が活動の期間(active_period。出典は
+    meteor_showers.json の active_source)に入っている流星群。active が真の夜だけ「活動期間中」の文 active_text を付ける
+    (期間が分からない流星群は active が None で、活動しているとは言えない)。極大の夜からの日数は nights_from_peak(前は負、後は正)。"""
     import winter_milkyway as wm
     from catalog import Target
     from sky_engine import altaz_at_time
@@ -275,6 +294,7 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
                                 dec_deg=s["radiant_dec_deg"], best_season="", best_months=[]) for s in load_showers()}
     first, last = nights[0][0], nights[-1][0]
     near = timedelta(days=METEOR_DAYS_AHEAD)
+    periods = {s["id"]: s for s in load_showers()}
     known = {(s["id"], s["night_date"]): s for s in showers}
     start = datetime(first.year, first.month, first.day, tzinfo=JST) - near
     around = []
@@ -290,13 +310,21 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
         mid = ex.compute_moon_position(ts, eph, lat, lon, 0.0, dark_start + (dark_end - dark_start) / 2)
         rows = []
         for s in around:
-            if s["night_date"] is None or abs(s["night_date"] - d) > near:
+            if s["night_date"] is None:
                 continue
+            period = active_period(periods[s["id"]], s["night_date"])
+            active = None if period is None else period[0] <= d <= period[1]
+            if abs(s["night_date"] - d) > near and not active:
+                continue
+            peak_day = s["peak_time"].astimezone(JST).date()
             az, alt = altaz_at_time(t, eph, lat, lon, 0.0, radiants[s["id"]])
             r = _visible_range(times, az, alt, RADIANT_MIN_ALT_DEG)
             rows.append({"id": s["id"], "name": s["name"], "peak_time": s["peak_time"], "peak_night_date": s["night_date"],
                          "nights_from_peak": (d - s["night_date"]).days, "zhr": s["zhr"], "caveat": s["caveat"], "source": s["source"],
-                         "radiant_start": r["start"] if r else None, "radiant_end": r["end"] if r else None})
+                         "radiant_start": r["start"] if r else None, "radiant_end": r["end"] if r else None,
+                         "active": active, "active_start": period[0] if period else None, "active_end": period[1] if period else None,
+                         "active_text": f"{s['name']}の活動期間中(極大は{peak_day.month}月{peak_day.day}日)" if active else None,
+                         "active_source": periods[s["id"]].get("active_source")})
         rows.sort(key=lambda r: (abs(r["nights_from_peak"]), r["peak_time"]))
         out[d] = {"night_date": d, "dark_start": dark_start, "dark_end": dark_end,
                   "moon": {"illuminated_fraction": (1.0 + math.cos(math.radians(mid.phase_angle_deg))) / 2.0,

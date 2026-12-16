@@ -1,4 +1,5 @@
 {
+  "_note_active": "active_from・active_to は活動の期間の始まりと終わり(月-日。2027 年版の値。ほかの年は例年の目安)。出典は active_source。",
   "_note": "太陽黄経は極大のときの太陽の黄経(度。2000.0年分点。国際流星機構の説明)、放射点は赤経・赤緯(度)、zhr は理想の条件での1時間あたりの出現数の目安。値は指示書(2026-11-24)のもので、2026-11-24 にチャットの Claude が Wikipedia「List of meteor showers」と照らし、7件とも太陽黄経・放射点の赤経と赤緯・出現数が一致した(赤経は時の単位を15倍して比べ、差は四捨五入の範囲)。",
   "showers": [
     {
@@ -8,6 +9,9 @@
       "radiant_ra_deg": 230,
       "radiant_dec_deg": 49,
       "zhr": 80,
+      "active_from": "12-28",
+      "active_to": "01-12",
+      "active_source": "国際流星機構(IMO)「2027 Meteor Shower Calendar」(https://www.imo.net/files/data/calendar/cal2027.pdf)と「2026/2027 Meteor Shower Calendar」(https://www.imo.net/calendar/)。読んだ日 2026-12-16",
       "source": "指示書(2026-11-24)の値。照合済み: 2026-11-24 にチャットの Claude が Wikipedia「List of meteor showers」と照らし、太陽黄経・放射点の赤経と赤緯・出現数が一致"
     },
     {
@@ -17,6 +21,9 @@
       "radiant_ra_deg": 271,
       "radiant_dec_deg": 34,
       "zhr": 18,
+      "active_from": "04-14",
+      "active_to": "04-30",
+      "active_source": "国際流星機構(IMO)「2027 Meteor Shower Calendar」(https://www.imo.net/files/data/calendar/cal2027.pdf)と「2026/2027 Meteor Shower Calendar」(https://www.imo.net/calendar/)。読んだ日 2026-12-16",
       "source": "指示書(2026-11-24)の値。照合済み: 2026-11-24 にチャットの Claude が Wikipedia「List of meteor showers」と照らし、太陽黄経・放射点の赤経と赤緯・出現数が一致"
     },
     {
@@ -26,6 +33,9 @@
       "radiant_ra_deg": 338,
       "radiant_dec_deg": -1,
       "zhr": 50,
+      "active_from": "04-19",
+      "active_to": "05-28",
+      "active_source": "国際流星機構(IMO)「2027 Meteor Shower Calendar」(https://www.imo.net/files/data/calendar/cal2027.pdf)と「2026/2027 Meteor Shower Calendar」(https://www.imo.net/calendar/)。読んだ日 2026-12-16",
       "source": "指示書(2026-11-24)の値。照合済み: 2026-11-24 にチャットの Claude が Wikipedia「List of meteor showers」と照らし、太陽黄経・放射点の赤経と赤緯・出現数が一致"
     },
     {
@@ -35,6 +45,9 @@
       "radiant_ra_deg": 48,
       "radiant_dec_deg": 58,
       "zhr": 100,
+      "active_from": "07-17",
+      "active_to": "08-24",
+      "active_source": "国際流星機構(IMO)「2027 Meteor Shower Calendar」(https://www.imo.net/files/data/calendar/cal2027.pdf)と「2026/2027 Meteor Shower Calendar」(https://www.imo.net/calendar/)。読んだ日 2026-12-16",
       "source": "指示書(2026-11-24)の値。照合済み: 2026-11-24 にチャットの Claude が Wikipedia「List of meteor showers」と照らし、太陽黄経・放射点の赤経と赤緯・出現数が一致"
     },
     {
@@ -44,6 +57,9 @@
       "radiant_ra_deg": 95,
       "radiant_dec_deg": 16,
       "zhr": 20,
+      "active_from": "10-02",
+      "active_to": "11-07",
+      "active_source": "国際流星機構(IMO)「2027 Meteor Shower Calendar」(https://www.imo.net/files/data/calendar/cal2027.pdf)と「2026/2027 Meteor Shower Calendar」(https://www.imo.net/calendar/)。読んだ日 2026-12-16",
       "source": "指示書(2026-11-24)の値。照合済み: 2026-11-24 にチャットの Claude が Wikipedia「List of meteor showers」と照らし、太陽黄経・放射点の赤経と赤緯・出現数が一致"
     },
     {
@@ -53,6 +69,9 @@
       "radiant_ra_deg": 152,
       "radiant_dec_deg": 22,
       "zhr": 15,
+      "active_from": "11-06",
+      "active_to": "11-30",
+      "active_source": "国際流星機構(IMO)「2027 Meteor Shower Calendar」(https://www.imo.net/files/data/calendar/cal2027.pdf)と「2026/2027 Meteor Shower Calendar」(https://www.imo.net/calendar/)。読んだ日 2026-12-16",
       "source": "指示書(2026-11-24)の値。照合済み: 2026-11-24 にチャットの Claude が Wikipedia「List of meteor showers」と照らし、太陽黄経・放射点の赤経と赤緯・出現数が一致"
     },
     {
@@ -62,6 +81,9 @@
       "radiant_ra_deg": 112,
       "radiant_dec_deg": 33,
       "zhr": 150,
+      "active_from": "12-04",
+      "active_to": "12-20",
+      "active_source": "国際流星機構(IMO)「2027 Meteor Shower Calendar」(https://www.imo.net/files/data/calendar/cal2027.pdf)と「2026/2027 Meteor Shower Calendar」(https://www.imo.net/calendar/)。読んだ日 2026-12-16。終わりは PDF の表の 12/20(ページの本文は 12/17 まで)",
       "source": "指示書(2026-11-24)の値。照合済み: 2026-11-24 にチャットの Claude が Wikipedia「List of meteor showers」と照らし、太陽黄経・放射点の赤経と赤緯・出現数が一致"
     }
   ]

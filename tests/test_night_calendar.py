@@ -55,6 +55,24 @@ class NightCalendarTests(unittest.TestCase):
         s = next(s for s in d["calendar"]["2027-01-04"]["showers"] if s["id"] == "quadrantids")
         self.assertEqual(s["nights_from_peak"], 1)
 
+    def test_activity_period(self):
+        """活動の期間(IMO 2027 年版)の中の夜だけ「活動期間中」。年をまたぐしぶんぎ座(12/28〜1/12)も、極大のあとも。"""
+        days = [date(2026, 12, 27), date(2026, 12, 28), date(2027, 1, 4), date(2027, 1, 12), date(2027, 1, 13)]
+        d = self.doc(days, now=datetime(2027, 1, 4, 18, 0, tzinfo=JST))
+        rows = [next(s for s in d["calendar"][k.isoformat()]["showers"] if s["id"] == "quadrantids") for k in days]
+        self.assertEqual([r["active"] for r in rows], [False, True, True, True, False])
+        self.assertEqual({(r["active_start"], r["active_end"]) for r in rows}, {("2026-12-28", "2027-01-12")})
+        self.assertEqual([r["active_text"] for r in rows],
+                         [None] + ["しぶんぎ座流星群の活動期間中(極大は1月4日)"] * 3 + [None])
+
+    def test_every_shower_has_a_period_with_a_source(self):
+        for s in sh.load_showers():
+            self.assertTrue(s["active_from"] and s["active_to"], s["id"])
+            self.assertIn("https://www.imo.net/", s["active_source"])
+
+    def test_no_period_means_unknown(self):
+        self.assertIsNone(sh.active_period({"id": "x"}, date(2027, 1, 3)))
+
     def test_night_without_a_site_keeps_the_moon(self):
         """極大が近い流星群の無い夜でも、月の条件は残る。前後 30 日より遠い流星群は入らない。"""
         d = self.doc([date(2027, 3, 1)], now=datetime(2027, 2, 28, 13, 0, tzinfo=JST))
