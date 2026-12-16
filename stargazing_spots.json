@@ -1921,7 +1921,7 @@
       "horizon_profile": null,
       "elevation_m": 2286.56,
       "site_type": "dark_sky",
-      "site_note": "冬期は富士スバルラインが通行止めになります"
+      "site_note": "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"
     },
     {
       "id": "curated_ext:033",
@@ -6846,7 +6846,8 @@
       "origin": "viewpoint",
       "horizon_profile": null,
       "access": "mountaineering",
-      "access_note": "名前が山頂(宝永山山頂)"
+      "access_note": "名前が山頂(宝永山山頂)",
+      "site_note": "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"
     },
     {
       "id": "viewpoint:5568509328",
