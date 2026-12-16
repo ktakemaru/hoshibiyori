@@ -3707,7 +3707,9 @@
       "ele": null,
       "municipality": "東吾妻町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:2463546459",
@@ -5306,7 +5308,9 @@
       "ele": null,
       "municipality": "横浜市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:4347286191",
@@ -6780,7 +6784,9 @@
       "ele": null,
       "municipality": "大多喜町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:5519588825",
@@ -6826,7 +6832,9 @@
       "ele": null,
       "municipality": "市原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:5568509329",
@@ -6859,7 +6867,9 @@
       "ele": null,
       "municipality": "市原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:5568520533",
@@ -6870,7 +6880,9 @@
       "ele": null,
       "municipality": "市原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:5568520623",
@@ -6881,7 +6893,9 @@
       "ele": null,
       "municipality": "市原市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:5569258747",
@@ -8784,7 +8798,9 @@
       "ele": null,
       "municipality": "桐生市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "名前が星空の観察地として不自然"
     },
     {
       "id": "viewpoint:8826683219",

@@ -44,7 +44,7 @@
 
 - `car`(車で行ける)・`short_walk`(駐車場やバス停から歩いて短時間)・`mountaineering`(登山が必要)・`excluded`(星空の観察地として不自然な名前)。**欄の無い地点は「分かっていない」で、今までどおり一覧に出る。** `car` と `short_walk` は、まだどの地点にも付けていない。
 - `mountaineering` は、ふだんの探索・レポート・星空レーダー・週末ページ・`--json-out` の上位の一覧に出さない。`--include-mountaineering` を付けたときだけ出し、「登山が必要(一般向けではありません)」を添える。週末ページは、引数を付けて作ったレポートを読む。
-- `excluded` は、引数を付けても出さない。
+- `excluded` は、引数を付けても出さない。名前の語の一覧は `site_access.py` の `UNNATURAL_NAME_WORDS`(「展望」「見晴」を含む名前と、`NAME_KEPT` の地点は除かない)。
 - 雲・光害・方角の判定と点数は全部の地点で今までどおり計算し、並べる前に外す。`--json-out` の聞かれた夜では、条件を通った登山の地点を `mountaineering_sites` に分けて残すので、保存した JSON があれば探索し直さずに `asked_night.py --include-mountaineering` で見られる。
 - 1 か所を名指しした星空ガイド(`make_sky_guide.py --spot`)は、区分によらず作れる。
 - 区分を足すのは、今あるデータか利用者の指示ではっきり分かる地点だけ。標高だけで決めない。

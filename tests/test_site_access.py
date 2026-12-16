@@ -56,6 +56,14 @@ class DataTests(unittest.TestCase):
         for name in ("乗鞍畳平", "美ヶ原高原", "石廊崎", "三方五湖レインボーライン山頂公園"):      # 車・バスで行ける高い所などは外さない
             self.assertIsNone(sites[name]["access"], name)
 
+    def test_unnatural_names_are_excluded(self):
+        """名前の決まりに当たる地点が、データで全部 excluded になっている(地点を足したときの付け忘れも見つける)。"""
+        sites = ex.load_candidate_sites()
+        self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"}, {s["id"] for s in sites if sa.unnatural_name(s["name"])})
+        self.assertIn("柿木第一トンネル", {s["name"] for s in sites if s["access"] == "excluded"})
+        self.assertFalse(sa.unnatural_name("旧トンネル展望台"))
+        self.assertFalse(sa.unnatural_name("バラのトンネル"))
+
     def test_every_access_has_a_reason(self):
         data = json.loads(ex.STARGAZING_SPOTS_PATH.read_text(encoding="utf-8"))
         for s in data["spots"] + data["viewpoint_reference"]:

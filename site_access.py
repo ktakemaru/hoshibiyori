@@ -12,6 +12,18 @@ CAR, SHORT_WALK, MOUNTAINEERING, EXCLUDED = "car", "short_walk", "mountaineering
 ACCESS_VALUES = (CAR, SHORT_WALK, MOUNTAINEERING, EXCLUDED)
 MOUNTAINEERING_NOTE = "登山が必要(一般向けではありません)"
 
+# 名前を見て除く語(星空の観察地として不自然な名前。利用者の決定 2026-12-16)。見晴らし地点のように見える名前は除かない
+UNNATURAL_NAME_WORDS = ("トンネル", "隧道", "ガード下", "地下壕")
+VIEWPOINT_NAME_WORDS = ("展望", "見晴")
+# 語に当たるが、道路・鉄道のトンネルとは言い切れないので除かない地点(人が見て決める)
+NAME_KEPT = ("バラのトンネル",)
+
+
+def unnatural_name(name: str) -> bool:
+    """名前だけで、星空の観察地として不自然と分かるか。"""
+    return (any(w in name for w in UNNATURAL_NAME_WORDS) and not any(w in name for w in VIEWPOINT_NAME_WORDS)
+            and name not in NAME_KEPT)
+
 
 def check_access(value):
     """区分の値を確かめて返す。知らない値は ValueError(黙って「ふだんの一覧に出る」にしない)。"""
