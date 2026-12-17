@@ -123,7 +123,15 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated011_50km.csv",
       "elevation_m": 1505.0,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-25",
+        "to": "04-21",
+        "reason": "国道 405 号の中之条町 和光原地区〜野反湖 12.3km の冬期閉鎖(2026 年 11 月 25 日 15 時〜2027 年 4 月 21 日 10 時)",
+        "source": "https://www.pref.gunma.jp/site/houdou/779146.html",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated:012",
@@ -1562,7 +1570,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1285.41,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "10-26",
+        "to": "06-05",
+        "reason": "栂池自然園の開園期間の外(2026 年の開園は 6 月 6 日〜10 月 25 日。一般の車は乗り入れできず、ロープウェイで行く。小谷村の発表)",
+        "source": "https://prtimes.jp/main/html/rd/p/000000049.000034214.html",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated_ext:009",
@@ -1670,7 +1686,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 2049.91,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-11",
+        "to": "04-21",
+        "reason": "国道 292 号(志賀草津道路)の草津町 天狗山ゲート〜長野県境・渋峠 17.9km の冬期閉鎖(2026 年 11 月 11 日 13 時〜2027 年 4 月 21 日 10 時)",
+        "source": "https://www.pref.gunma.jp/site/houdou/779146.html",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated_ext:015",
@@ -2348,7 +2372,14 @@
       "horizon_profile": null,
       "elevation_m": 1895.93,
       "site_type": "dark_sky",
-      "site_note": "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"
+      "closed_period": {
+        "from": "11-24",
+        "to": "04-08",
+        "reason": "県道 平湯久手線(平湯〜平湯峠)の冬期閉鎖(2026 年は 11 月 24 日 15 時から。予定は 12 月 14 日〜翌 4 月 8 日)。県道 乗鞍公園線の久手地内(平湯峠)2.2km も岐阜県の冬期閉鎖区間",
+        "source": "https://www.pref.gifu.lg.jp/shakai-kiban/doro/doro-iji/11657/toki-heisakukan.html",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated_ext:057",
@@ -8925,7 +8956,15 @@
       "ele": "2138",
       "municipality": "草津町",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "closed_period": {
+        "from": "11-11",
+        "to": "04-21",
+        "reason": "国道 292 号(志賀草津道路)の冬期閉鎖区間(草津町 天狗山ゲート〜長野県境・渋峠 17.9km。2026 年 11 月 11 日 13 時〜2027 年 4 月 21 日 10 時)の中にある",
+        "source": "https://www.pref.gunma.jp/site/houdou/779146.html",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "viewpoint:8867256285",
