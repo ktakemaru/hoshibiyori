@@ -1,7 +1,7 @@
 """1 つの夜を聞かれたときの星空レーダー(2026-12-12。利用者の決定 2026-12-11: 広く聞かれたら地図。場所を言わずに夜だけを
 聞かれた質問も広い質問)。`scripts/asked_night.py --map-html <ファイル>` から呼ぶ。
 
-- 地点: 保存した探索の JSON の、聞かれた夜の結果(`requested_nights[]` の `status == "passed"` を `night_rank` の順)。
+- 地点: 保存した探索の JSON の、聞かれた夜の結果(`requested_nights[]` の `status == "passed"` を、近場の枠で選んだ一覧(near_quota.py)の順)。
   聞かれた夜の結果が無く、その夜が候補の夜(`finals`)にあれば、その夜の主な地点の finals を `rank` の順。
   上位 TOP_N 件を番号のピン(番号はその夜の順位 1, 2, …。答えの一覧の順と同じ。先の夜は下の雲で選んだ順)、残りの通った地点を星のマークにする。
 - 雲: 星空レーダーと同じ(`report_map.night_cloud_best`。MSM の値がある時刻は MSM、無い時刻は ECMWF。いちばん晴れる続きの 3 時間)。
@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 for _p in (ROOT, ROOT / "step3_light_pollution", ROOT / "step5_cloud_forecast"):
     if str(_p) not in sys.path:
         sys.path.append(str(_p))
+import near_quota  # noqa: E402
 import site_access  # noqa: E402
 import report_map  # noqa: E402
 
@@ -87,7 +88,7 @@ def night_sites(data: dict, night: date):
                         "lat": meta["lat"], "lon": meta["lon"], "start": _dt(s.get("clear_start")), "end": _dt(s.get("clear_end")),
                         "hours": s.get("clear_hours"), "obstruction": s.get("mean_obstruction"),
                         "alr": s.get("alr"), "rank_pct": s.get("alr_rank_pct"), "access": s.get("access"),
-                        "site_note": s.get("site_note"), "night": night})
+                        "site_note": s.get("site_note"), "night": night, "primary": s.get("group", "primary") == "primary"})
         return out, req, "requested_nights"
     # 候補の夜の finals は、主な地点(is_primary)だけ。rank は主な地点と参考の地点で別々に振られている(聞かれた夜の結果も主な地点だけ)
     finals = [f for f in data.get("finals") or [] if isinstance(f, dict) and f.get("night_date") == night.isoformat()
@@ -145,6 +146,14 @@ def fetch_cloud(listed, origin, night: date, window, cache, stop_errors=()):
         call_count=lambda: getattr(cache, "call_count", 0))
 
 
+def near_first(sites):
+    """並べた地点 → 近場の枠で選んだ一覧(near_quota.py。主な地点だけ)を先に、ほかの地点をそのまま後ろに(2026-12-17)。地図の番号 = 答えの一覧の順。"""
+    main = [s for s in sites if s.get("primary", True)]
+    chosen, _ = near_quota.pick(main, lambda s: near_quota.is_near(s["lat"], s["lon"], s["name"], s["muni"]))
+    ids = {id(s) for s in chosen}
+    return chosen + [s for s in sites if id(s) not in ids]
+
+
 def pick_far_sites(sites, night: date, window, cache, stop_errors=()):
     """先の夜(ECMWF の夜)の地点を、地図と同じ雲で選ぶ(2026-12-12 朝。利用者の決定。レポートの night_tops と同じ決まり)。
     並びはそのままで、地点の入るマスの雲が「少ない」所だけを TOP_N 件まで(report_map.pick_by_cloud。2026-12-12 昼から「半分ほど」は
@@ -164,7 +173,9 @@ def pick_far_sites(sites, night: date, window, cache, stop_errors=()):
         return sites, {}, (report_map.cloud_summary_line(cloud, len(cells)) if cloud else ""), False
     value = lambda s: vals.get(report_map.cell_id(s["lat"], s["lon"]))  # noqa: E731
     level = lambda s: report_map.cloud_level(value(s))  # noqa: E731
-    chosen, rest = report_map.pick_by_cloud(sites, level, TOP_N)
+    few, _ = report_map.pick_by_cloud(sites, level, len(sites))
+    few = near_first(few)                  # 雲が少ない地点の中で、近場の枠(2026-12-17)
+    chosen, rest = few[:TOP_N], few[TOP_N:]
     return (chosen + rest, {s["name"]: (level(s), value(s)) for s in chosen + rest}, report_map.cloud_summary_line(cloud, len(cells)),
             True)
 
@@ -172,7 +183,7 @@ def pick_far_sites(sites, night: date, window, cache, stop_errors=()):
 def render_page(data: dict, night: date, cache, stop_errors=(), order: dict | None = None) -> tuple[str | None, str]:
     """→ (HTML, 画面の 1 行)。この夜の結果が JSON に無ければ (None, 理由)。
     order(2026-12-12 昼): dict を渡すと、先の夜を雲で選んだときだけ、order["names"] に地図の番号の順の地点の名前を入れる
-    (答えの一覧の順。0 件なら [])。雲で選んでいない夜(3 晩先まで・雲の値が取れなかった夜)は何も入れない(答えの一覧は night_rank の順)。"""
+    (答えの一覧の順。0 件なら [])。雲で選んでいない夜(3 晩先まで・雲の値が取れなかった夜)は何も入れない(答えの一覧は list_rank の順)。"""
     sites, info, src = night_sites(data, night)
     if sites is None:
         return None, f"地図: 作っていません({night.month}/{night.day} の夜の結果が、この探索の保存にありません)"
@@ -184,6 +195,8 @@ def render_page(data: dict, night: date, cache, stop_errors=(), order: dict | No
     levels, pick_line, by_cloud = {}, "", False
     if far:                     # 2026-12-12 朝: 先の夜は、地図と同じ雲で選ぶ(3 晩先までの夜は変えない)
         sites, levels, pick_line, by_cloud = pick_far_sites(sites, night, window, cache, stop_errors)
+    if not by_cloud:
+        sites = near_first(sites)
     listed, others = listed_and_others(sites, night)
     if by_cloud and order is not None:
         order["names"] = [d["name"] for d in sorted(listed, key=lambda d: d["n"])]

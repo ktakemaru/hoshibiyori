@@ -193,10 +193,15 @@ def distance_from_tokyo_km(lat: float, lon: float) -> float:
     return haversine_km(TOKYO_LAT, TOKYO_LON, lat, lon)
 
 
+def is_island(name: str, municipality: str) -> bool:
+    """フェリー・飛行機でしか行けない離島か(気軽コースの除外と同じ表)。"""
+    return any(m in municipality for m in CASUAL_EXCLUDED_MUNICIPALITIES)
+
+
 def is_casual_site(name: str, municipality: str, lat: float, lon: float, requires_lift_access: bool = False) -> bool:
     if distance_from_tokyo_km(lat, lon) > CASUAL_RADIUS_KM:
         return False
-    if any(m in municipality for m in CASUAL_EXCLUDED_MUNICIPALITIES):
+    if is_island(name, municipality):
         return False
     if name in CASUAL_EXCLUDED_HIKE_NAMES:
         return False

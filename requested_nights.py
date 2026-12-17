@@ -15,6 +15,7 @@ import dataclasses
 import math
 from datetime import date, datetime
 
+import near_quota
 import site_access
 
 WINDOW_MOON_FREE = "moon_free"
@@ -142,7 +143,7 @@ def evaluate_site(ex, ts, eph, site: dict, night_date: date, kind: str, reader: 
            "window_start": None, "window_end": None,
            "clear_start": None, "clear_end": None, "clear_hours": None,
            "mean_obstruction": None, "mean_obstruction_window": None,
-           "alr": None, "alr_rank_pct": None, "score": None, "night_rank": None,
+           "alr": None, "alr_rank_pct": None, "score": None, "night_rank": None, "list_rank": None, "near_quota": False,
            "access": site_access.access_on(site, night_date), "site_note": site.get("site_note"),
            "winter_note": site_access.winter_note(site.get("access"), night_date)}
     reading = lp_store.get(site["lat"], site["lon"])
@@ -345,6 +346,7 @@ def evaluate(ex, ts, eph, requested: list[date], scan: list, selected_dates: set
                                lp_store, profiles)
         records = [r for r, _ in pairs]
         assign_night_ranks(ex, ts, eph, records, [s for _, s in pairs], d, list_kind, target_mode, astro, lp_store, profiles)
+        near_quota.mark(records, [s for _, s in pairs])     # 一覧の順と近場の枠(2026-12-17。順位・点数は変えない)
         rec["mountaineering_sites"] = [r for r, _ in climbs if r["status"] == "passed"]
         rec["counts"] = {"all": _counts(records),
                          "primary": _counts([r for r in records if r["is_primary"]]),
