@@ -5,7 +5,9 @@
 - mountaineering は、登山を前提に聞かれたとき(--include-mountaineering)だけ一覧に入れる。excluded は引数を付けても入れない。
 - スコア・足切りの計算は変えない。計算が終わった候補を、並べる前に外すだけ。
 - 添える注意(2026-12-17): 登山の地点で、その夜が冬山の月なら WINTER_NOTE。地点ごとの注意は、データの site_note(区分に関係なく、いつも添える)。
-- hide_in_winter の印がある地点(2026-12-17。富士山頂だけ)は、冬山の月の夜だけ excluded と同じに扱う(--include-mountaineering でも出さない)。"""
+- hide_in_winter の印がある地点(2026-12-17。富士山頂だけ)は、冬山の月の夜だけ excluded と同じに扱う(--include-mountaineering でも出さない)。
+- closed_period がある地点(2026-12-17 夜。乗鞍畳平・上高地・立山の 3 か所)は、道路・乗り物が止まる期間の夜だけ、同じに扱う。
+  期間は地点ごとのデータ(from・to は MM-DD。両端を含む。出典の URL つき。年によって日が前後する)。"""
 from __future__ import annotations
 
 from datetime import date
@@ -43,9 +45,29 @@ def is_winter(night: date | str) -> bool:
     return d.month in WINTER_MONTHS
 
 
+def check_period(value):
+    """closed_period の形を確かめて返す(from・to が MM-DD の日付)。合わなければ ValueError(黙って「いつでも行ける」にしない)。"""
+    if value is None:
+        return None
+    for k in ("from", "to"):
+        date.fromisoformat(f"2028-{value[k]}")     # うるう年の 02-29 も日付として受ける
+    return value
+
+
+def in_closed_period(period: dict | None, night: date | str) -> bool:
+    """夜の始まりの日付が、道路・乗り物の止まる期間(毎年。年をまたいでよい)に入るか。"""
+    if not period:
+        return False
+    md = (night if isinstance(night, str) else night.isoformat())[5:10]
+    a, b = period["from"], period["to"]
+    return a <= md <= b if a <= b else md >= a or md <= b
+
+
 def access_on(site: dict, night: date | str) -> str | None:
-    """その夜の区分。hide_in_winter の地点は、冬山の月の夜だけ excluded(一覧に出さない)。ほかは地点の区分のまま。"""
-    return EXCLUDED if site.get("hide_in_winter") and is_winter(night) else site.get("access")
+    """その夜の区分。hide_in_winter の地点は冬山の月の夜だけ、closed_period の地点はその期間の夜だけ excluded(一覧に出さない)。
+    ほかは地点の区分のまま。"""
+    hidden = (site.get("hide_in_winter") and is_winter(night)) or in_closed_period(site.get("closed_period"), night)
+    return EXCLUDED if hidden else site.get("access")
 
 
 def is_listed(access: str | None, include_mountaineering: bool = False) -> bool:

@@ -921,7 +921,15 @@
       "elevation_m": 2422.89,
       "requires_lift_access": true,
       "requires_lift_access_note": "立山黒部アルペンルート、夜間は全面通行止め",
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-01",
+        "to": "04-14",
+        "reason": "立山黒部アルペンルートの営業期間の外(2026 年度の営業は 4 月 15 日〜11 月 30 日)",
+        "source": "https://www.alpen-route.com/",
+        "checked_on": "2026-12-17",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated:067",
@@ -939,7 +947,15 @@
       "elevation_m": 1938.59,
       "requires_lift_access": true,
       "requires_lift_access_note": "立山黒部アルペンルート、夜間は全面通行止め",
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-01",
+        "to": "04-14",
+        "reason": "立山黒部アルペンルートの営業期間の外(2026 年度の営業は 4 月 15 日〜11 月 30 日)",
+        "source": "https://www.alpen-route.com/",
+        "checked_on": "2026-12-17",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated:068",
@@ -957,7 +973,15 @@
       "elevation_m": 2420.69,
       "requires_lift_access": true,
       "requires_lift_access_note": "立山黒部アルペンルート(室堂)、夜間は全面通行止め",
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-01",
+        "to": "04-14",
+        "reason": "立山黒部アルペンルートの営業期間の外(2026 年度の営業は 4 月 15 日〜11 月 30 日)",
+        "source": "https://www.alpen-route.com/",
+        "checked_on": "2026-12-17",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated:069",
@@ -1171,7 +1195,15 @@
       "elevation_m": 2701.43,
       "requires_lift_access": true,
       "requires_lift_access_note": "乗鞍スカイラインはマイカー規制、シャトルバスのみで夜間運行なし",
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-01",
+        "to": "05-14",
+        "reason": "乗鞍エコーラインと乗鞍スカイラインの冬期閉鎖(11 月 1 日から。開通はスカイラインが 5 月 15 日、エコーラインが 7 月 1 日)",
+        "source": "https://www.pref.nagano.lg.jp/shizenhogo/infra/doro/joho/norikuradake.html",
+        "checked_on": "2026-12-17",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated:084",
@@ -1566,7 +1598,15 @@
       "elevation_m": 1506.18,
       "site_type": "dark_sky",
       "requires_lift_access": true,
-      "requires_lift_access_note": "マイカー規制区間、シャトルバス・タクシーのみでアクセス(夜間は運行なし)"
+      "requires_lift_access_note": "マイカー規制区間、シャトルバス・タクシーのみでアクセス(夜間は運行なし)",
+      "closed_period": {
+        "from": "11-16",
+        "to": "04-16",
+        "reason": "県道上高地公園線の冬季閉鎖(2026 年は 11 月 16 日から。2026 年の規制期間の始まりは 4 月 17 日)",
+        "source": "https://www.pref.nagano.lg.jp/shizenhogo/infra/doro/joho/kamikouti.html",
+        "checked_on": "2026-12-17",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated_ext:011",
@@ -2307,7 +2347,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1895.93,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"
     },
     {
       "id": "curated_ext:057",
