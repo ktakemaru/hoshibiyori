@@ -104,6 +104,11 @@ class DataTests(unittest.TestCase):
                 "curated_ext:010": ("2026-11-15", "2026-11-16", "2027-04-16", "2027-04-17")}      # 上高地
         for i in ("curated:066", "curated:067", "curated:068"):                                   # 立山室堂平・弥陀ヶ原・ホテル立山
             want[i] = ("2026-11-30", "2026-12-01", "2027-04-14", "2027-04-15")
+        want.update({"curated_ext:056": ("2026-11-23", "2026-11-24", "2027-04-08", "2027-04-09"),     # 乗鞍岳スカイライン(平湯峠)(2026-12-18。注意だけから外す側へ)
+                     "curated_ext:014": ("2026-11-10", "2026-11-11", "2027-04-21", "2027-04-22"),     # 志賀高原(渋峠)
+                     "viewpoint:8850245789": ("2026-11-10", "2026-11-11", "2027-04-21", "2027-04-22"),  # 草津白根山火口展望台
+                     "curated:011": ("2026-11-24", "2026-11-25", "2027-04-21", "2027-04-22"),         # 野反湖
+                     "curated_ext:008": ("2026-10-25", "2026-10-26", "2027-06-05", "2027-06-06")})    # 栂池自然園
         self.assertEqual({i for i, s in sites.items() if s["closed_period"]}, set(want))
         for i, days in want.items():
             got = [sa.is_listed(sa.access_on(sites[i], d), inc) for inc in (False, True) for d in days]
@@ -111,7 +116,7 @@ class DataTests(unittest.TestCase):
             self.assertFalse(sa.is_listed(sa.access_on(sites[i], date(2027, 1, 10))), i)
             p = sites[i]["closed_period"]
             self.assertTrue(p["source"].startswith("https://") and p["reason"] and "前後する" in p["note"], i)
-        for i in ("curated:054", "curated_ext:056", "curated:069"):      # 乗鞍高原・平湯峠・立山山麓スキー場は外さない
+        for i in ("curated:054", "curated:069", "curated:051", "curated_ext:015"):      # 乗鞍高原・立山山麓スキー場・横手山ドライブイン・日光白根山ロープウェイ山頂駅は外さない
             self.assertTrue(sa.is_listed(sa.access_on(sites[i], "2027-01-10")), i)
 
     def test_wrong_period_is_refused(self):
@@ -139,8 +144,7 @@ class DataTests(unittest.TestCase):
         self.assertEqual((happo["lat"], happo["lon"], happo["elevation_m"], happo["access"]), (36.69444, 137.78457, 2069.81, "mountaineering"))
         road = "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"     # 五合目と宝永山(利用者の決定)
         self.assertEqual({i: s["site_note"] for i, s in sites.items() if s["site_note"]},
-                         {"curated_ext:032": road, "viewpoint:5566208331": road, "test:須走口五合目": road,     # 須走口は 2026-12-17 その2(仮)
-                          "curated_ext:056": road})     # 乗鞍岳スカイライン(平湯峠)は外さず注意だけ(利用者の決定 2026-12-17 夜 D17)
+                         {"curated_ext:032": road, "viewpoint:5566208331": road, "test:須走口五合目": road})     # 須走口は 2026-12-17 その2(仮)。平湯峠は 2026-12-18 に注意から外す側へ
         hoei = sa.notes(sites["viewpoint:5566208331"]["access"], date(2026, 12, 19), sites["viewpoint:5566208331"]["site_note"])
         self.assertEqual(hoei, {"access_note": NOTE, "winter_note": sa.WINTER_NOTE, "site_note": road})
         self.assertEqual((yahiko["lat"], yahiko["lon"], yahiko["elevation_m"]), (37.70487, 138.80972, 594.17))
