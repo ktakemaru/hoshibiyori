@@ -172,6 +172,8 @@ CASUAL_RADIUS_KM = 250.0
 
 # フェリー・飛行機でしか行けない離島は、直線距離が近くても「気軽」から除外する。
 CASUAL_EXCLUDED_MUNICIPALITIES = ["神津島村", "三宅村", "八丈町", "佐渡市"]
+# 本土の市町村に属する離島は、地点の名前で持つ(佐久島は愛知県西尾市。市ごと除くと本土の地点まで離島になる)。利用者の決定 2026-12-17
+CASUAL_EXCLUDED_ISLAND_NAMES = ["佐久島"]
 
 # 車を停めてから徒歩30分を超えるような本格的な登山・縦走を要する地点。
 # 現時点ではcurated由来84件のうち判明している分のみ手動で列挙している網羅版
@@ -193,10 +195,15 @@ def distance_from_tokyo_km(lat: float, lon: float) -> float:
     return haversine_km(TOKYO_LAT, TOKYO_LON, lat, lon)
 
 
+def is_island(name: str, municipality: str) -> bool:
+    """フェリー・飛行機でしか行けない離島か(気軽コースの除外と同じ表)。"""
+    return name in CASUAL_EXCLUDED_ISLAND_NAMES or any(m in municipality for m in CASUAL_EXCLUDED_MUNICIPALITIES)
+
+
 def is_casual_site(name: str, municipality: str, lat: float, lon: float, requires_lift_access: bool = False) -> bool:
     if distance_from_tokyo_km(lat, lon) > CASUAL_RADIUS_KM:
         return False
-    if any(m in municipality for m in CASUAL_EXCLUDED_MUNICIPALITIES):
+    if is_island(name, municipality):
         return False
     if name in CASUAL_EXCLUDED_HIKE_NAMES:
         return False

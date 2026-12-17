@@ -446,7 +446,7 @@ ORDER_EMPTY = "答えの一覧の順(地図の番号): なし(雲が少ない地
 
 
 def order_line(names: list) -> str:
-    """先の夜を雲で選んだときの「答えの一覧の順」の 1 行(2026-12-12 昼)。3 晩先までの夜は出さない(night_rank の順のまま)。"""
+    """先の夜を雲で選んだときの「答えの一覧の順」の 1 行(2026-12-12 昼)。3 晩先までの夜は出さない(list_rank の順のまま)。"""
     if not names:
         return ORDER_EMPTY
     return "答えの一覧の順(地図の番号): " + " / ".join(f"{i} {n}" for i, n in enumerate(names, 1))

@@ -133,6 +133,7 @@ def _build_site(entry: dict) -> dict:
         "access": site_access.check_access(entry.get("access")),     # 行き方の区分(site_access.py。欄が無ければ None)
         "site_note": entry.get("site_note"),     # 地点ごとの注意の文(通行止めなど。欄が無ければ None。2026-12-17)
         "hide_in_winter": bool(entry.get("hide_in_winter")),     # 冬山の月の夜は一覧に出さない地点(site_access.access_on。2026-12-17)
+        "closed_period": site_access.check_period(entry.get("closed_period")),     # 道路・乗り物が止まる期間(その夜は一覧に出さない。2026-12-17)
         # classify_site_darkness.py(2026-09-07)がspots配列(curated由来)に事前計算した分類。
         # viewpoint_reference側には無いため未計算の地点はNone(まだ「night_view」と決めつけない)。
         "site_type": entry.get("site_type"),
