@@ -391,8 +391,10 @@ def _generate_report():
     return gr
 
 
-def _island_municipalities() -> set[str]:
-    return set(_generate_report().CASUAL_EXCLUDED_MUNICIPALITIES)  # 離島の定義は気軽コースの除外リストを正とする
+def _islands() -> set[str]:
+    """離島の市町村の名前と、離島の地点の名前。離島の定義は気軽コースの除外リストを正とする。"""
+    gr = _generate_report()
+    return set(gr.CASUAL_EXCLUDED_MUNICIPALITIES) | set(gr.CASUAL_EXCLUDED_ISLAND_NAMES)
 
 
 def card_tags(c: dict, course_id: str, casual_names: set[str], islands: set[str], notes: dict[str, str]) -> list[tuple[str, str]]:
@@ -401,7 +403,7 @@ def card_tags(c: dict, course_id: str, casual_names: set[str], islands: set[str]
     if course_id == "hardcore" and c["name"] not in casual_names:
         if c["distance_km"] > FAR_KM:
             tags.append(("far", f"遠征圏(東京から{FAR_KM}km超)"))
-        if c["municipality"] in islands:
+        if c["municipality"] in islands or c["name"] in islands:
             tags.append(("warn", "離島(フェリー)"))
     for key in ("access_note", "winter_note", "site_note"):     # 登山が必要・冬山・地点ごとの注意(レポートのカードにあるものだけ)
         if c.get(key):
@@ -814,7 +816,7 @@ def render_page(report: dict, nights: list[date], top: int, commentary: dict | N
                 stale_banner: str = "", weather: dict | None = None) -> str:
     casual_names = {c["name"] for c in next(x for x in report["courses"] if x["id"] == "casual")["candidates"]}
     casual_names |= {c["name"] for e in (report.get("night_tops") or {}).values() for c in e.get("casual") or []}
-    islands = _island_municipalities()
+    islands = _islands()
     gen = report["generated"].strftime("%Y-%m-%d %H:%M")
     nights_label = "・".join(day_label(n) for n in nights)
     heading = page_heading(report["generated"].date(), nights)

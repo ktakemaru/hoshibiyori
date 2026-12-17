@@ -46,6 +46,17 @@ class PickTests(unittest.TestCase):
         self.assertFalse(nq.is_near(*FAR, "山", "町"))
         self.assertFalse(nq.is_near(*NEAR, "浜", "神津島村"))
 
+    def test_sakushima_is_an_island_but_nishio_is_not(self):
+        """佐久島(愛知県西尾市)だけを離島に数える(利用者の決定 2026-12-17 D19)。週末ページの「離島」の札にも付く。"""
+        import weekend_page as wp
+        self.assertTrue(gr.is_island("佐久島", "西尾市"))
+        self.assertFalse(gr.is_island("三ヶ根山", "西尾市"))
+        self.assertFalse(gr.is_casual_site("佐久島", "西尾市", *NEAR))
+        card = {"score": None, "distance_km": 270, "name": "佐久島", "municipality": "西尾市"}
+        tags = lambda c: [t for _, t in wp.card_tags(c, "hardcore", set(), wp._islands(), {})]  # noqa: E731
+        self.assertIn("離島(フェリー)", tags(card))
+        self.assertNotIn("離島(フェリー)", tags(dict(card, name="三ヶ根山")))
+
 
 class MarkTests(unittest.TestCase):
     def records(self, n_far, n_near):
