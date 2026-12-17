@@ -101,6 +101,34 @@ class NightCalendarTests(unittest.TestCase):
                          {date(2027, 1, 3): None})
         self.assertLess(abs(hl["showers"][0]["peak_time"] - datetime(2027, 1, 4, 12, 34, tzinfo=JST)), timedelta(minutes=5))
 
+    def test_moon_rise_set_and_phase_marks(self):
+        """月の出・入りと、満月・新月の夜の印(2026-12-17 の H3)。満月は 12/24 10:28 JST(= 12/23 の夜)、新月は 1/8 05:24 JST(= 1/7 の夜)。"""
+        days = [date(2026, 12, 22), date(2026, 12, 23), date(2026, 12, 24), date(2027, 1, 7)]
+        g = self.doc(days, now=datetime(2026, 12, 17, 13, 0, tzinfo=JST))["calendar"]
+        self.assertEqual([(g[d.isoformat()]["moon"]["phase_event"] or {}).get("name") for d in days], [None, "満月", None, "新月"])
+        full = g["2026-12-23"]["moon"]
+        at = lambda x: datetime.fromisoformat(x["time"])  # noqa: E731
+        self.assertLess(abs(at(full["phase_event"]) - datetime(2026, 12, 24, 10, 28, tzinfo=JST)), timedelta(minutes=3))
+        self.assertGreater(full["illuminated_fraction"], 0.99)
+        self.assertLess(g["2027-01-07"]["moon"]["illuminated_fraction"], 0.01)
+        # 満月は日の入りのころに北東から出て、日の出のころに北西へ沈む。暗い時間帯はずっと出ている
+        self.assertEqual((at(full["rise"]).date(), at(full["set"]).date()), (date(2026, 12, 23), date(2026, 12, 24)))
+        self.assertTrue(45 < full["rise"]["az_deg"] < 90 and 270 < full["set"]["az_deg"] < 315)
+        self.assertEqual(full["up_intervals"], [{"start": g["2026-12-23"]["dark_start"], "end": g["2026-12-23"]["dark_end"]}])
+
+    def test_moon_near_a_planet_and_visible_planets(self):
+        """月と木星が近い夜(計算で探した 2026-12-27)。離角は 5 度以内・両方が地平線より上の時刻だけ。次の次の夜には無い。"""
+        g = self.doc([date(2026, 12, 27), date(2026, 12, 29)], now=datetime(2026, 12, 17, 13, 0, tzinfo=JST))["calendar"]
+        rows = g["2026-12-27"]["moon_conjunctions"]
+        self.assertEqual([x["id"] for x in rows], ["jupiter", "regulus"])          # 近い順
+        self.assertEqual([x["coordinates_unverified"] for x in rows], [False, True])
+        for x in rows:
+            self.assertTrue(0 < x["separation_deg"] <= sh.MOON_NEAR_DEG and x["alt_deg"] > 0 and x["moon_alt_deg"] > 0, x)
+            self.assertTrue(x["start"] <= x["closest_time"] <= x["end"])
+        self.assertEqual(g["2026-12-29"]["moon_conjunctions"], [])
+        self.assertEqual([p["id"] for p in g["2026-12-27"]["planets"]], ["venus", "mars", "jupiter", "saturn"])
+        self.assertTrue(all(p["peak_alt"] >= sh.PLANET_MIN_ALT_DEG for p in g["2026-12-27"]["planets"]))
+
 
 if __name__ == "__main__":
     unittest.main()

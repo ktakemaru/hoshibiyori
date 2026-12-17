@@ -2431,7 +2431,8 @@
       "ele": null,
       "municipality": "小山町",
       "origin": "test_site",
-      "horizon_profile": "step2_terrain/horizon_subashiri5_50km.csv"
+      "horizon_profile": "step2_terrain/horizon_subashiri5_50km.csv",
+      "site_note": "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"
     },
     {
       "id": "test:八ヶ岳南麓天文台",

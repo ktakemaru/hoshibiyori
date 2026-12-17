@@ -240,8 +240,50 @@
         "dark_end": {"$ref": "#/$defs/datetime_or_null"},
         "moon": {"type": "object", "required": ["illuminated_fraction", "up_intervals"],
                  "properties": {"illuminated_fraction": {"type": "number", "description": "暗い時間帯の真ん中の時刻の輝面比(0〜1)"},
-                                "up_intervals": {"type": "array", "description": "暗い時間帯のうち月が出ている時間帯"}}},
+                                "up_intervals": {"type": "array", "description": "暗い時間帯のうち月が出ている時間帯"},
+                                "rise": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/calendar_moon_event"}], "description": "この夜(正午〜翌日の正午)の月の出。間に無ければ null(2026-12-17 から)"},
+                                "set": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/calendar_moon_event"}], "description": "この夜の月の入り。前の日の昼すぎに沈むこともある(set が rise より前の時刻になる)。間に無ければ null(2026-12-17 から)"},
+                                "phase_event": {"anyOf": [{"type": "null"}, {"type": "object", "required": ["name", "time"],
+                                                "properties": {"name": {"enum": ["新月", "上弦", "満月", "下弦"]}, "time": {"$ref": "#/$defs/datetime_or_null"}}}],
+                                                "description": "満月・新月・上弦・下弦の瞬間がこの夜(正午〜翌日の正午)に入るときだけ。ほかの夜は null(2026-12-17 から)"}}},
+        "planets": {"type": "array", "items": {"$ref": "#/$defs/calendar_planet"}, "description": "この夜に高度 20 度以上で見える惑星。太陽の高度が -6 度より低い間だけを見る。無ければ空(2026-12-17 から)"},
+        "moon_conjunctions": {"type": "array", "items": {"$ref": "#/$defs/calendar_conjunction"}, "description": "月との離角が 5 度以内になる惑星・すばる・1等星。月と相手の両方が地平線より上で、太陽の高度が -6 度より低い間だけ。近い順。無ければ空(2026-12-17 から)"},
         "showers": {"type": "array", "items": {"$ref": "#/$defs/calendar_shower"}, "description": "極大の夜に近い順"}
+      }
+    },
+    "calendar_moon_event": {
+      "type": "object",
+      "required": ["time", "az_deg"],
+      "properties": {"time": {"$ref": "#/$defs/datetime_or_null"}, "az_deg": {"type": "number", "description": "方位(北 0・東 90)"}}
+    },
+    "calendar_planet": {
+      "type": "object",
+      "required": ["id", "name", "start", "end", "peak_time", "peak_az", "peak_alt"],
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "start": {"$ref": "#/$defs/datetime_or_null", "description": "高度 20 度以上の最初の時刻(15 分刻み)"},
+        "end": {"$ref": "#/$defs/datetime_or_null"},
+        "peak_time": {"$ref": "#/$defs/datetime_or_null", "description": "その間でいちばん高い時刻"},
+        "peak_az": {"type": "number"},
+        "peak_alt": {"type": "number"}
+      }
+    },
+    "calendar_conjunction": {
+      "type": "object",
+      "required": ["id", "name", "kind", "start", "end", "closest_time", "separation_deg", "az_deg", "alt_deg", "moon_alt_deg", "coordinates_unverified"],
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "kind": {"type": ["string", "null"], "description": "惑星・星・星団"},
+        "start": {"$ref": "#/$defs/datetime_or_null", "description": "離角が 5 度以内で見える最初の時刻(15 分刻み)"},
+        "end": {"$ref": "#/$defs/datetime_or_null"},
+        "closest_time": {"$ref": "#/$defs/datetime_or_null", "description": "見える間でいちばん近づく時刻(昼や地平線の下で近づく分は入らない)"},
+        "separation_deg": {"type": "number", "description": "closest_time の離角(度)"},
+        "az_deg": {"type": "number", "description": "closest_time の相手の方位"},
+        "alt_deg": {"type": "number", "description": "closest_time の相手の高度(平らな地平線)"},
+        "moon_alt_deg": {"type": "number"},
+        "coordinates_unverified": {"type": "boolean", "description": "相手の座標を星表と照らしていない"}
       }
     },
     "calendar_shower": {

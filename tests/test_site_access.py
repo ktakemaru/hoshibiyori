@@ -116,11 +116,21 @@ class DataTests(unittest.TestCase):
         self.assertEqual((happo["lat"], happo["lon"], happo["elevation_m"], happo["access"]), (36.69444, 137.78457, 2069.81, "mountaineering"))
         road = "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"     # 五合目と宝永山(利用者の決定)
         self.assertEqual({i: s["site_note"] for i, s in sites.items() if s["site_note"]},
-                         {"curated_ext:032": road, "viewpoint:5566208331": road})
+                         {"curated_ext:032": road, "viewpoint:5566208331": road, "test:須走口五合目": road})     # 須走口は 2026-12-17 その2(仮)
         hoei = sa.notes(sites["viewpoint:5566208331"]["access"], date(2026, 12, 19), sites["viewpoint:5566208331"]["site_note"])
         self.assertEqual(hoei, {"access_note": NOTE, "winter_note": sa.WINTER_NOTE, "site_note": road})
         self.assertEqual((yahiko["lat"], yahiko["lon"], yahiko["elevation_m"]), (37.70487, 138.80972, 594.17))
         self.assertEqual((sites["viewpoint:417314623"]["name"], sites["viewpoint:417314623"]["access"]), ("粟ヶ岳", None))
+
+    def test_source_list_agrees_on_corrected_places(self):
+        """利用者が確かめて直した地点は、元の一覧(curated_spots.json)にもあれば同じ名前・座標(2026-12-17 の H2)。"""
+        root = Path(ex.STARGAZING_SPOTS_PATH).parent
+        load = lambda f: {s["id"]: s for s in json.loads((root / f).read_text(encoding="utf-8"))["spots"]}  # noqa: E731
+        src, ans = load("curated_spots.json"), load("stargazing_spots.json")
+        fixed = [i for i, s in ans.items() if str(s.get("coordinate_source") or "").startswith("本人の確認")]
+        self.assertIn("curated:063", fixed)
+        for i in set(fixed) & set(src):
+            self.assertEqual([src[i][k] for k in ("name", "lat", "lon")], [ans[i][k] for k in ("name", "lat", "lon")], i)
 
     def test_every_access_has_a_reason(self):
         data = json.loads(ex.STARGAZING_SPOTS_PATH.read_text(encoding="utf-8"))
