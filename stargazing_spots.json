@@ -717,7 +717,15 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated049_50km.csv",
       "elevation_m": 1934.57,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-18",
+        "to": "04-20",
+        "reason": "美ヶ原へ上がる県道(美ケ原公園沖線・美ヶ原公園東餅屋線・美ヶ原公園西内線・美ヶ原公園線)の冬期交通不能(2026 年 11 月 18 日 11 時〜2027 年 4 月 20 日 11 時。長野県 規制一覧 R8.12.04 現在)",
+        "source": "https://www.pref.nagano.lg.jp/michikanri/infra/doro/joho/hiroba/documents/r8tokiheisa1204.pdf",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated:051",
@@ -799,7 +807,15 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated055_50km.csv",
       "elevation_m": 1891.0,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-18",
+        "to": "04-20",
+        "reason": "ビーナスライン(美ヶ原公園東餅屋線)ほか美ヶ原へ上がる県道の冬期交通不能(2026 年 11 月 18 日 11 時〜2027 年 4 月 20 日 11 時。長野県 規制一覧 R8.12.04 現在)",
+        "source": "https://www.pref.nagano.lg.jp/michikanri/infra/doro/joho/hiroba/documents/r8tokiheisa1204.pdf",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated:056",
@@ -815,7 +831,15 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated056_50km.csv",
       "elevation_m": 2112.78,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-19",
+        "to": "04-15",
+        "reason": "国道 299 号 麦草峠〜小海町千代里 7.7km の冬期交通不能(2026 年 11 月 19 日 11 時〜2027 年 4 月 15 日 11 時。長野県 冬期交通不能区間 規制一覧 R8.12.04 現在)",
+        "source": "https://www.pref.nagano.lg.jp/michikanri/infra/doro/joho/hiroba/documents/r8tokiheisa1204.pdf",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated:058",
@@ -1488,7 +1512,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1404.01,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-18",
+        "to": "04-20",
+        "reason": "美ヶ原へ上がる県道の冬期交通不能(2026 年 11 月 18 日 11 時〜2027 年 4 月 20 日 11 時。長野県 規制一覧 R8.12.04 現在)",
+        "source": "https://www.pref.nagano.lg.jp/michikanri/infra/doro/joho/hiroba/documents/r8tokiheisa1204.pdf",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する。王ヶ頭ホテルの宿泊者の送迎は確かめていない"
+      }
     },
     {
       "id": "curated_ext:004",
@@ -2067,7 +2099,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1308.9,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-06",
+        "to": "04-27",
+        "reason": "主要地方道 39 号 妙高高原公園線 杉野沢(五八木)〜笹ヶ峰 8.8km の冬期交通不能(2026 年 11 月 6 日 14 時から。解除は前の冬の実績 4 月 27 日)",
+        "source": "https://www.pref.niigata.lg.jp/site/jouetsu-seibi/1217354468498.html",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する。終わりの日は前の冬の実績"
+      }
     },
     {
       "id": "curated_ext:038",
@@ -2099,7 +2139,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 416.73,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-04",
+        "to": "06-30",
+        "reason": "国道 352 号 駒ノ湯入口〜銀山平(石抱橋)の冬期通行止め(2026 年 11 月 4 日 9 時から。解除は例年 6 月下旬)",
+        "source": "https://www.pref.niigata.lg.jp/site/uonuma-seibi/352toukiheisa.html",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する。終わりの日は「例年 6 月下旬」を末日で置いた"
+      }
     },
     {
       "id": "curated_ext:040",
@@ -2339,7 +2387,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1374.46,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-24",
+        "to": "04-16",
+        "reason": "伊吹山ドライブウェイの冬季閉鎖(2026 年 11 月 24 日〜2027 年 4 月 16 日予定)",
+        "source": "https://www.ibukiyama-driveway.jp/",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する。冬以外も夜は営業時間外で通れない時間がある"
+      }
     },
     {
       "id": "curated_ext:055",
@@ -2459,7 +2515,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1319.14,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-13",
+        "to": "05-31",
+        "reason": "有峰林道の供用期間外(令和 8 年度の供用期間 6 月 1 日〜11 月 12 日)",
+        "source": "https://www.pref.toyama.jp/1603/kendodukuri/shinrinkasen/shinrin/kj00009876/kj00009876-001-01.html",
+        "checked_on": "2026-12-18",
+        "note": "年によって日が前後する。供用期間中も夜 20 時〜6 時は一年中車で通れない"
+      }
     },
     {
       "id": "curated_ext:062",
