@@ -387,23 +387,16 @@ MAX_DATA_URIS = 150
 def page_weight(page: str) -> tuple[int, int]:
     """→ (UTF-8 のバイト数, data: URI の数)。"""
     return len(page.encode("utf-8")), len(re.findall(r'(?:src|href)="data:', page))
-_OWN_TAG = re.compile(r"<(/?)(\w+)([^>]*)>")
-_OWN_OK = {"a", "br", "small", "strong", "b", "em", "code", "span"}
+_OWN_OK = re.compile(r'</?(?:br|small|strong|b|em|code|span)>|<a href="https?://[^"<>\s]*">|</a>')
 
 
 def own_fragment(s: str) -> str:
     """レポート(自分たちの generate_report.py の出力)から写した HTML の断片。決まったタグ(a・br・small など)だけで、
     属性に on…= や javascript: が無く、a の href が http(s) のときだけ HTML のまま通す。それ以外は文字として escape する
-    (2026-12-20 指示書 biyori-auto 第1部の 8: レポートのファイルが書き換えられていても、スクリプトを持ち込ませない)。"""
-    for m in _OWN_TAG.finditer(s or ""):
-        tag, attrs = m.group(2).lower(), m.group(3)
-        if tag not in _OWN_OK or re.search(r"\bon\w+\s*=|javascript:|data:|style\s*=", attrs, re.I):
-            return esc(s)
-        if tag == "a" and m.group(1) == "":
-            href = re.search(r'href="([^"]*)"', attrs)
-            if href and not re.match(r"https?://", html.unescape(href.group(1))):
-                return esc(s)
-    return s
+    (2026-12-20 指示書 biyori-auto 第1部の 8: レポートのファイルが書き換えられていても、スクリプトを持ち込ませない)。
+    タグは決まった形そのものだけを認める(属性の中に > を入れて抜ける書き方も、形が違うので文字になる)。"""
+    rest = _OWN_OK.sub("", s or "")                       # 決まった形のタグ(属性なし、a は href="http(s)://…" だけ)を除いて
+    return esc(s) if ("<" in rest or ">" in rest) else s   # ほかに < > が残れば、全体を文字にする
 
 
 def _safe_url(u: str) -> str:
@@ -442,7 +435,7 @@ def card_tags(c: dict, course_id: str, casual_names: set[str], islands: set[str]
 
 def _lp_row(c: dict) -> str:
     """カードの光害の欄(相対指数ALRと順位)。"""
-    rank = f"暗い方から{c['alr_rank_pct']}%・" if c["alr_rank_pct"] is not None else ""
+    rank = f"暗い方から{esc(c['alr_rank_pct'])}%・" if c["alr_rank_pct"] is not None else ""
     return (f"<div><dt>光害(相対指数)</dt><dd>ALR {c['alr']:.2f}"
             f"<small>({rank}小さいほど暗い・絶対値ではない)</small></dd></div>")
 
@@ -867,7 +860,8 @@ def render_radar(report: dict, nights: list[date]) -> str:
             f'<div class="wk-radar-grid">{"".join(blocks)}</div></section>')
 
 
-RADAR_FOREIGN = re.compile(r'<iframe|<object|<embed|\ssrc="(?!data:)|javascript:', re.I)
+# 自分たちの出力かどうかの目印(書き換えの検出)。中身を安全にする仕組みではない
+RADAR_FOREIGN = re.compile(r'<iframe|<object|<embed|<link|\ssrc\s*=\s*["\']?(?!data:)|javascript:', re.I)
 RADAR_REJECTED = "レポートの地図の形が想定と違うため、地図を載せていません。"
 
 

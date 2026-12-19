@@ -66,11 +66,13 @@ class OwnFragments(unittest.TestCase):
         ok = '気象予報 <a href="https://open-meteo.com/">Open-Meteo</a>'
         self.assertEqual(wp.own_fragment(ok), ok)
         for bad in ('<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '<a href="javascript:alert(1)">x</a>',
-                    '<a href="https://x" onclick="y">x</a>', '<iframe src="https://x"></iframe>'):
+                    '<a href="https://x" onclick="y">x</a>', '<iframe src="https://x"></iframe>',
+                    '<a title="x>" onmouseover="alert(1)">x</a>', "<a href='https://x'>x</a>"):
             self.assertNotIn("<", wp.own_fragment(bad).replace("&lt;", ""), bad)
 
     def test_map_block_with_outside_loads_is_not_copied(self):
-        for bad in ('<iframe src="https://x"></iframe>', '<img src="https://x/a.png">', '<a href="javascript:x">'):
+        for bad in ('<iframe src="https://x"></iframe>', '<img src="https://x/a.png">', '<a href="javascript:x">',
+                    "<img src='https://x/a.png'>", "<img src=https://x/a.png>"):
             self.assertTrue(wp.RADAR_FOREIGN.search(bad), bad)
         self.assertFalse(wp.RADAR_FOREIGN.search('<svg><image href="data:image/png;base64,AA"/></svg><script>var a=1;</script>'))
 
