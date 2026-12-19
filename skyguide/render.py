@@ -158,14 +158,24 @@ def _conditions(data, comm) -> str:
     return f'  <section id="conditions">\n    <h2>この夜の条件</h2>\n    <div class="facts">\n{facts}\n    </div>\n{cbox}\n  </section>'
 
 
-def _cards(comm) -> str:
+SRC_LINE = "{m}月{d}日時点 ・ ホシビヨリ(予報: Open-Meteo)"     # 2026-12-20: カードの下の 1 行(ページの共通の決まり 4。日付は data の generated_at)
+FOOTER_SUMMARY = "出典・データについて"                          # 2026-12-20: 出典は折りたたむ(ページの共通の決まり 5)
+
+
+def src_line(data) -> str:
+    m = re.match(r"^\d{4}-(\d\d)-(\d\d)", str((data or {}).get("generated_at") or ""))
+    return f'<p class="srcline">{_e(SRC_LINE.format(m=int(m.group(1)), d=int(m.group(2))))}</p>' if m else ""
+
+
+def _cards(comm, data=None) -> str:
     out = []
+    src = src_line(data)
     for c in comm["cards"]:
         tags = "".join(f'<span class="tag {_e(t[1])}">{_e(t[0])}</span>' for t in c["tags"])
         items = "".join(f"<li>{_e(x)}</li>" for x in c["list"])
         out.append(f'      <article class="card" id="card-{_e(c["id"])}"><span class="when">{_e(c["when"])}</span><h3>{_e(c["title"])}</h3>'
                    f'<p>{_e(c["body"])}</p><ul>{items}</ul><div class="row">{tags}'
-                   f'<button type="button" data-card="{_e(c["id"])}">この構図を見る</button></div></article>')
+                   f'<button type="button" data-card="{_e(c["id"])}">この構図を見る</button></div>{src}</article>')
     lead = comm.get("cards_lead") or "「この構図を見る」を押すと、シミュレーターがその時刻と向きに切り替わります。画角はフルサイズ換算です。"
     return (f'  <section id="compositions">\n    <h2>狙える構図</h2>\n    <p class="lead">{_e(lead)}</p>\n'
             f'    <div class="cards" id="cards">\n' + "\n".join(out) + '\n    </div>\n  </section>')
@@ -187,7 +197,7 @@ def _tips(comm) -> str:
 
 def _footer(data) -> str:
     spans = "\n".join(f"    <span>{_e(x)}</span>" for x in list(data["attribution"]) + list(data["disclaimer"]))
-    return f'  <footer id="footer">\n{spans}\n  </footer>'
+    return (f'  <footer id="footer">\n  <details><summary>{_e(FOOTER_SUMMARY)}</summary>\n{spans}\n  </details>\n  </footer>')
 
 
 def render_html(data: dict, commentary: dict) -> str:
@@ -197,7 +207,7 @@ def render_html(data: dict, commentary: dict) -> str:
         "TITLE": _e(commentary.get("title") or f'{data["spot"]["name"]} 星空ガイド'),
         "CSS": (_PKG / "sky_guide.css").read_text(encoding="utf-8"),
         "HEADER": _header(data, commentary), "CONDITIONS": _conditions(data, commentary),
-        "SPOT": _e(data["spot"]["name"]), "CARDS": _cards(commentary), "MOUNTAINS": _mountains(commentary),
+        "SPOT": _e(data["spot"]["name"]), "CARDS": _cards(commentary, data), "MOUNTAINS": _mountains(commentary),
         "TIPS": _tips(commentary), "FOOTER": _footer(data),
         "DATA_JSON": embed_json(data), "COMMENTARY_JSON": embed_json(commentary),
         "JS": (_PKG / "sky_guide.js").read_text(encoding="utf-8").replace("</script", "<\\/script"),

@@ -1679,6 +1679,7 @@ def render_html(target, generated_at, all_nights, night_icons, regimes, msm_inde
   {tier3}
   {few_note_html}
   <footer class="page-footer">
+    <details><summary>出典・データについて</summary>
     <p class="attribution">出典・データ提供:
     気象予報 <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>、気象庁MSM・ECMWF IFSの数値予報を配信。雲量を加工して視界遮蔽雲量を算出) ・
     地形 <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院 地理院タイル(標高タイル)</a>を加工して作成 ・
@@ -1689,6 +1690,7 @@ def render_html(target, generated_at, all_nights, night_icons, regimes, msm_inde
     天体位置 JPL DE421 暦(Skyfield経由)。</p>
     <p class="attribution">本レポートは数値予報データを個人の星景撮影計画のために整理・表示したものであり、
     気象庁その他の機関による予報・警報ではありません。気圧面別の雲量は相対湿度からの近似値です。</p>
+    </details>
   </footer>
 </div>
 </body>
@@ -1700,14 +1702,14 @@ CSS = """
 :root {
   --bg: #f5f2ea; --surface: #ffffff; --surface-alt: #ebe6d8;
   --text: #1c1e2e; --text-muted: #666a80; --border: #ddd6c4;
-  --accent: #3d3178; --accent-soft: #ece8f9; --gold: #a8752e;
+  --accent: #2E3A6B; --accent-soft: #E6E9F3; --gold: #a8752e;   /* 星の色(ページの共通の決まり 1。2026-12-20。もとは #3d3178) */
   --shadow: 0 1px 2px rgba(28,30,46,.06), 0 4px 14px rgba(28,30,46,.05);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0e0f1c; --surface: #171a2c; --surface-alt: #1f2340;
     --text: #eae8f3; --text-muted: #9a9dbb; --border: #2b2f4d;
-    --accent: #ab9de6; --accent-soft: #262a4d; --gold: #dcae66;
+    --accent: #9AA8E0; --accent-soft: #262a4d; --gold: #dcae66;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
   }
 }
