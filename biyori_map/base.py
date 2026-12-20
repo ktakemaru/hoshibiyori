@@ -1,6 +1,7 @@
 """ビヨリの地図を描く部品(Python の標準ライブラリだけ。通信しない。同じ入力なら同じ出力)。
 
 正本はビヨリコンシェル(ktakemaru/biyori-concierge)の concierge/map.py・concierge/map_html.py(commit 791061d、PR #34)。
+星空のマークの台の色だけ、2026-12-20 に正本と一緒に #2E3A6B に直した(本人の決定。正本 commit 8663c50、ブランチ fix/star-mark-color)。
 「各ビヨリは単体で動く」方針なので、コンシェルから読み込まず、描く部分だけを 2026-12-08 に写した。
 写したもの: マークの絵(山・星空・出発地)、色、縦横の比、位置の計算、陸地の形の描き方、文字の幅の目安、ラベルの置き方、
 近すぎるマークを離す計算、マークを縮めて縁を付ける描き方、雲のマス。
@@ -15,7 +16,8 @@ from html import escape
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent / "data"
-SOURCE = {"repo": "ktakemaru/biyori-concierge", "commit": "791061d", "copied_on": "2026-12-08"}
+SOURCE = {"repo": "ktakemaru/biyori-concierge", "commit": "791061d", "copied_on": "2026-12-08",
+          "stars_color": {"commit": "8663c50", "copied_on": "2026-12-20"}}
 
 W, H = 380, 416                                   # 図の大きさ(正本の動かせる地図と同じ)
 FX0, FX1, FY0, FY1 = 10.0, 370.0, 8.0, 408.2      # 枠(角の丸み 8)
@@ -34,7 +36,7 @@ CLOUD_OPACITY = {1: 0.34, 2: 0.66}
 
 MARKS = {
     "mountain": '<circle r="12" fill="#FFFFFF" stroke="#5F5E5A" stroke-width="1"/><path d="M-9,6 L-3,-7 L1,0 L4,-4 L9,6 Z" fill="#4E8A6A"/><path d="M-3,-7 L-1.4,-4.2 L-2.6,-5 L-3.4,-3.9 L-4.8,-3.1 Z" fill="#FFFFFF" stroke="#4E8A6A" stroke-width="0.4"/>',
-    "stars": '<circle r="12" fill="#26215C" stroke="#26215C" stroke-width="1"/><polygon points="0.0,-7.5 1.9,-2.6 7.1,-2.3 3.0,1.0 4.4,6.1 0.0,3.2 -4.4,6.1 -3.0,1.0 -7.1,-2.3 -1.9,-2.6" fill="#F6C945"/>',
+    "stars": '<circle r="12" fill="#2E3A6B" stroke="#2E3A6B" stroke-width="1"/><polygon points="0.0,-7.5 1.9,-2.6 7.1,-2.3 3.0,1.0 4.4,6.1 0.0,3.2 -4.4,6.1 -3.0,1.0 -7.1,-2.3 -1.9,-2.6" fill="#F6C945"/>',
     "origin": '<circle r="6" fill="#FFFFFF" stroke="#2C2C2A" stroke-width="1.5"/><circle r="2.2" fill="#2C2C2A"/>',
 }
 

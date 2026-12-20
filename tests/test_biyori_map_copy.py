@@ -1,13 +1,15 @@
 """地図を描く部品(biyori_map)の確かめ(通信なし)。
 
 fingerprint: マークの絵・色・縦横の比を 1 つの文字列にした sha256。ビヨリコンシェルの正本(791061d の concierge/map.py・map_html.py)から
-同じ手順で取った値と同じ。ヤマビヨリとホシビヨリの写しは、この値が同じでなければならない(正本を変えたら、両方の写しとこの値を直す)。"""
+同じ手順で取った値と同じ。ヤマビヨリとホシビヨリの写しは、この値が同じでなければならない(正本を変えたら、両方の写しとこの値を直す)。
+2026-12-20: 星空のマークの台の色を正本(コンシェル 8663c50)と一緒に #2E3A6B に直したので値を変えた(本人の決定。もとは 56571ccf…c938)。
+ヤマビヨリの写しは、まだもとの色(もとの値)のまま。"""
 import math
 import unittest
 
 from biyori_map import base as B
 
-CANONICAL_FINGERPRINT = "56571ccf7730c827db0b66334bca19af19627b838b0d2d6236ee17561d48c938"
+CANONICAL_FINGERPRINT = "04569a1b22f8e5054b99b7284380cc7e3b6b227f24f256550f09222918b9e67a"
 
 
 class Copy(unittest.TestCase):
