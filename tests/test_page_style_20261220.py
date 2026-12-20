@@ -184,6 +184,69 @@ class FollowupEmbed(unittest.TestCase):
         self.assertEqual((light, none), ('<p>軽いページ</p>', []))
 
 
+class FollowupShrink(unittest.TestCase):
+    """2026-12-20 本人の決定 4: 重さの上限を超えたら、まず画像を縮めて残す。縮めても超えるときだけ外す。"""
+
+    @staticmethod
+    def png(seed, side=600):
+        import random
+        from io import BytesIO
+        from PIL import Image
+        im = Image.frombytes("L", (side, side), random.Random(seed).randbytes(side * side)).convert("RGB")
+        out = BytesIO()
+        im.save(out, "PNG")
+        return out.getvalue()
+
+    @staticmethod
+    def fig(data, src, alt, cap):
+        import base64
+        u = "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+        return (f'\n<figure class="wmap-card">\n<img src="{u}" data-src="{src}" alt="{alt}" loading="lazy">'
+                f'\n<figcaption>{cap}<br>雲域の割合 10%</figcaption>\n</figure>')
+
+    FOOT = '<footer class="page-footer"><details><summary>出典・データについて</summary></details></footer>'
+
+    def page(self, figs, total):
+        body = '<div class="wmap-row">' + "".join(figs) + '</div>'
+        pad = total - gr.page_weight(body + self.FOOT)[0]
+        return body + "<!--" + "x" * (pad - 7) + "-->" + self.FOOT
+
+    def test_heavy_page_keeps_shrunk_images(self):
+        hw = self.fig(self.png(1), "h/現在.png", "気象衛星ひまわり赤外画像(現在)", "現在(2026-12-19 09:40 JST)")
+        page = self.page([hw], gr.MAX_BYTES + 50_000)
+        self.assertIn("<!--xx", page)
+        self.assertGreater(gr.page_weight(page)[0], gr.MAX_BYTES)
+        out, dropped = gr.fit_weight(page)
+        self.assertEqual(dropped, [])                                              # 外さない
+        self.assertLessEqual(gr.page_weight(out)[0], gr.MAX_BYTES)
+        self.assertIn('<img src="data:image/jpeg;base64,', out)                    # 縮めた JPEG で残る
+        self.assertIn('data-src="h/現在.png" alt="気象衛星ひまわり赤外画像(現在)"', out)   # 元のパスは変えない
+        self.assertNotIn("省きました", out)                                        # 縮めただけなら注記しない
+
+    def test_himawari_is_shrunk_before_the_weather_map(self):
+        wm = self.fig(self.png(2, 400), "w/jma_weathermap_now.png", "JMA地上天気図(実況)", "実況")
+        hw = self.fig(self.png(3, 400), "h/現在.png", "気象衛星ひまわり赤外画像(現在)", "現在(2026-12-19 09:40 JST)")
+        page = self.page([wm, hw], gr.MAX_BYTES + 50_000)
+        self.assertIn("<!--xx", page)                                              # 画像のほかに詰め物がある(上限を 5 万バイトだけ超える)
+        out, dropped = gr.fit_weight(page)
+        self.assertEqual(dropped, [])
+        self.assertIn('<img src="data:image/png;base64,', out)                     # 天気図はそのまま
+        self.assertRegex(out, r'<img src="data:image/jpeg;base64,[^"]+" data-src="h/現在.png"')
+
+    def test_too_heavy_even_after_shrinking_drops_the_image(self):
+        hw = self.fig(self.png(4), "h/現在.png", "気象衛星ひまわり赤外画像(現在)", "現在(2026-12-19 09:40 JST)")
+        base = gr.page_weight(hw)[0]
+        out, dropped = gr.fit_weight(self.page([hw], gr.MAX_BYTES + base - 1000))   # 画像を除いても上限まで 1000 バイトしかない
+        self.assertEqual(dropped, ["現在(2026-12-19 09:40 JST)"])
+        self.assertLessEqual(gr.page_weight(out)[0], gr.MAX_BYTES)
+        self.assertNotIn("data:image", out)
+        self.assertIn("※ ページの重さの上限(1.5MB)のため、次の画像を省きました: 現在(2026-12-19 09:40 JST)。", out)
+
+    def test_unreadable_images_are_left_as_they_are(self):
+        page = '<img src="data:image/png;base64,QUFB" data-src="h/x.png" alt="気象衛星ひまわり赤外画像(現在)">'
+        self.assertEqual(gr.shrink_images(page + "x" * gr.MAX_BYTES), (page + "x" * gr.MAX_BYTES, []))
+
+
 class FollowupSrcLine(T.Base):
     def test_explore_report_has_a_source_line_under_the_tables_and_weather_after_cards(self):
         page = T.build_html(weather_map_html=self.wmap_block(self.images))

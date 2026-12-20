@@ -1530,6 +1530,8 @@ MAX_DATA_URIS = 150
 IMG_DROP_NOTE = "ページの重さの上限(1.5MB)のため、次の画像を省きました: {caps}。"
 _IMG_RE = re.compile(r'<img src="([^"]+)" alt="([^"]*)"')
 _IMG_MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
+SHRINK_STEPS = ((1.0, 80), (0.8, 70), (0.65, 60), (0.5, 50))   # 重さの上限を超えたときに縮める段 (倍率, JPEG の画質)。2026-12-20 本人の決定 4
+_DATA_IMG_RE = re.compile(r'<img src="data:([^;"]+);base64,([^"]+)" data-src="([^"]*)" alt="([^"]*)"')
 _HIMAWARI_FIG_RE = re.compile(r'\s*<figure class="wmap-card">\s*<img src="data:[^"]*" data-src="[^"]*" alt="気象衛星ひまわり[^"]*"[^>]*>'
                               r'\s*<figcaption>(.*?)<br>.*?</figure>', re.S)
 
@@ -1557,9 +1559,72 @@ def page_weight(page: str) -> tuple[int, int]:
     return len(page.encode("utf-8")), page.count('="data:')
 
 
+def _fits(page: str) -> bool:
+    size, n = page_weight(page)
+    return size <= MAX_BYTES and n <= MAX_DATA_URIS
+
+
+def _shrink_bytes(raw: bytes, scale: float, quality: int) -> bytes | None:
+    """画像を縮めた JPEG にする(Pillow)。読めない画像は None(縮めずに、今までどおり外す方へ回す)。"""
+    try:
+        from io import BytesIO
+        from PIL import Image
+        with Image.open(BytesIO(raw)) as im:
+            im.load()
+            if im.mode in ("RGBA", "LA", "P"):
+                im = im.convert("RGBA")
+                bg = Image.new("RGB", im.size, (255, 255, 255))
+                bg.paste(im, mask=im.getchannel("A"))
+                im = bg
+            elif im.mode != "RGB":
+                im = im.convert("RGB")
+            if scale < 1.0:
+                im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
+            out = BytesIO()
+            im.save(out, "JPEG", quality=quality, optimize=True)
+            return out.getvalue()
+    except Exception:
+        return None
+
+
+def shrink_images(page: str) -> tuple[str, list[str]]:
+    """重さの上限を超えたら、埋め込んだ画像を縮めて(大きさ・画質を下げた JPEG にして)入れ直す(2026-12-20 本人の決定 4)。
+    ひまわりを先に、天気図はあとに、SHRINK_STEPS の段を順に強めて、上限に入ったところで止める。元より重くなる画像・読めない画像は
+    そのまま。data-src(元の相対パス)は変えない。縮めた画像は中身が同じなので注記しない。返り値は (ページ, 縮めた画像の alt)。"""
+    import base64
+    if _fits(page):
+        return page, []
+    originals, himawari = {}, set()
+    for m in _DATA_IMG_RE.finditer(page):
+        originals.setdefault(m.group(3), (m.group(1), base64.b64decode(m.group(2))))
+        if html.unescape(m.group(4)).startswith("気象衛星ひまわり"):
+            himawari.add(m.group(3))
+    groups = ([s for s in originals if s in himawari], [s for s in originals if s not in himawari])
+    chosen, trial = {}, page
+    for group in groups:
+        for scale, quality in SHRINK_STEPS:
+            for src in group:
+                small = _shrink_bytes(originals[src][1], scale, quality)
+                if small is not None and len(small) < len(originals[src][1]):
+                    chosen[src] = small
+
+            def sub(m):
+                src = m.group(3)
+                if src not in chosen:
+                    return m.group(0)
+                data = base64.b64encode(chosen[src]).decode("ascii")
+                return f'<img src="data:image/jpeg;base64,{data}" data-src="{src}" alt="{m.group(4)}"'
+            trial = _DATA_IMG_RE.sub(sub, page)
+            if _fits(trial):
+                return trial, [m.group(4) for m in _DATA_IMG_RE.finditer(trial) if m.group(3) in chosen]
+    return trial if chosen else page, [m.group(4) for m in _DATA_IMG_RE.finditer(trial if chosen else page) if m.group(3) in chosen]
+
+
 def fit_weight(page: str) -> tuple[str, list[str]]:
-    """重さの上限を超えたら、ひまわりの画像をページの上から(古いコマから)外し、外した所と出典の欄に注記する。
-    天気図は外さない(週末ページの照合に 3 枚とも要る)。返り値は (ページ, 外した画像の見出し)。"""
+    """重さの上限を超えたら、まず画像を縮めて入れ直す(shrink_images)。それでも超えるときだけ、ひまわりの画像をページの上から
+    (古いコマから)外し、外した所と出典の欄に注記する。天気図は外さない(週末ページの照合に 3 枚とも要る)。
+    返り値は (ページ, 外した画像の見出し)。"""
+    page, _ = shrink_images(page)
     dropped, at = [], None
     while True:
         size, n = page_weight(page)
