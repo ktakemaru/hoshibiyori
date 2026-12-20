@@ -184,13 +184,16 @@ class FollowupEmbed(unittest.TestCase):
         self.assertEqual((light, none), ('<p>軽いページ</p>', []))
 
 
-class FollowupSrcLine(unittest.TestCase):
+class FollowupSrcLine(T.Base):
     def test_explore_report_has_a_source_line_under_the_tables_and_weather_after_cards(self):
-        page = T.build_html()
-        self.assertIn('<p class="srcline">', page)
-        self.assertRegex(page, r'<p class="srcline">\d+月\d+日時点 ・ ホシビヨリ\(予報: Open-Meteo\)</p>')
-        if '<div class="wmap-block">' in page:
-            self.assertLess(page.index("気軽コース"), page.index('<div class="wmap-block">'))
+        page = T.build_html(weather_map_html=self.wmap_block(self.images))
+        line = '<p class="srcline">10月17日時点 ・ ホシビヨリ(予報: Open-Meteo)</p>'
+        self.assertEqual(page.count(line), 2)                                     # 気軽コース・硬派コースの表の下
+        wmap = page.index('<div class="wmap-block">')
+        self.assertLess(page.index("気軽コース TOP"), page.index(line))
+        self.assertLess(page.index(line), page.index("硬派コース TOP"))
+        self.assertLess(page.index("硬派コース TOP"), wmap)                       # 地図・地点の表 → 天気の概況
+        self.assertLess(page.rindex(line), wmap)
 
 
 if __name__ == "__main__":
