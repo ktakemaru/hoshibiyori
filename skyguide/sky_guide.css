@@ -6,11 +6,11 @@
   --fg: #172036;
   --muted: #566180;
   --line: #ccd4e4;
-  --accent: #2c5fc4;
+  --accent: #2E3A6B;   /* 星の色(ページの共通の決まり 1。2026-12-20。もとは #2c5fc4) */
   --accent-ink: #ffffff;
   --warm: #9a6a12;
   --good: #1f7a4d;
-  --warn: #a35a00;
+  --warn: #B5452F;    /* 注意は赤系(共通の決まり 3。2026-12-20。もとは #a35a00) */
   --font-display: "BIZ UDPMincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
   --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
@@ -18,12 +18,12 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0b1020; --panel: #121a2e; --panel-2: #1a2440; --fg: #e7ebf5; --muted: #98a3c0; --line: #28345a;
-    --accent: #8fb6ff; --accent-ink: #0b1020; --warm: #e6c07a; --good: #6fd19f; --warn: #f0b36a; color-scheme: dark;
+    --accent: #9AA8E0; --accent-ink: #0b1020; --warm: #e6c07a; --good: #6fd19f; --warn: #F0A08C; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0b1020; --panel: #121a2e; --panel-2: #1a2440; --fg: #e7ebf5; --muted: #98a3c0; --line: #28345a;
-  --accent: #8fb6ff; --accent-ink: #0b1020; --warm: #e6c07a; --good: #6fd19f; --warn: #f0b36a; color-scheme: dark;
+  --accent: #9AA8E0; --accent-ink: #0b1020; --warm: #e6c07a; --good: #6fd19f; --warn: #F0A08C; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.75;
@@ -50,7 +50,7 @@ section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .cloud { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 96px; }
 .bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 100%; min-width: 0; }
-.bar i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--warn); min-height: 2px; }
+.bar i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--warm); min-height: 2px; }   /* 雲量の棒(注意ではないので赤系の --warn から外した。2026-12-20) */
 .bar i.ok { background: var(--good); }
 .bar span { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 .hours { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); text-align: center; }
@@ -117,3 +117,9 @@ footer { font-size: 12px; color: var(--muted); line-height: 1.7; border-top: 1px
   .tablewrap td:nth-child(4)::before { content: "この夜の空"; }
   .tablewrap td.n:nth-child(2) { white-space: normal; }
 }
+
+/* 2026-12-20(ページの共通の決まり): カードの下の「時点 ・ 発信元」と、折りたたむ出典 */
+.srcline { font-size: 11px; color: var(--muted); margin: 6px 0 0; }
+footer details { display: flex; flex-direction: column; gap: 6px; }
+footer details summary { cursor: pointer; font-weight: 600; }
+footer details span { display: block; }

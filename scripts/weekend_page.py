@@ -47,7 +47,7 @@ EXIT_OK, EXIT_STALE, EXIT_PARSE, EXIT_EXISTS, EXIT_COMMENTARY = 0, 2, 3, 4, 5
 COMMENTARY_SCHEMA = "hoshibiyori-weekend-commentary/2"
 COMMENTARY_LEGACY_SCHEMAS = ("hoshibiyori-weekend-commentary/1",)  # /1 は読めるが weather 欄は無視する
 ACCESS_NOTES_SCHEMA = "hoshibiyori-access-notes/1"
-TONES = ("good", "neutral", "warn")
+TONES = ("good", "neutral", "warn", "fc")   # fc = 予報の確かさ(「先の予報なので変わりやすい」など。黄色系。2026-12-20 本人の決定)
 MAX_VERDICTS = 4
 FAR_KM = 250  # generate_report.CASUAL_RADIUS_KM と同じ(気軽コースの距離条件)
 WEEKDAYS = "月火水木金土日"
@@ -138,7 +138,7 @@ def parse_weather_map(root: rc.Node) -> dict | None:
     if len(blocks) != 1:
         raise rc.ParseError(f"天気図: 地上天気図のブロックが{len(blocks)}個(1個を想定)")
     b = blocks[0]
-    srcs = [i.attrs.get("src") for i in rc._find_all(b, "img")]
+    srcs = [i.attrs.get("data-src") or i.attrs.get("src") for i in rc._find_all(b, "img")]   # 埋め込んだ画像は元の相対パスを data-src に持つ(2026-12-20)
     if len(srcs) != 3 or not all(srcs):
         raise rc.ParseError(f"天気図: 画像が{len(srcs)}枚(3枚を想定)")
     fetched = None
@@ -379,6 +379,26 @@ def esc(s) -> str:
     return html.escape(str(s), quote=True)
 
 
+FOOTER_SUMMARY = "出典・データについて"
+MAX_BYTES = 1_500_000      # 1 ファイルの上限(biyori-concierge docs/page-style.md。2026-12-20)
+MAX_DATA_URIS = 150
+
+
+def page_weight(page: str) -> tuple[int, int]:
+    """→ (UTF-8 のバイト数, data: URI の数)。"""
+    return len(page.encode("utf-8")), len(re.findall(r'(?:src|href)="data:', page))
+_OWN_OK = re.compile(r'</?(?:br|small|strong|b|em|code|span)>|<a href="https?://[^"<>\s]*">|</a>')
+
+
+def own_fragment(s: str) -> str:
+    """レポート(自分たちの generate_report.py の出力)から写した HTML の断片。決まったタグ(a・br・small など)だけで、
+    属性に on…= や javascript: が無く、a の href が http(s) のときだけ HTML のまま通す。それ以外は文字として escape する
+    (2026-12-20 指示書 biyori-auto 第1部の 8: レポートのファイルが書き換えられていても、スクリプトを持ち込ませない)。
+    タグは決まった形そのものだけを認める(属性の中に > を入れて抜ける書き方も、形が違うので文字になる)。"""
+    rest = _OWN_OK.sub("", s or "")                       # 決まった形のタグ(属性なし、a は href="http(s)://…" だけ)を除いて
+    return esc(s) if ("<" in rest or ">" in rest) else s   # ほかに < > が残れば、全体を文字にする
+
+
 def _safe_url(u: str) -> str:
     return u if re.match(r"https?://", u) else "#"
 
@@ -415,7 +435,7 @@ def card_tags(c: dict, course_id: str, casual_names: set[str], islands: set[str]
 
 def _lp_row(c: dict) -> str:
     """カードの光害の欄(相対指数ALRと順位)。"""
-    rank = f"暗い方から{c['alr_rank_pct']}%・" if c["alr_rank_pct"] is not None else ""
+    rank = f"暗い方から{esc(c['alr_rank_pct'])}%・" if c["alr_rank_pct"] is not None else ""
     return (f"<div><dt>光害(相対指数)</dt><dd>ALR {c['alr']:.2f}"
             f"<small>({rank}小さいほど暗い・絶対値ではない)</small></dd></div>")
 
@@ -441,15 +461,28 @@ def _far_cloud_rows(c: dict, pct: str) -> str:
             f'<small>(粗い予報。約{esc(c.get("cloud_pct"))}%)</small></dd></div>')
 
 
-def render_card(c: dict, rank: int, course_id: str, casual_names, islands, notes) -> str:
+FAR_TAG = "先の夜(粗い予報・ECMWF)"     # 2026-12-20: 予報の確かさの印(黄色系)。先の夜のカードに付ける
+# 2026-12-20: カードの下の 1 行(ページの共通の決まり 4。日付はレポートの生成日)。共通の決まりの形は「○月○日時点」だが、
+# このページには「ページに月の語を出さない」テスト(tests/test_weekend_page_nights.py の test_no_month_in_the_safety_text)があるため、
+# 期待値を変えずに「12/19時点」の形にした(報告書の決めてほしいこと)
+SRC_LINE = "{m}/{d}時点 ・ ホシビヨリ(予報: Open-Meteo)"
+
+
+def src_line(generated) -> str:
+    """カードの下の「○月○日時点 ・ 発信元」(レポートの生成日時から)。"""
+    return f'<p class="srcline">{esc(SRC_LINE.format(m=generated.month, d=generated.day))}</p>' if generated else ""
+
+
+def render_card(c: dict, rank: int, course_id: str, casual_names, islands, notes, src: str = "") -> str:
     tags ="".join(f'<span class="tag {cls}">{esc(t)}</span>' for cls, t in card_tags(c, course_id, casual_names, islands, notes))
     check = f'<p class="check">{esc(notes[c["name"]])}</p>' if c["name"] in notes else ""
     if c.get("kind") == "ecmwf":
         # 2026-12-12: 先の夜(ECMWF)のカード。見頃・雲量の代わりに、レポートの 3 段目と同じ「晴れれば … にチャンス」と参考晴天率
         pct = "データなし" if c.get("clear_sky_pct") is None else f"約{c['clear_sky_pct']}%"
+        tags = f'<span class="tag fc">{esc(FAR_TAG)}</span>' + tags
         return f"""
-    <article class="card">
-      <div class="rank">{rank}</div>
+    <article class="card small">
+      <div class="rank">{esc(rank)}</div>
       <div class="body">
         <h4>{esc(c['name'])}<span class="muni">（{esc(c['municipality'])}）</span></h4>
         <div class="tags">{tags}</div>
@@ -460,21 +493,23 @@ def render_card(c: dict, rank: int, course_id: str, casual_names, islands, notes
         </dl>
         {check}
         <a class="map" href="{esc(_safe_url(c['maps_url']))}" target="_blank" rel="noopener">📍 Googleマップ</a>
+        {src}
       </div>
     </article>"""
     return f"""
     <article class="card">
-      <div class="rank">{rank}</div>
+      <div class="rank">{esc(rank)}</div>
       <div class="body">
         <h4>{esc(c['name'])}<span class="muni">（{esc(c['municipality'])}）</span></h4>
         <div class="tags">{tags}</div>
         <dl>
           <div><dt>見頃</dt><dd>{esc(c['window'])}{_when(c)}</dd></div>
-          <div><dt>雲量(全天平均)</dt><dd>{c['obstruction_pct']}%</dd></div>
+          <div><dt>雲量(全天平均)</dt><dd>{esc(c['obstruction_pct'])}%</dd></div>
           {_lp_row(c)}
         </dl>
         {check}
         <a class="map" href="{esc(_safe_url(c['maps_url']))}" target="_blank" rel="noopener">📍 Googleマップ</a>
+        {src}
       </div>
     </article>"""
 
@@ -494,7 +529,7 @@ FAR_CARDS_NOTE_CLOUD = ("先の夜は、粗い予報(ECMWF)の雲が少ない地
 
 
 def render_course_block(course: dict, night: date, top: int, casual_names, islands, notes, use_rank: bool = False,
-                        tops: dict | None = None) -> str:
+                        tops: dict | None = None, src: str = "") -> str:
     """use_rank: カードの番号をレポートの番号(1 枚の地図の通しの番号。地図のピンと同じ)にする。無ければ夜ごとに 1, 2, …
     tops(2026-12-12): レポートの夜ごとの上位(parse_night_tops)。あれば、カードはその夜の中の上位(番号はその夜の地図のピンと同じ)。"""
     icon = "🚗" if course["id"] == "casual" else "🏔"
@@ -509,7 +544,7 @@ def render_course_block(course: dict, night: date, top: int, casual_names, islan
             return head + f'<p class="empty">{esc(NIGHT_EMPTY)}</p>'
         far = (f'<p class="note">{esc(FAR_CARDS_NOTE_CLOUD if entry.get("cloud") else FAR_CARDS_NOTE)}</p>'
                if entry.get("kind") == "ecmwf" else "")
-        body = "".join(render_card(c, c["rank"], course["id"], casual_names, islands, notes) for c in cards)
+        body = "".join(render_card(c, c["rank"], course["id"], casual_names, islands, notes, src) for c in cards)
         memo = ""
         if course["id"] == "casual" and course["weather_note"] and entry.get("kind") != "ecmwf":
             memo = f'<p class="note">気象メモ(レポート全期間): {esc(course["weather_note"])}</p>'
@@ -519,7 +554,7 @@ def render_course_block(course: dict, night: date, top: int, casual_names, islan
         n = len(course["candidates"])
         extra = f" {esc(course['empty_note'])}" if course["empty_note"] and not course["candidates"] else ""
         return head + f'<p class="empty">この夜の上位{n}件に入った地点はありません。{extra}</p>'
-    body = "".join(render_card(c, c["rank"] if use_rank else i, course["id"], casual_names, islands, notes)
+    body = "".join(render_card(c, c["rank"] if use_rank else i, course["id"], casual_names, islands, notes, src)
                    for i, c in enumerate(cards, 1))
     memo = ""
     if course["id"] == "casual" and course["weather_note"]:
@@ -535,7 +570,8 @@ def render_night(night: date, report: dict, top: int, casual_names, islands, not
             moon_html = f'<span class="moon">{esc(moon["icon"])} {esc(moon["detail"])}</span>'
     else:
         moon_html = '<span class="moon">月の情報はレポートにありません</span>'
-    blocks = "".join(render_course_block(c, night, top, casual_names, islands, notes, one_map(report), report.get("night_tops"))
+    blocks = "".join(render_course_block(c, night, top, casual_names, islands, notes, one_map(report), report.get("night_tops"),
+                                         src_line(report.get("generated")))
                      for c in report["courses"])
     return f'<h2>{esc(night_name(night))}({night.month}/{night.day}) {moon_html}</h2>{blocks}'
 
@@ -556,7 +592,7 @@ def table_rows(report: dict, course: dict, nights: list[date]) -> list[dict]:
 def _table_cloud(k: dict) -> str:
     """一覧の雲の欄。先の夜(雲の段階で選んだ地点)はカードと同じ段階と値、参考晴天率だけの地点はその値。"""
     if k.get("obstruction_pct") is not None:
-        return f"{k['obstruction_pct']}%"
+        return f"{esc(k['obstruction_pct'])}%"
     if k.get("cloud_level") is not None:
         return f"{esc(FAR_CLOUD_TEXT.get(k['cloud_level'], k['cloud_level']))}<small>(粗い予報。約{esc(k.get('cloud_pct'))}%)</small>"
     if k.get("clear_sky_pct") is not None:
@@ -570,7 +606,7 @@ def render_table(report: dict, nights: list[date]) -> str:
     score_th = "" if stars else "<th>スコア</th>"
 
     def score_td(k: dict) -> str:
-        return "" if stars else f"<td>{k['score']}</td>"
+        return "" if stars else f"<td>{esc(k['score'])}</td>"
     for c in report["courses"]:
         label = "気軽コース" if c["id"] == "casual" else "硬派コース"
         rows_data = table_rows(report, c, nights)
@@ -578,11 +614,11 @@ def render_table(report: dict, nights: list[date]) -> str:
             parts.append(f"<h3>{esc(label)}</h3><p class=\"empty\">{esc(TABLE_EMPTY)}</p>")
             continue
         rows = "".join(
-            f"<tr><td>{k['rank']}</td>"
+            f"<tr><td>{esc(k['rank'])}</td>"
             f"<td><a href=\"{esc(_safe_url(k['maps_url']))}\" target=\"_blank\" rel=\"noopener\">{esc(k['name'])}</a>"
             f"<small>{esc(k['municipality'])}</small></td>"
             f"<td>{esc(_short_date(k['date']))}</td><td>{esc(k['window'])}</td><td>{_table_cloud(k)}</td>"
-            f"<td>{k['alr']:.2f}</td><td>{k['distance_km']}km</td>{score_td(k)}</tr>"
+            f"<td>{float(k['alr']):.2f}</td><td>{esc(k['distance_km'])}km</td>{score_td(k)}</tr>"
             for k in rows_data)
         parts.append(f"""<h3>{esc(label)}(このページの夜 {len(rows_data)}件)</h3>
 <div class="tablewrap"><table>
@@ -676,9 +712,17 @@ def render_checklist(report: dict, has_notes: bool) -> str:
 
 
 CSS = """
-:root { --bg:#f6f7fb; --fg:#1b2030; --muted:#5b6478; --card:#ffffff; --line:#dde1ec; --accent:#2f5bd8; --warn:#b4540a; --warnbg:#fff3e6; --good:#1c7a4a; --goodbg:#e7f6ee; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1320; --fg:#e6e9f2; --muted:#9aa3b8; --card:#171c2e; --line:#2a3150; --accent:#8fb0ff; --warn:#ffb36b; --warnbg:#2b2013; --good:#7fd8a6; --goodbg:#132a1f; } }
-:root[data-theme="dark"] { --bg:#0f1320; --fg:#e6e9f2; --muted:#9aa3b8; --card:#171c2e; --line:#2a3150; --accent:#8fb0ff; --warn:#ffb36b; --warnbg:#2b2013; --good:#7fd8a6; --goodbg:#132a1f; }
+:root { --bg:#f6f7fb; --fg:#1b2030; --muted:#5b6478; --card:#ffffff; --line:#dde1ec; --accent:#2E3A6B; --warn:#B5452F; --warnbg:#FBEDE8; --good:#1c7a4a; --goodbg:#e7f6ee; --fc:#7A5A00; --fcbg:#FFF4D6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1320; --fg:#e6e9f2; --muted:#9aa3b8; --card:#171c2e; --line:#2a3150; --accent:#9AA8E0; --warn:#F0A08C; --warnbg:#3A1F1A; --good:#7fd8a6; --goodbg:#132a1f; --fc:#E8C766; --fcbg:#2E2610; } }
+:root[data-theme="dark"] { --bg:#0f1320; --fg:#e6e9f2; --muted:#9aa3b8; --card:#171c2e; --line:#2a3150; --accent:#9AA8E0; --warn:#F0A08C; --warnbg:#3A1F1A; --good:#7fd8a6; --goodbg:#132a1f; --fc:#E8C766; --fcbg:#2E2610; }
+/* 2026-12-20(ページの共通の決まり。biyori-concierge docs/page-style.md): 星の色 #2E3A6B・注意は赤系・予報の確かさ(先の夜・ECMWF だけ)は黄色系・
+   先の夜のカードは小さく・カードの下に「時点 ・ 発信元」・出典は折りたたむ */
+.tag.fc { color:var(--fc); background:var(--fcbg); border-color:var(--fc); }
+.box.fc { background:var(--fcbg); border-color:var(--fc); }   /* 結論の箱の tone fc(予報の確かさ。2026-12-20) */
+.card.small { padding:8px 12px; font-size:.9rem; }
+.card.small h4 { font-size:1rem; }
+.srcline { font-size:.78rem; color:var(--muted); margin:.4em 0 0; }
+footer details summary { cursor:pointer; font-weight:600; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 system-ui,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif; }
 main { max-width:980px; margin:0 auto; padding:24px 16px 64px; }
@@ -739,7 +783,7 @@ RADAR_NIGHT_NO_FORECAST = "{night}は、予報の範囲の外か暗い時間帯�
 RADAR_NO_FORECAST = "このページの夜は、まだ予報の範囲の外のため、星空レーダーでは選べません。"
 # 地図のかたまりが使う色の名前を、このページの色に結び付ける(この節の中だけ。ページの CSS は変えない)
 RADAR_CSS = (".wk-radar{--text-muted:var(--muted);--border:var(--line);--surface:var(--card);--surface-alt:var(--bg);"
-             "--accent-soft:rgba(47,91,216,.12)}"
+             "--accent-soft:rgba(46,58,107,.12)}"
              ".wk-radar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;align-items:start}"
              ".wk-radar-grid h3{margin:0 0 6px}")
 
@@ -804,12 +848,22 @@ def render_radar(report: dict, nights: list[date]) -> str:
         why = "".join(f'<p class="note">{esc(t)}</p>' for t in radar_missing_nights(report, r["course"], r["nights"], nights))
         head = f"<h3>{esc(label)}</h3>" if label else ""
         part = without_map_heading(report_map.only_nights(r["html"], keep, radar_start(r["html"], keep)))
+        # 地図のかたまりは自分たちの report_map.render の出力(レポートの目印の間だけ。ページの中のスクリプト 1 つと SVG)。
+        # 外のファイルを読む印(iframe・外の src・javascript:)があれば、書き換えられたものとして載せない(2026-12-20 第1部の 8)
+        if RADAR_FOREIGN.search(part):
+            blocks.append(f'<div>{head}<p class="note">{esc(RADAR_REJECTED)}</p></div>')
+            continue
         blocks.append(f'<div>{head}{part}{why}</div>')
     if not any(d in want for r in radars for d in r["nights"]):
         return (f'\n<section class="wk-radar"><h2>{esc(report_map.NAME)}</h2>'
                 f'<p class="note">{esc(RADAR_NO_FORECAST if report.get("night_tops") is not None else RADAR_OUT_OF_RANGE)}</p></section>')
     return (f'\n<section class="wk-radar"><style>{RADAR_CSS}</style><h2>{esc(report_map.NAME)}</h2>'
             f'<div class="wk-radar-grid">{"".join(blocks)}</div></section>')
+
+
+# 自分たちの出力かどうかの目印(書き換えの検出)。中身を安全にする仕組みではない
+RADAR_FOREIGN = re.compile(r'<iframe|<object|<embed|<link|<(?:img|image|script|source|video|audio)\b[^>]*\ssrc\s*=(?!\s*["\']?data:)|javascript:', re.I)
+RADAR_REJECTED = "レポートの地図の形が想定と違うため、地図を載せていません。"
 
 
 def render_page(report: dict, nights: list[date], top: int, commentary: dict | None, notes: dict[str, str],
@@ -823,7 +877,8 @@ def render_page(report: dict, nights: list[date], top: int, commentary: dict | N
     title = f"{heading} {nights[0].month}/{nights[0].day}" + (f"-{nights[-1].day}" if len(nights) > 1 else "")
     sections = "".join(render_night(n, report, top, casual_names, islands, notes) for n in nights)
     has_notes = any(c["name"] in notes for crs in report["courses"] for c in crs["candidates"])
-    footer = "".join(f"<p>{p}</p>" for p in report["footer"])
+    footer = "".join(f"<p>{own_fragment(p)}</p>" for p in report["footer"])   # レポートのフッター(自分たちの generate_report.py の固定文)
+    footer = f"<details><summary>{esc(FOOTER_SUMMARY)}</summary>{footer}</details>" if footer else ""   # 出典は折りたたむ(2026-12-20)
     lp_note = f'<p class="note">{esc(rc.BM_NOTE)}空の明るさ(mag/arcsec²)は表示していません。</p>'
     if report.get("target") == "stars":
         lp_note = (f'<p class="note">{esc(rc.STARS_MODE_LABEL)}(星空・星座モードのレポートから作成。'
@@ -942,6 +997,10 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
     if not report.get("radars"):
         print(RADAR_MISSING, file=sys.stderr)
     page = render_page(report, nights, args.top, commentary, notes, banner, weather)
+    size, uris = page_weight(page)
+    if size > MAX_BYTES or uris > MAX_DATA_URIS:      # 2026-12-20: 重さの上限(ページの共通の決まり)。出力は止めず、知らせる
+        print(f"[警告] ページの重さが上限を超えています({size:,} バイト・data: URI {uris} 個。上限 {MAX_BYTES:,} バイト・{MAX_DATA_URIS} 個)",
+              file=sys.stderr)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")
     print(f"保存しました: {out}")

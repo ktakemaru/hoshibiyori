@@ -367,6 +367,8 @@ def parse_args(argv=None):
     site_access.add_access_argument(ap)
     ap.add_argument("--out", metavar="ファイル",
                     help="出力先(既定: report.html。星空・星座モードは report_stars.html)。--map real を試すときなどに、ふだんのファイルを上書きしないため")
+    ap.add_argument("--link-images", action="store_true",
+                    help="天気図・ひまわりの画像を埋め込まず、今までどおり相対パスで参照する(既定は data: URI の 1 ファイル。2026-12-20)")
     return ap.parse_args(argv)
 
 
@@ -391,7 +393,7 @@ def main(argv=None) -> int:
         out_path = Path(args.out)
     try:
         return _generate(cache, args.target, out_path, astro, map_mode=args.map,
-                         include_mountaineering=args.include_mountaineering)
+                         include_mountaineering=args.include_mountaineering, link_images=args.link_images)
     except OpenMeteoDailyLimitError as e:
         print(f"\n[中止] {e}。{out_path.name}は更新していません。")
         print("  " + cache.summary().console_line())
@@ -409,7 +411,7 @@ def main(argv=None) -> int:
 
 
 def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out_path: Path = OUTPUT_PATH,
-              astro=None, map_mode: str = "schema", include_mountaineering: bool = False) -> int:
+              astro=None, map_mode: str = "schema", include_mountaineering: bool = False, link_images: bool = False) -> int:
     t_start = datetime.now(JST)
     ts = load.timescale()
     eph_path = DATA_ROOT / "step1_astronomy" / "de421.bsp"
@@ -563,6 +565,15 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
         few_results_note=(target_mode == "milkyway" and len(finals) + len(outlooks) < MILKYWAY_FEW_RESULTS),
         real_maps=real_maps, tier3_cloud=tier3_cloud, tier3_cloud_values=tier3_cloud_values,
     )
+    if not link_images:                        # 既定は画像を data: URI にした 1 ファイル(2026-12-20。--link-images で今までの相対パス)
+        html_out = embed_images(html_out)
+        html_out, dropped = fit_weight(html_out)
+        if dropped:
+            print(f"[重さ] {IMG_DROP_NOTE.format(caps='・'.join(dropped))}", file=sys.stderr)
+    size, n_uri = page_weight(html_out)
+    if size > MAX_BYTES or n_uri > MAX_DATA_URIS:
+        print(f"[重さ] ページが上限を超えています({size:,} バイト・data: URI {n_uri} 個。上限 {MAX_BYTES:,}・{MAX_DATA_URIS})",
+              file=sys.stderr)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html_out, encoding="utf-8")
 
@@ -1513,9 +1524,129 @@ def render_weather_map_section(image_paths: list, now: datetime, commentary_path
       </div>"""
 
 
+SRC_LINE = "{m}月{d}日時点 ・ ホシビヨリ(予報: Open-Meteo)"   # 地点の表の下の 1 行(ページの共通の決まり 4。2026-12-20)
+MAX_BYTES = 1_500_000      # 1 ファイルの上限(ページの共通の決まり 7。biyori-concierge docs/page-style.md。2026-12-20)
+MAX_DATA_URIS = 150
+IMG_DROP_NOTE = "ページの重さの上限(1.5MB)のため、次の画像を省きました: {caps}。"
+_IMG_RE = re.compile(r'<img src="([^"]+)" alt="([^"]*)"')
+_IMG_MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
+SHRINK_STEPS = ((1.0, 80), (0.8, 70), (0.65, 60), (0.5, 50))   # 重さの上限を超えたときに縮める段 (倍率, JPEG の画質)。2026-12-20 本人の決定 4
+_DATA_IMG_RE = re.compile(r'<img src="data:([^;"]+);base64,([^"]+)" data-src="([^"]*)" alt="([^"]*)"')
+_HIMAWARI_FIG_RE = re.compile(r'\s*<figure class="wmap-card">\s*<img src="data:[^"]*" data-src="[^"]*" alt="気象衛星ひまわり[^"]*"[^>]*>'
+                              r'\s*<figcaption>(.*?)<br>.*?</figure>', re.S)
+
+
+def embed_images(page: str, root: Path = DATA_ROOT) -> str:
+    """相対パスの <img>(天気図・ひまわり)を data: URI にして 1 ファイルにする(ページの共通の決まり 6。2026-12-20 本人の決定)。
+    元の相対パスは data-src に残す(週末ページが天気図を照合するため)。読めない・種類の分からない画像はそのまま。"""
+    import base64
+
+    def sub(m):
+        src, alt = m.group(1), m.group(2)
+        if src.startswith(("data:", "http:", "https:", "//")):
+            return m.group(0)
+        p = Path(root) / html.unescape(src)
+        mime = _IMG_MIME.get(p.suffix.lower())
+        if not mime or not p.is_file():
+            return m.group(0)
+        data = base64.b64encode(p.read_bytes()).decode("ascii")
+        return f'<img src="data:{mime};base64,{data}" data-src="{src}" alt="{alt}"'
+    return _IMG_RE.sub(sub, page)
+
+
+def page_weight(page: str) -> tuple[int, int]:
+    """(UTF-8 のバイト数, data: URI の数)。scripts/weekend_page.page_weight と同じ数え方。"""
+    return len(page.encode("utf-8")), page.count('="data:')
+
+
+def _fits(page: str) -> bool:
+    size, n = page_weight(page)
+    return size <= MAX_BYTES and n <= MAX_DATA_URIS
+
+
+def _shrink_bytes(raw: bytes, scale: float, quality: int) -> bytes | None:
+    """画像を縮めた JPEG にする(Pillow)。読めない画像は None(縮めずに、今までどおり外す方へ回す)。"""
+    try:
+        from io import BytesIO
+        from PIL import Image
+        with Image.open(BytesIO(raw)) as im:
+            im.load()
+            if im.mode in ("RGBA", "LA", "P"):
+                im = im.convert("RGBA")
+                bg = Image.new("RGB", im.size, (255, 255, 255))
+                bg.paste(im, mask=im.getchannel("A"))
+                im = bg
+            elif im.mode != "RGB":
+                im = im.convert("RGB")
+            if scale < 1.0:
+                im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.LANCZOS)
+            out = BytesIO()
+            im.save(out, "JPEG", quality=quality, optimize=True)
+            return out.getvalue()
+    except Exception:
+        return None
+
+
+def shrink_images(page: str) -> tuple[str, list[str]]:
+    """重さの上限を超えたら、埋め込んだ画像を縮めて(大きさ・画質を下げた JPEG にして)入れ直す(2026-12-20 本人の決定 4)。
+    ひまわりを先に、天気図はあとに、SHRINK_STEPS の段を順に強めて、上限に入ったところで止める。元より重くなる画像・読めない画像は
+    そのまま。data-src(元の相対パス)は変えない。縮めた画像は中身が同じなので注記しない。返り値は (ページ, 縮めた画像の alt)。"""
+    import base64
+    if _fits(page):
+        return page, []
+    originals, himawari = {}, set()
+    for m in _DATA_IMG_RE.finditer(page):
+        originals.setdefault(m.group(3), (m.group(1), base64.b64decode(m.group(2))))
+        if html.unescape(m.group(4)).startswith("気象衛星ひまわり"):
+            himawari.add(m.group(3))
+    groups = ([s for s in originals if s in himawari], [s for s in originals if s not in himawari])
+    chosen, trial = {}, page
+    for group in groups:
+        for scale, quality in SHRINK_STEPS:
+            for src in group:
+                small = _shrink_bytes(originals[src][1], scale, quality)
+                if small is not None and len(small) < len(originals[src][1]):
+                    chosen[src] = small
+
+            def sub(m):
+                src = m.group(3)
+                if src not in chosen:
+                    return m.group(0)
+                data = base64.b64encode(chosen[src]).decode("ascii")
+                return f'<img src="data:image/jpeg;base64,{data}" data-src="{src}" alt="{m.group(4)}"'
+            trial = _DATA_IMG_RE.sub(sub, page)
+            if _fits(trial):
+                return trial, [m.group(4) for m in _DATA_IMG_RE.finditer(trial) if m.group(3) in chosen]
+    return trial if chosen else page, [m.group(4) for m in _DATA_IMG_RE.finditer(trial if chosen else page) if m.group(3) in chosen]
+
+
+def fit_weight(page: str) -> tuple[str, list[str]]:
+    """重さの上限を超えたら、まず画像を縮めて入れ直す(shrink_images)。それでも超えるときだけ、ひまわりの画像をページの上から
+    (古いコマから)外し、外した所と出典の欄に注記する。天気図は外さない(週末ページの照合に 3 枚とも要る)。
+    返り値は (ページ, 外した画像の見出し)。"""
+    page, _ = shrink_images(page)
+    dropped, at = [], None
+    while True:
+        size, n = page_weight(page)
+        if size <= MAX_BYTES and n <= MAX_DATA_URIS:
+            break
+        m = _HIMAWARI_FIG_RE.search(page)
+        if not m:
+            break
+        dropped.append(html.unescape(m.group(1)))
+        at = m.start() if at is None else min(at, m.start())
+        page = page[:m.start()] + page[m.end():]
+    if dropped:
+        note = html.escape(IMG_DROP_NOTE.format(caps="・".join(dropped)))
+        page = page[:at] + f'<p class="wmap-caveat" style="grid-column:1/-1">※ {note}</p>' + page[at:]
+        page = page.replace('<details><summary>出典・データについて</summary>',
+                            f'<details><summary>出典・データについて</summary>\n    <p class="attribution">{note}</p>', 1)
+    return page, dropped
+
+
 def render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count: int, casual_weather_note: str = "",
                   weather_map_html: str = "", night_view_items: list[dict] | None = None,
-                  stars_mode: bool = False, real_maps: dict | None = None) -> str:
+                  stars_mode: bool = False, real_maps: dict | None = None, src_line: str = "") -> str:
     if msm_nights_count == 0:
         if msm_index is None:
             empty_note = "現在、直近の精密予報(MSM)圏内に候補夜がありません。JMA MSMは起点から約78時間程度をカバーするため、日を改めて実行すると近い夜から精密予報に切り替わる見込みです。"
@@ -1549,14 +1680,17 @@ def render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count: int,
     # 星空・星座モードでも夜景系は候補から除外する(別枠の「星空観賞向き」も天の川向けの文面のため出さない)
     night_view_html = "" if stars_mode else render_night_view_group(night_view_items or [])
 
+    # 2026-12-20(ページの共通の決まり 5「結論 → 地図 → カード → 注意 → 出典」): 地図と地点の表(カード)を先に、天気の概況(天気図・ひまわり)はそのあと。
+    # 地点の表の下に「○月○日時点 ・ ホシビヨリ(予報: Open-Meteo)」(共通の決まり 4)
+    src_html = f'<p class="srcline">{html.escape(src_line)}</p>' if src_line else ""
     return f"""
     <section class="tier tier2">
       <div class="tier-label">2</div>
       <h2>直近・行動用 &mdash; 精密予報(MSM)圏内</h2>
-      {weather_map_html}
-      {casual_html}
-      {hardcore_html}
+      {casual_html}{src_html if tier2_casual else ""}
+      {hardcore_html}{src_html if tier2_hardcore else ""}
       {night_view_html}
+      {weather_map_html}
     </section>"""
 
 
@@ -1643,7 +1777,8 @@ def render_html(target, generated_at, all_nights, night_icons, regimes, msm_inde
     lp_attribution = html.escape(BM_CITATION)
     tier1 = render_tier1(all_nights, night_icons, summary_text, sky_guide, winter_bands)
     tier2 = render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count, casual_weather_note,
-                          weather_map_html, night_view_items, stars_mode, real_maps)
+                          weather_map_html, night_view_items, stars_mode, real_maps,
+                          src_line=SRC_LINE.format(m=generated_at.month, d=generated_at.day))
     tier3 = render_tier3(tier3_nights, outlooks_by_date, night_icons, msm_index, stars_mode, regimes, tier3_cloud,
                          tier3_cloud_values)
     if stars_mode:
@@ -1679,6 +1814,7 @@ def render_html(target, generated_at, all_nights, night_icons, regimes, msm_inde
   {tier3}
   {few_note_html}
   <footer class="page-footer">
+    <details><summary>出典・データについて</summary>
     <p class="attribution">出典・データ提供:
     気象予報 <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>、気象庁MSM・ECMWF IFSの数値予報を配信。雲量を加工して視界遮蔽雲量を算出) ・
     地形 <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院 地理院タイル(標高タイル)</a>を加工して作成 ・
@@ -1689,6 +1825,7 @@ def render_html(target, generated_at, all_nights, night_icons, regimes, msm_inde
     天体位置 JPL DE421 暦(Skyfield経由)。</p>
     <p class="attribution">本レポートは数値予報データを個人の星景撮影計画のために整理・表示したものであり、
     気象庁その他の機関による予報・警報ではありません。気圧面別の雲量は相対湿度からの近似値です。</p>
+    </details>
   </footer>
 </div>
 </body>
@@ -1700,14 +1837,14 @@ CSS = """
 :root {
   --bg: #f5f2ea; --surface: #ffffff; --surface-alt: #ebe6d8;
   --text: #1c1e2e; --text-muted: #666a80; --border: #ddd6c4;
-  --accent: #3d3178; --accent-soft: #ece8f9; --gold: #a8752e;
+  --accent: #2E3A6B; --accent-soft: #E6E9F3; --gold: #a8752e;   /* 星の色(ページの共通の決まり 1。2026-12-20。もとは #3d3178) */
   --shadow: 0 1px 2px rgba(28,30,46,.06), 0 4px 14px rgba(28,30,46,.05);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0e0f1c; --surface: #171a2c; --surface-alt: #1f2340;
     --text: #eae8f3; --text-muted: #9a9dbb; --border: #2b2f4d;
-    --accent: #ab9de6; --accent-soft: #262a4d; --gold: #dcae66;
+    --accent: #9AA8E0; --accent-soft: #262a4d; --gold: #dcae66;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
   }
 }
@@ -1757,6 +1894,7 @@ h1, h2, h3 { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS M
 .wmap-card figcaption { font-size: .72rem; color: var(--text-muted); margin-top: 4px; }
 .wmap-commentary { font-size: .88rem; margin: 12px 0 6px; }
 .wmap-caveat { font-size: .68rem; color: var(--text-muted); margin: 0; line-height: 1.5; }
+.srcline { font-size: .72rem; color: var(--text-muted); margin: 6px 0 14px; }   /* 地点の表の下の「時点 ・ 発信元」(2026-12-20) */
 .wmap-stale-warning {
   font-size: .82rem; font-weight: 700; margin: 0; padding: 8px 12px; line-height: 1.5;
   background: #fdecea; color: #8a2c1d; border: 1px solid #e5a79c; border-radius: 8px;

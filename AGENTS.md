@@ -155,7 +155,7 @@ py -m venv .venv
    - 雲量を入れたいときは `--estimate` のあと1行で予告して、承認を待たずに `--cloud fetch --allow-network` を使う(第10節と同じ)。
 5. 数値の扱いは第10節のとおり(数値を自分で書かない)。
 6. 「今週末(または◯日)の星空撮影に適した所を、HTMLで」と頼まれたら、`scripts/weekend_page.py` を使う(数値・表・カードはコードが作る。読み写さない)。
-   - 手順: ①今日の `report.html` を確認(無ければ第5節。`--map real` を付けて作る)②天気図の取得と解説(第12節)③解説JSON(`hoshibiyori-weekend-commentary/2`: `verdict`[`title`/`body`/`tone`=good|neutral|warn、最大4件]と `extra_notes` のみ。`weather` 欄は廃止)を書く ④ `py -X utf8 scripts/weekend_page.py --commentary …` ⑤保存先を伝える。
+   - 手順: ①今日の `report.html` を確認(無ければ第5節。`--map real` を付けて作る)②天気図の取得と解説(第12節)③解説JSON(`hoshibiyori-weekend-commentary/2`: `verdict`[`title`/`body`/`tone`=good|neutral|warn|fc、最大4件。「先の予報なので変わりやすい」のような予報の確かさの箱は `fc`(黄色系)、注意・危険は `warn`(赤系)。2026-12-20]と `extra_notes` のみ。`weather` 欄は廃止)を書く ④ `py -X utf8 scripts/weekend_page.py --commentary …` ⑤保存先を伝える。
    - 今日のレポートに星空レーダーがあれば、週末ページにも出る(2026-12-10)。無いと画面に 1 行出るので、時間を 1 行で予告し、`--map real` を付けてレポートを作り直してから週末ページを作る。説明は `docs/report-map.md`。
    - 天気の概況の出どころ(`weather_map_commentary.json`)・`verdict` の機械照合(終了コード5)・解説の書き方・「アクセス要確認」の注記は `docs/agents-details.md` の「第11節の6から移したもの」(同上)。
    - 出力先(既定 `out/weekend_stargazing_<最初の夜>.html`)に同名のファイルがあると、上書きせず終了コード4で止まる。別名(`--out`)にするかユーザーに確認し、`--force` はユーザーの許可なしに使わない。終了コード: 2=古い/無い、3=構造違い、5=解説JSON不正。
