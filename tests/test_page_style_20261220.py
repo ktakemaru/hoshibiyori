@@ -5,6 +5,7 @@
 - エスケープ: レポートから写すフッターの断片と地図のかたまりに、スクリプトや外の読み込みを持ち込ませない。数の欄も escape する。
 - 重さ: 1,500,000 バイト・data: URI 150 個の数え方。"""
 import json
+import re
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -96,6 +97,100 @@ class Weight(unittest.TestCase):
         page = '<img src="data:image/png;base64,AA"><img src="a.png">あ'
         self.assertEqual(wp.page_weight(page), (len(page.encode("utf-8")), 1))
         self.assertEqual((wp.MAX_BYTES, wp.MAX_DATA_URIS), (1_500_000, 150))
+
+
+class FollowupToneFc(T.Base):
+    """2026-12-20 本人の決定 5: 予報の確かさの箱は tone fc(黄色系)。"""
+
+    def test_fc_tone_is_accepted_and_drawn_yellow(self):
+        o = json.loads(json.dumps(T.GOOD_COMMENTARY))
+        o["verdict"].append({"title": "先の予報なので変わりやすい", "body": "粗い予報です。", "tone": "fc"})
+        path = self.write_json("c_fc.json", o)
+        page = self.page("--commentary", str(path))
+        self.assertIn('<div class="box fc"><h3>先の予報なので変わりやすい</h3>', page)
+        self.assertIn(".box.fc { background:var(--fcbg); border-color:var(--fc); }", page)
+
+    def test_tones(self):
+        self.assertEqual(wp.TONES, ("good", "neutral", "warn", "fc"))
+
+
+class FollowupStarRadar(unittest.TestCase):
+    def test_pin_is_star_color_and_far_night_pins_are_smaller(self):
+        import report_map as rm
+        import test_radar_align as RA
+        self.assertEqual(rm.NIGHT, STAR)
+        self.assertLess(rm.PIN_R_FAR, rm.PIN_R)
+        _tops, maps = RA.build()
+        part = maps["all"]
+        far_i = rm.find_radars(part)[0]["nights"].index(RA.D20)
+        groups = re.findall(r'<g data-n="(\d+)"(?: style="display:none")?>(<g class="mk.*?)</g></g>(?=<g data-n|<g class="bm-o|<g transform|<circle|$)', part, re.S)
+        pins = {int(n): re.findall(r'<circle r="([\d.]+)" fill="#2E3A6B"', g) for n, g in groups}
+        self.assertTrue(pins[far_i], pins)
+        self.assertEqual(set(pins[far_i]), {str(rm.PIN_R_FAR)})          # 先の夜(ECMWF だけ)は小さいピン
+        near = [v for k, v in pins.items() if k != far_i and v]
+        self.assertTrue(near)
+        self.assertTrue(all(set(v) == {str(rm.PIN_R)} for v in near))
+
+
+class FollowupEmbed(unittest.TestCase):
+    """2026-12-20 本人の決定 6: 探索レポートの天気図・ひまわりは data: URI の 1 ファイル。週末ページは data-src で照合する。"""
+
+    def setUp(self):
+        import tempfile
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        (self.root / "w").mkdir()
+        (self.root / "w" / "a.png").write_bytes(T.PNG_BYTES)
+
+    def test_relative_images_become_data_uris_and_keep_the_path_in_data_src(self):
+        page = '<img src="w/a.png" alt="JMA地上天気図(実況)" loading="lazy"><img src="w/none.png" alt="x">'
+        out = gr.embed_images(page, self.root)
+        self.assertIn('<img src="data:image/png;base64,', out)
+        self.assertIn('data-src="w/a.png" alt="JMA地上天気図(実況)"', out)
+        self.assertIn('<img src="w/none.png" alt="x">', out)                 # 無いファイルはそのまま
+        self.assertEqual(gr.page_weight(out)[1], 1)
+
+    def test_weekend_page_matches_an_embedded_report(self):
+        b = T.Base("run")
+        b.setUp()
+        try:
+            rep = b.report.read_text(encoding="utf-8")
+            emb = gr.embed_images(rep, b.dir)
+            self.assertNotEqual(emb, rep)
+            parsed = wp.parse_weather_map(wp.rc.parse_html(emb)) if hasattr(wp.rc, "parse_html") else None
+            b.report.write_text(emb, encoding="utf-8")
+            page = b.page()
+            self.assertIn('src="data:image/png;base64,', page)
+            self.assertNotIn("天気図の解説は未更新", page)                 # 照合が通り、解説が出る
+            if parsed:
+                self.assertEqual(parsed["srcs"], [p.relative_to(b.dir).as_posix() for p in b.images])
+        finally:
+            b.doCleanups()
+
+    def test_heavy_page_drops_himawari_frames_first_and_notes_it(self):
+        big = "data:image/png;base64," + "A" * 600_000
+        fig = ('\n<figure class="wmap-card">\n<img src="{u}" data-src="h/{k}.png" alt="気象衛星ひまわり赤外画像({k})" loading="lazy">'
+               '\n<figcaption>{k}(2026-12-19 09:40 JST)<br>雲域の割合 10%</figcaption>\n</figure>')
+        page = ('<div class="wmap-row">' + "".join(fig.format(u=big, k=k) for k in ("2時間前", "1時間前", "現在")) + '</div>'
+                '<footer class="page-footer"><details><summary>出典・データについて</summary></details></footer>')
+        out, dropped = gr.fit_weight(page)
+        self.assertEqual(dropped, ["2時間前(2026-12-19 09:40 JST)"])     # 1 枚外せば上限の内(古いコマから)
+        self.assertLessEqual(gr.page_weight(out)[0], gr.MAX_BYTES)
+        self.assertIn("※ ページの重さの上限(1.5MB)のため、次の画像を省きました: 2時間前(2026-12-19 09:40 JST)。", out)
+        self.assertIn("(1時間前)", out)
+        self.assertIn('<p class="attribution">ページの重さの上限', out)
+        light, none = gr.fit_weight('<p>軽いページ</p>')
+        self.assertEqual((light, none), ('<p>軽いページ</p>', []))
+
+
+class FollowupSrcLine(unittest.TestCase):
+    def test_explore_report_has_a_source_line_under_the_tables_and_weather_after_cards(self):
+        page = T.build_html()
+        self.assertIn('<p class="srcline">', page)
+        self.assertRegex(page, r'<p class="srcline">\d+月\d+日時点 ・ ホシビヨリ\(予報: Open-Meteo\)</p>')
+        if '<div class="wmap-block">' in page:
+            self.assertLess(page.index("気軽コース"), page.index('<div class="wmap-block">'))
 
 
 if __name__ == "__main__":

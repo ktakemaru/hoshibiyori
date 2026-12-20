@@ -47,7 +47,7 @@ EXIT_OK, EXIT_STALE, EXIT_PARSE, EXIT_EXISTS, EXIT_COMMENTARY = 0, 2, 3, 4, 5
 COMMENTARY_SCHEMA = "hoshibiyori-weekend-commentary/2"
 COMMENTARY_LEGACY_SCHEMAS = ("hoshibiyori-weekend-commentary/1",)  # /1 は読めるが weather 欄は無視する
 ACCESS_NOTES_SCHEMA = "hoshibiyori-access-notes/1"
-TONES = ("good", "neutral", "warn")
+TONES = ("good", "neutral", "warn", "fc")   # fc = 予報の確かさ(「先の予報なので変わりやすい」など。黄色系。2026-12-20 本人の決定)
 MAX_VERDICTS = 4
 FAR_KM = 250  # generate_report.CASUAL_RADIUS_KM と同じ(気軽コースの距離条件)
 WEEKDAYS = "月火水木金土日"
@@ -138,7 +138,7 @@ def parse_weather_map(root: rc.Node) -> dict | None:
     if len(blocks) != 1:
         raise rc.ParseError(f"天気図: 地上天気図のブロックが{len(blocks)}個(1個を想定)")
     b = blocks[0]
-    srcs = [i.attrs.get("src") for i in rc._find_all(b, "img")]
+    srcs = [i.attrs.get("data-src") or i.attrs.get("src") for i in rc._find_all(b, "img")]   # 埋め込んだ画像は元の相対パスを data-src に持つ(2026-12-20)
     if len(srcs) != 3 or not all(srcs):
         raise rc.ParseError(f"天気図: 画像が{len(srcs)}枚(3枚を想定)")
     fetched = None
@@ -718,6 +718,7 @@ CSS = """
 /* 2026-12-20(ページの共通の決まり。biyori-concierge docs/page-style.md): 星の色 #2E3A6B・注意は赤系・予報の確かさ(先の夜・ECMWF だけ)は黄色系・
    先の夜のカードは小さく・カードの下に「時点 ・ 発信元」・出典は折りたたむ */
 .tag.fc { color:var(--fc); background:var(--fcbg); border-color:var(--fc); }
+.box.fc { background:var(--fcbg); border-color:var(--fc); }   /* 結論の箱の tone fc(予報の確かさ。2026-12-20) */
 .card.small { padding:8px 12px; font-size:.9rem; }
 .card.small h4 { font-size:1rem; }
 .srcline { font-size:.78rem; color:var(--muted); margin:.4em 0 0; }

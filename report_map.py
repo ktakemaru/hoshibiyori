@@ -25,10 +25,11 @@ RINGS_KM = (100, 200)                                  # 出発地からの輪(�
 ALT_MIN_KM = 10.0                                      # だめだった時の代わり: この距離以上離れた地点から(同じ空にならないよう。仮置き)
 ALT_COUNT = 3                                          # だめだった時の代わり: 近い順にこの数(仮置き)
 PIN_R, OTHER_R = 9.5, 5.5                              # 番号のピン・ほかの主な地点(星のマーク)の半径
+PIN_R_FAR = 7.5                                        # 先の夜(ECMWF だけで塗る夜)の番号のピンの半径。カードと同じく小さい側(ページの共通の決まり 2。2026-12-20)
 PIN_GAP_PX = 19.0                                      # 近すぎるピンを離す間(中心の間)
 MARGIN_PX = 10.0                                       # 枠の内側のゆとり(ピンの半径 + 0.5)
 START_TIER = 2                                         # つまみの最初の位置(1 = 一覧の地点だけ、2 = ほかの主な地点も)
-NIGHT, YELLOW, PICKED = "#26215C", "#F6C945", "#E0562B"
+NIGHT, YELLOW, PICKED = "#2E3A6B", "#F6C945", "#E0562B"   # ピンの塗りは星の色(2026-12-20 本人の決定。もとは #26215C)
 # 2026-12-11(作業ブランチ feature/radar-one-map。外せるように別の commit): 黒い地面と白い雲(利用者が 2026-12-10 に見本で決めた見た目)。
 # biyori_map/ は変えず、ここで描く(ヤマビヨリの緑の地面と同じやり方)。海・海岸線・輪・都市の点・代わりの線・斜線を黒の上で見える色にした。
 DARK_LAND = "#2C2C2A"                                  # 陸地(黒)
@@ -380,9 +381,10 @@ def _sea_ring(r):
             f'<circle r="{r}" fill="none" stroke="{SEA_RING}" stroke-width="2"/>')
 
 
-def _pin_svg(n):
-    return (f'<circle r="{PIN_R}" fill="{NIGHT}" stroke="#fff" stroke-width="1.2"/>'
-            f'<text y="3.7" text-anchor="middle" font-size="10.5" font-weight="700" fill="{YELLOW}">{n}</text>')
+def _pin_svg(n, r=PIN_R):
+    k = r / PIN_R                                       # 先の夜の小さいピンは、文字も同じ割合で小さく
+    return (f'<circle r="{r}" fill="{NIGHT}" stroke="#fff" stroke-width="1.2"/>'
+            f'<text y="{3.7 * k:.1f}" text-anchor="middle" font-size="{10.5 * k:.1f}" font-weight="700" fill="{YELLOW}">{n}</text>')
 
 
 def _other_svg(rid):
@@ -588,14 +590,15 @@ def render(gid, listed, others, cloud=None, origin=None, *, nights=None, far=(),
     svg.append('<g class="hmap-al"></g>')
     for ni, ss in enumerate(per):
         off = "" if ni == start else ' style="display:none"'
+        pr = PIN_R_FAR if nights[ni] in far else PIN_R
         marks = []
         for t in (2, 1):
             for k, p in enumerate(ss):
                 if p["t"] != t:
                     continue
-                inner = _pin_svg(p["n"]) if t == 1 else '<circle r="11" fill="#fff" fill-opacity="0"/>' + _other_svg(rid)
+                inner = _pin_svg(p["n"], pr) if t == 1 else '<circle r="11" fill="#fff" fill-opacity="0"/>' + _other_svg(rid)
                 if p.get("u"):
-                    inner = _sea_ring(PIN_R + 3 if t == 1 else OTHER_R + 3) + inner
+                    inner = _sea_ring(pr + 3 if t == 1 else OTHER_R + 3) + inner
                 marks.append(f'<g class="mk t{t}" data-k="{k}" transform="translate({B.f1(p["x"])},{B.f1(p["y"])})">{inner}</g>')
         svg.append(f'<g data-n="{ni}"{off}>{"".join(marks)}</g>')
     svg.append(B.origin_svg(ox, oy, origin["name"]))
