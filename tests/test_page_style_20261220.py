@@ -74,7 +74,10 @@ class OwnFragments(unittest.TestCase):
         for bad in ('<iframe src="https://x"></iframe>', '<img src="https://x/a.png">', '<a href="javascript:x">',
                     "<img src='https://x/a.png'>", "<img src=https://x/a.png>"):
             self.assertTrue(wp.RADAR_FOREIGN.search(bad), bad)
-        self.assertFalse(wp.RADAR_FOREIGN.search('<svg><image href="data:image/png;base64,AA"/></svg><script>var a=1;</script>'))
+        for ok in ('<svg><image href="data:image/png;base64,AA"/></svg><script>var a=1;</script>',
+                   '<img src="data:image/png;base64,AA">', "<img src='data:image/png;base64,AA'>",
+                   '<script>var src = x; el.src = "a";</script>'):
+            self.assertFalse(wp.RADAR_FOREIGN.search(ok), ok)
 
 
 class SkyGuide(unittest.TestCase):

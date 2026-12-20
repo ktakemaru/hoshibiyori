@@ -861,7 +861,7 @@ def render_radar(report: dict, nights: list[date]) -> str:
 
 
 # 自分たちの出力かどうかの目印(書き換えの検出)。中身を安全にする仕組みではない
-RADAR_FOREIGN = re.compile(r'<iframe|<object|<embed|<link|\ssrc\s*=\s*["\']?(?!data:)|javascript:', re.I)
+RADAR_FOREIGN = re.compile(r'<iframe|<object|<embed|<link|<(?:img|image|script|source|video|audio)\b[^>]*\ssrc\s*=(?!\s*["\']?data:)|javascript:', re.I)
 RADAR_REJECTED = "レポートの地図の形が想定と違うため、地図を載せていません。"
 
 
