@@ -24,6 +24,8 @@
   - 月フィルタ: 天文薄明終了〜開始(太陽高度−18°)のうち月が沈んでいる、または新月に近い時間帯を、0.25度の格子(ECMWFと同じ)の代表点で計算し、同じ格子の地点で使い回す(下の「薄明・月の時刻の計算と保存」)。
   - 雲フィルタ: 時間別の**視界遮蔽雲量**(観測者より上の雲)が30%以下で連続1時間以上続く「晴れ間」があるものだけ残し、その晴れ間を「見頃」として表示。直近約3日は気象庁MSM(約5km格子)、それ以降はECMWF IFS(0.25°)を時刻ごとに自動結合。
   - 方角フィルタ: 対象天体の方位・高度を計算し、地形地平線(国土地理院DEM)を上回り、光害(Black Marble由来のスカイグロー指数ALR。日本で未較正の相対指数)が仮閾値以下の地点だけ残す。
+  - 一覧に出さない地点(2026-12-16〜18): 登山が必要な地点は、`--include-mountaineering` を付けたとき(山小屋・テント泊など登山を前提に聞かれたとき)だけ出す。冬に道路・乗り物が止まる地点は、その期間の夜は出さない。星空の観察地として不自然な地点(トンネルなど)は、いつも出さない(`site_access.py`)。
+  - 近場の枠(2026-12-17): 1つの夜の一覧10件のうち5件までを、東京駅から直線150km以内の地点にする(離島は数えない。点数・`night_rank` は変えない。`near_quota.py`)。
 - **レポート生成**(`generate_report.py`) — 探索結果を`report.html`に出力。「気軽コース」(東京から直線250km圏内で、離島・本格登山・リフト要の地点を除く)と「硬派コース」(距離・アクセスを問わず条件のみ)のTOP10(「星空撮影に適した日と場所は?」と聞くと両コースを示す。`scripts/report_courses.py`を使う)、夜景系スポットの別枠、2週間先までの中期見込み(ECMWF、雲量は晴天率の参考表示のみ)、気象庁天気図のスクリーンショット、気象衛星ひまわり赤外画像(「現況の雲の様子(参考)」)を含む。ひまわり画像は実況の参考表示のみで、スコア・順位・足切りには使わない。
 - **星空レーダー**(`generate_report.py --map real`。2026-12-09) — 両コースの一覧の横の模式図を、海岸線つきの地図に替える(既定は今までの模式図。エージェントが利用者に見せるレポートを作るときは、頼まれなくても付ける。2026-12-10)。予報から、星空の見える場所を探す地図です。一覧と同じ番号のピン、夜の切り替え、その夜に条件を通ったほかの主な地点、地点を押すと出る「だめだった時の代わり」(10 km 以上離れた近い順の 3 か所)、東京駅からの輪、地図の全面の夜の雲(全部の層の雲量。2026-12-09 から、MSM 優先で、夜の暗い時間帯のうち、いちばん晴れる続きの 3 時間の値。雲は予報で、今の観測ではない)、雲海の上に出る見込みの地点の印(ピンの外側の青い輪と、カードの「雲海の上の見込み」)。カード・数値・順位は変えない。描く部分はビヨリコンシェルの地図の写し(`biyori_map/`。ヤマビヨリと同じ中身)、海岸線と都市は Natural Earth。説明は `docs/report-map.md`。
   - 1枚の地図(2026-12-11): 気軽・硬派の両コースを1枚にまとめ、番号は気軽コースが 1〜N、硬派コースはその続き(両方に入っている地点は気軽の番号)。
@@ -42,7 +44,7 @@
 
 `step5_cloud_forecast/elevation_cloud.py`。主指標はモデル本来の全層・下層・中層・上層雲量(MSM/ECMWFが直接出力する値)。気圧面別雲量(1000〜300hPa、各面の高度は毎時のジオポテンシャル高度)は**観測者より下の雲を差し引く**用途に限定し、山上の地点では雲海の上に出られるかを「雲海指数」として別に出す。低標高地点では視界遮蔽雲量はモデル本来の全層雲量に一致する。
 
-設計の経緯(気圧面別雲量の全層ランダム重ね合わせが雲を平均+15.6pt過大評価していた検証など)は`CLAUDE.md`に記録している。
+設計の経緯(気圧面別雲量の全層ランダム重ね合わせが雲を平均+15.6pt過大評価していた検証など)は`docs/devlog.md`(開発ログ)に記録している。
 
 ## 星空ガイドと星空シミュレーター
 
@@ -87,11 +89,15 @@
 | `AGENTS.md` | AIエージェント(Codex / Claude Code)共通の運用ルール(短い) |
 | `requirements.txt` | 必須の第三者パッケージ |
 | `skyguide/` | 星空ガイドのライブラリ(数値計算・数値JSON・テンプレート・描画と検査) |
-| `docs/` | `sky_guide_style.md`(解説JSONの書き方)、`examples/`(星空ガイドの解説JSONの訂正例、読み取り専用)、`*-report.md`(作業の報告書: 接続の使い回し・通信の間隔の調整・天文計算の短縮・格子化と保存・1.1.0 と 1.2.0 のリリース準備ほか)、`asked-night-flow.md`(1つの夜を聞かれたときの流れ)、`v1.2.0-release-notes.md`(リリースの文の下書き)、`*-instructions.md`(作業の指示書) |
+| `docs/` | `devlog.md`(開発ログ。設計の経緯・検証データ・今後の課題)、`sky_guide_style.md`(解説JSONの書き方)、`examples/`(星空ガイドの解説JSONの訂正例、読み取り専用)、`*-report.md`(作業の報告書: 接続の使い回し・通信の間隔の調整・天文計算の短縮・格子化と保存・1.1.0 と 1.2.0 のリリース準備ほか)、`asked-night-flow.md`(1つの夜を聞かれたときの流れ)、`v1.2.0-release-notes.md`(リリースの文の下書き)、`*-instructions.md`(作業の指示書) |
 | `out/` | 星空ガイドなどの生成物の出力先(git管理外) |
 | `scripts/` | `check_setup.py`(通信しない環境確認)、`make_sky_guide.py`・`render_sky_guide.py`(星空ガイド)、`sky_lookup.py`(解説に書く数値を数値JSONから引く)、`check_sky_guide_text.py`(解説の時刻の言い回しの照合)、`asked_night.py`(1つの夜を聞かれたときに、保存した探索の JSON で答えてよいかとモード・次にすることを出す。通信しない)、`report_courses.py`(`report.html` から気軽・硬派コースの上位を取り出す)、`weekend_page.py`(今週末の星空撮影ページ)、`moon_nights.py`(月の条件だけで夜を絞る)、`warm_astro_cache.py`(薄明・月の時刻を先に計算して保存)、`measure_explore.py`(探索の実行時間の計測)、`measure_peak_memory.py`(子プロセスのピークメモリの計測、Windows用) |
+| `site_access.py` | 地点の行き方の区分(登山が必要・観察地として不自然)と、冬に止まる期間の夜を一覧から外す決まり |
+| `near_quota.py` | 1つの夜の一覧の近場の枠(東京駅から直線150km以内を5件まで) |
+| `explore_json.py` / `schemas/` | `--json-out` の書き出しとスキーマ |
+| `report_map.py` / `biyori_map/` | 星空レーダー(`docs/report-map.md`)。`biyori_map/` はビヨリコンシェルの地図の部品の写し |
 | `astro_grid_cache.py` | 薄明・月の時刻を0.25度格子の代表点で計算し、結果を保存して使い回す(`--astro-grid`) |
-| `CLAUDE.md` | 設計方針・経緯・既知の制約の記録(開発ログ兼仕様書) |
+| `CLAUDE.md` | Claude Code 向けの指示(`AGENTS.md` を取り込み、独立性・観測者の視点・DEM取得の注意・Artifactの公開だけを足す)。設計の経緯・検証データ・今後の課題は `docs/devlog.md` |
 | `CHANGELOG.md` | 変更履歴(Keep a Changelog 形式。実際にmainにマージされた変更のみ) |
 | `.claude-plugin/` | Claude Code プラグインの定義(`plugin.json`・`marketplace.json`) |
 | `skills/hoshibiyori/` | プラグインのスキル(`SKILL.md`。手順・閾値・数値の正本は `AGENTS.md`) |
@@ -177,7 +183,7 @@ ChatGPTアプリのCodexで、コマンドを自分で打たずに試せます�
 
 通信や承認を求められたら、内容を確認してから許可してください。`generate_report.py` は重い(Open-Meteo 約220回。所要時間の実測は[「通信を伴う処理」](#通信を伴う処理))ので、最初の確認には使わないでください。
 
-共通のルールは `AGENTS.md` にまとまっています(Codexは `AGENTS.md` を読みます。設計の経緯を書いた `CLAUDE.md` は約84KBあり、Codexの既定の読み込み上限32KiBを超えるため、短い `AGENTS.md` に分けています)。
+共通のルールは `AGENTS.md` にまとまっています(Codexは `AGENTS.md` を読みます。Codexの既定の読み込み上限32KiBに収まるよう短くしてあり、設計の経緯は `docs/devlog.md` に分けています)。
 
 「適した日と場所」を聞くときの流れ(探索 → 星空ガイド)は `AGENTS.md` 第11節にあります。月の条件だけで夜を絞るなら、通信なし・数秒の `py -X utf8 scripts\moon_nights.py` が使えます(雲量は未評価)。
 
@@ -250,7 +256,7 @@ claude plugin install hoshibiyori@hoshibiyori-marketplace
 | 光害(スカイグロー指数。**既定**) | [NASA Black Marble VNP46A4](https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/VNP46A4/)(DOI [10.5067/VIIRS/VNP46A4.002](https://doi.org/10.5067/VIIRS/VNP46A4.002))。手法は Duriscoe et al. 2018(CC BY) | NASA主導ミッションのデータは CC0(制限なし)。[NASA Earthdata のデータ利用ガイダンス](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance)(2026-10-21更新)で引用を強く推奨 | 製品ページの推奨引用: NASA VIIRS Land Science Investigator-led Processing System. (2025). VIIRS/NPP Lunar BRDF-Adjusted Nighttime Lights Yearly L3 Global 15 arc second Linear Lat Lon Grid [Dataset]. NASA Level 1 and Atmosphere Archive and Distribution System Distributed Active Archive Center. https://doi.org/10.5067/VIIRS/VNP46A4.002 。製品の論文: Román et al. (2018), Remote Sensing of Environment 210, 113–143, doi:10.1016/j.rse.2018.03.017。派生データ(`step3_light_pollution/data/`)のみ同梱し、実行時の通信・トークンは不要。日本では未較正の相対指数(`step3_light_pollution/METHOD.md`) | 2026-10-24(Duriscoe の CC BY は 2026-10-23) |
 | 地上天気図・予想天気図 | [気象庁ホームページ](https://www.jma.go.jp/bosai/weather_map/) | [気象庁ホームページについて(利用規約)](https://www.jma.go.jp/jma/kishou/info/coment.html)(公共データ利用規約 第1.0版に準拠)。一部のコンテンツは気象業務法(予報業務の許可・警報の制限)による制約あり。**プログラムでの自動取得についての記載は利用規約に見当たらない(未確認)** | 「出典：気象庁ホームページ(当該ページのURL)」と、加工した場合はその旨。フッターと図の下に表示 | 2026-10-24 |
 | 気象衛星ひまわり画像(現況の雲の様子・参考表示のみ) | [気象庁ホームページ](https://www.jma.go.jp/bosai/map.html) | 同上 | 「出典：気象庁ホームページ (https://www.jma.go.jp/bosai/map.html)」。画像は実況で予報ではなく、スコアには使わない。Pillowが必要 | 2026-10-24 |
-| 候補地点(OSM展望データ)・地名・座標(ジオコーディング) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)(Overpass API・Nominatim) | データは [ODbL 1.0](https://opendatacommons.org/licenses/odbl/)(改変・組み込んだデータを配布する場合は同じライセンス)。Nominatim は[利用方針](https://operations.osmfoundation.org/policies/nominatim/)(最大1リクエスト/秒、識別可能なUser-Agent、結果のキャッシュ必須、大量のジオコーディングは推奨されない、格子状の逆ジオコーディングなどの系統的な問い合わせは禁止)。本プロジェクトでは 2026-09 に、候補地点DB(757件)を逆ジオコーディングで構築し、星空撮影名所99件を順ジオコーディングした(2026-09-06)。どちらも1秒1リクエスト以下のレートリミッタを使った。外部リストの62件(2026-09-07)も逆ジオコーディングした(`CLAUDE.md` の記録。一括の問い合わせが利用方針に沿っていたかは**未確認**) | 「© OpenStreetMap contributors」と ODbL へのリンク。データとして配布する場合は、データ内か利用者が見る場所(README等)に表示([帰属表示ガイドライン](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines))。下の「データファイルのライセンス」 | 2026-10-24 |
+| 候補地点(OSM展望データ)・地名・座標(ジオコーディング) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)(Overpass API・Nominatim) | データは [ODbL 1.0](https://opendatacommons.org/licenses/odbl/)(改変・組み込んだデータを配布する場合は同じライセンス)。Nominatim は[利用方針](https://operations.osmfoundation.org/policies/nominatim/)(最大1リクエスト/秒、識別可能なUser-Agent、結果のキャッシュ必須、大量のジオコーディングは推奨されない、格子状の逆ジオコーディングなどの系統的な問い合わせは禁止)。本プロジェクトでは 2026-09 に、候補地点DB(757件)を逆ジオコーディングで構築し、星空撮影名所99件を順ジオコーディングした(2026-09-06)。どちらも1秒1リクエスト以下のレートリミッタを使った。外部リストの62件(2026-09-07)も逆ジオコーディングした(`docs/devlog.md` の記録。一括の問い合わせが利用方針に沿っていたかは**未確認**) | 「© OpenStreetMap contributors」と ODbL へのリンク。データとして配布する場合は、データ内か利用者が見る場所(README等)に表示([帰属表示ガイドライン](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines))。下の「データファイルのライセンス」 | 2026-10-24 |
 | 天体位置 | JPL DE421 暦([Skyfield](https://rhodesmill.org/skyfield/)経由で自動取得) | Skyfield は MIT License。DE421 の利用条件は、JPL の一次情報を確認できていない(**未確認**。パブリックドメインとして扱われているという二次情報のみ) | 出典として「JPL DE421 暦(Skyfield経由)」を表示 | 2026-10-24 |
 | 星空撮影名所(curated) | 星空撮影の専門家・愛好家サイト、自治体観光サイト等のWeb調査 | 地名・座標(Nominatim)のみを収録し、説明文は独自に要約。調査先の各サイトの利用条件は個別には確認していない(**未確認**) | — | — |
 | 星空撮影名所(外部リスト、`curated_external` 62件) | `external_spots_20260907.csv`(場所名と座標の100件) | ChatGPT に星空の有名スポットを列挙させた場所名と座標のみのリスト(2026-09-07、本人が取得)。座標は個別に検証しておらず参考値 | — | — |
@@ -284,7 +290,7 @@ claude plugin install hoshibiyori@hoshibiyori-marketplace
 
 ## ステータス
 
-1.5.0。ステップ1〜7まで実装・検証済み。**個人の星景撮影計画のために数値予報を整理するツールで、公開サービスではない**(上の免責を参照)。光害は日本で未較正の相対指数で、実地の経験と合わせて使う前提。今後の課題は`CLAUDE.md`「今後の課題」参照。変更履歴は[`CHANGELOG.md`](CHANGELOG.md)。
+1.5.0。ステップ1〜7まで実装・検証済み。**個人の星景撮影計画のために数値予報を整理するツールで、公開サービスではない**(上の免責を参照)。光害は日本で未較正の相対指数で、実地の経験と合わせて使う前提。今後の課題は`docs/devlog.md`「今後の課題」参照。変更履歴は[`CHANGELOG.md`](CHANGELOG.md)。
 
 ## ライセンス
 
