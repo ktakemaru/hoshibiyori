@@ -380,7 +380,7 @@ def esc(s) -> str:
 
 
 FOOTER_SUMMARY = "出典・データについて"
-MAX_BYTES = 1_500_000      # 1 ファイルの上限(biyori-concierge docs/page-style.md。2026-12-20)
+MAX_BYTES = 2_500_000      # 1 ファイルの上限(biyori-concierge docs/page-style.md 7 章。2026-12-24 に 1_500_000 から上げた。generate_report と同じ値)
 MAX_DATA_URIS = 150
 
 
