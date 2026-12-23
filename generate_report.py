@@ -63,6 +63,7 @@ import explore_hoshibiyori as _explore_module  # noqa: E402
 import time_estimates  # noqa: E402
 import winter_milkyway  # noqa: E402
 import sky_highlights  # noqa: E402
+import sky_show  # noqa: E402
 from lp_source import (  # noqa: E402
     BM_ALR_THRESHOLD, BM_CITATION, BM_RANK_NOTE, BM_RELATIVE_NOTE, describe_alr,
 )
@@ -328,6 +329,16 @@ def build_sky_guide(ts, eph, ref_lat: float, ref_lon: float, night: NightCandida
                                 night.dark_start, night.dark_end, now, MIN_GUIDE_ALT_DEG, winter_band)
 
 
+def build_sky_show(ts, eph, ref_site: dict, all_nights, now: datetime, showers: list[dict]) -> dict | None:
+    """「天体ショー」の値(sky_show.build)。作れなければ None(流星群は今までどおり「この時期の見どころ」に出る)。"""
+    try:
+        return sky_show.build(_explore_module, ts, eph, ref_site["lat"], ref_site["lon"],
+                              [(n.night_date, n.dark_start, n.dark_end) for n in all_nights], now, showers)
+    except Exception as e:
+        print(f"[天体ショー] 作れなかったため省きます: {type(e).__name__}: {e}")
+        return None
+
+
 def build_period_summary(finals: list[FinalCandidate], outlooks: list[OutlookCandidate],
                          target_mode: str = DEFAULT_TARGET_MODE) -> str:
     parts = []
@@ -505,6 +516,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
     tonight_band = (winter_bands[tonight.night_date] if tonight.night_date in winter_bands else
                     winter_milkyway.night_band(ts, eph, ref_site["lat"], ref_site["lon"], tonight.dark_start, tonight.dark_end))
     sky_guide = build_sky_guide(ts, eph, ref_site["lat"], ref_site["lon"], tonight, t_start, tonight_band)
+    show = build_sky_show(ts, eph, ref_site, all_nights, t_start, sky_guide["showers"])
     tier2_hardcore = sorted(finals, key=lambda f: final_rank_key(f, target_mode), reverse=True)[:TOP_N_TIER2]
 
     outlooks_by_date: dict = {}
@@ -563,7 +575,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
         fetch_warning_html=fetch_warning_html,
         target_mode=target_mode, winter_bands=winter_bands,
         few_results_note=(target_mode == "milkyway" and len(finals) + len(outlooks) < MILKYWAY_FEW_RESULTS),
-        real_maps=real_maps, tier3_cloud=tier3_cloud, tier3_cloud_values=tier3_cloud_values,
+        real_maps=real_maps, tier3_cloud=tier3_cloud, tier3_cloud_values=tier3_cloud_values, show=show,
     )
     if not link_images:                        # 既定は画像を data: URI にした 1 ファイル(2026-12-20。--link-images で今までの相対パス)
         html_out = embed_images(html_out)
@@ -744,7 +756,7 @@ def render_winter_bands(all_nights, winter_bands: dict | None) -> str:
 
 
 def render_tier1(all_nights, night_icons, summary_text, sky_guide: dict | None = None,
-                 winter_bands: dict | None = None) -> str:
+                 winter_bands: dict | None = None, show: dict | None = None) -> str:
     rows = []
     for n in all_nights:
         icon = night_icons[n.night_date]
@@ -761,7 +773,7 @@ def render_tier1(all_nights, night_icons, summary_text, sky_guide: dict | None =
             <div class="moon-bar-track"><div class="moon-bar-fill" style="width:{bar_pct:.0f}%"></div></div>
             <div class="moon-detail">{html.escape(detail)}</div>
           </div>""")
-    sky_guide_html = render_sky_guide(sky_guide or {})
+    sky_guide_html = render_sky_guide(sky_guide or {}, with_showers=not show)      # 流星群は「天体ショー」があればそちらにだけ出す
 
     return f"""
     <section class="tier tier1">
@@ -771,6 +783,7 @@ def render_tier1(all_nights, night_icons, summary_text, sky_guide: dict | None =
       <div class="moon-timeline">{"".join(rows)}</div>
       {render_winter_bands(all_nights, winter_bands)}
       {sky_guide_html}
+      {render_sky_show(show)}
     </section>"""
 
 
@@ -1355,7 +1368,8 @@ def guide_shower_text(s: dict) -> tuple[str, str]:
     return s["name"], "。".join(parts)
 
 
-def render_sky_guide(sky_guide: dict) -> str:
+def render_sky_guide(sky_guide: dict, with_showers: bool = True) -> str:
+    """with_showers が偽なら流星群を出さない(「天体ショー」の枠に出すとき。2 か所に重ねない。2026-12-24)。"""
     if not sky_guide:
         return ""
     base = sky_guide["night_date"]
@@ -1377,9 +1391,10 @@ def render_sky_guide(sky_guide: dict) -> str:
     if sky_guide.get("winter_band") is not None and sky_guide["winter_band"]["high_start"] is not None:
         head, text = winter_milkyway.band_text(base, sky_guide["winter_band"]).split(": ", 1)
         extra.append(li(head, text))
-    extra += [li(*guide_shower_text(s)) for s in sky_guide["showers"]]
+    if with_showers:
+        extra += [li(*guide_shower_text(s)) for s in sky_guide["showers"]]
     if extra:
-        blocks.append(f'<h4 class="guide-slot">天の川の帯・流星群</h4><ul class="guide-list">{"".join(extra)}</ul>')
+        blocks.append(f'<h4 class="guide-slot">天の川の帯{"・流星群" if with_showers else ""}</h4><ul class="guide-list">{"".join(extra)}</ul>')
     hidden = ""
     if sky_guide["not_visible"]:
         names = "、".join(n["name"] + (f"(次に見えるのは{n['next_month']}月ごろ)" if n["next_month"] else "")
@@ -1398,6 +1413,100 @@ def render_sky_guide(sky_guide: dict) -> str:
           (流星群の値は、流星群の一覧[Wikipedia「List of meteor showers」]と2026年11月24日に照合済みです)。</p>
           {"".join(blocks)}
           {hidden}
+        </div>"""
+
+
+# --- 「天体ショー」の枠(2026-12-24)。値は sky_show.build。1件1行で、行の先頭はふつうの言葉、数字は後ろ ---
+
+def _show_moment(dt: datetime) -> str:
+    return f"{dt.month}月{dt.day}日 {dt:%H:%M}"
+
+
+def _show_conjunction(c: dict) -> tuple[str, str]:
+    d = c["night_date"]
+    return (f"{sky_show.md(d)}の夜、月と{c['name']}が近づきます",
+            f"いちばん近いのは{_guide_hm(c['closest_time'], d)}ごろ、{_guide_direction(c['az_deg'], c['alt_deg'])}(月との間は{c['separation_deg']:.1f}°)")
+
+
+def _show_full_moon(m: dict, this_year: int) -> tuple[str, str]:
+    d, names = m["shown_night"], sky_show.mn.labels(m, this_year)
+    parts = []
+    if d != m["view_night"]:
+        parts.append(f"満月の瞬間は{_show_moment(m['time'])}(昼)")
+    elif m["in_daytime"]:
+        parts.append(f"満月の瞬間({_show_moment(m['time'])})は昼なので、近いほうの夜({sky_show.md(d)}の夜)が見どころ")
+    if m["rise"] is not None:
+        parts.append(f"月の出は{_guide_hm(m['rise']['time'], d)}ごろ、{compass_direction(m['rise']['az_deg'])}の空")
+    if not m["in_daytime"]:
+        parts.append(f"満月の瞬間は{_show_moment(m['time'])}")
+    parts.append(f"距離は約{m['distance_km'] / 10000:.1f}万km")
+    note = sky_show.mn.color_note(m["names"])
+    return (f"{sky_show.md(d)}の夜、満月(" + "・".join(names) + ")", "。".join(parts + ([note] if note else [])))
+
+
+def _show_phase(p: dict) -> tuple[str, str]:
+    d, at = p["night_date"], f"瞬間は{_show_moment(p['time'])}"
+    if p["name"] == "新月":
+        return f"{sky_show.md(d)}の夜、新月", f"月明かりが無く、星を見やすいころ。{at}"
+    key, word = ("set", "月の入り") if p["name"] == "上弦" else ("rise", "月の出")
+    e = p[key]
+    when = f"{word}は{_guide_hm(e['time'], d)}ごろ。" if e is not None else ""
+    return f"{sky_show.md(d)}の夜、{p['name']}の半月", f"{when}{at}"
+
+
+def _show_fuji(p: dict) -> tuple[str, str]:
+    r, s = p["best_ahead"], p["spot"]
+    span = sky_show.md(p["first"]) if p["first"] == p["last"] else f"{sky_show.md(p['first'])}〜{sky_show.md(p['last'])}"
+    what = ("朝日" if r["motion"] == "昇る" else "夕日") if p["body"] == "sun" else "月"
+    unconfirmed = f"({sky_show.fa.UNCONFIRMED})" if s.get("coordinate_status") == "unconfirmed" else ""
+    text = (f"富士山の頂上に{what}が重なる見込み。これからでいちばん重なるのは{_show_moment(r['time'])}ごろ、"
+            f"{_guide_direction(r['az_deg'], r['alt_deg'])}")
+    if r["illuminated_fraction"] is not None:
+        text += f"(月の輝面比{r['illuminated_fraction']:.0%}。{sky_show.fa.PEARL_NOTE})"
+    return f"{span}、{s['name']}{unconfirmed}で{p['name']}", text + (f"。{s['note']}" if s.get("note") and p["body"] == "sun" and s["direction"] == "夕" and "明かり" in s["note"] else "")
+
+
+def sky_show_blocks(show: dict | None) -> list[tuple[str, list[tuple[str, str]], str]]:
+    """「天体ショー」の(種類の見出し, [(行の先頭, 数字など)], 注記)。何も無い種類は入れない。scripts/sky_show.py も使う。"""
+    if not show:
+        return []
+    showers = []
+    for s in show["showers"]:
+        head, text = guide_shower_text(s)
+        showers.append((f"{sky_show.md(s['night_date'])}の夜、{head}" if s["night_date"] is not None else head, text))
+    moon = [(m["shown_night"], _show_full_moon(m, show["year"])) for m in show["full_moons"]]
+    moon += [(p["night_date"], _show_phase(p)) for p in show["phases"]]
+    moon += [(x["date"], (f"{sky_show.md(x['date'])}の夜、{x['name']}", "")) for x in show["traditional"]]
+    moon = [row for _d, row in sorted(moon, key=lambda x: x[0])]
+    if show["moon_nights"]:
+        nights = "・".join(sky_show.md(d) for d in show["moon_nights"])
+        moon.append((f"{nights}は、月の観察に向く夜です", "満月の前後で月が明るく、星空の条件は厳しい夜です"))
+    moon_note = f"{sky_show.mn.NAMES_NOTE}。{sky_show.mn.SUPERMOON_NOTE}。" if show["full_moons"] else ""
+    near_note = "星・星団の座標は、星表と照らしていない目安です。" if any(c["coordinates_unverified"] for c in show["conjunctions"]) else ""
+    fuji = [_show_fuji(p) for p in show["fuji"]]
+    if not fuji and show["fuji_next"] is not None:
+        head, text = _show_fuji(show["fuji_next"])
+        fuji = [(f"次は{head}", text)]
+    blocks = [("流星群", showers, ""), ("月と惑星・明るい星の接近", [_show_conjunction(c) for c in show["conjunctions"]], near_note),
+              ("月の満ち欠け", moon, moon_note), ("ダイヤモンド富士・パール富士", fuji, "".join(sky_show.fa.NOTES))]
+    return [b for b in blocks if b[1]]
+
+
+def render_sky_show(show: dict | None) -> str:
+    """「天体ショー」の枠。全部無ければ空。"""
+    blocks = ""
+    for title, rows, note in sky_show_blocks(show):
+        items = "".join(f"<li><b>{html.escape(a)}</b>{': ' + html.escape(b) if b else ''}</li>" for a, b in rows)
+        blocks += (f'<h4 class="guide-slot">{html.escape(title)}</h4><ul class="guide-list">{items}</ul>'
+                   + (f'<p class="group-note">{html.escape(note)}</p>' if note else ""))
+    if not blocks:
+        return ""
+    return f"""
+        <div class="sky-guide sky-show">
+          <h3 class="group-title">🌠 天体ショー</h3>
+          <p class="group-note">{html.escape(sky_show.md(show["first"]))}の夜から{html.escape(sky_show.md(show["last"]))}の夜までの話題です(流星群は{sky_highlights.METEOR_DAYS_AHEAD}日先まで)。
+          基準の地点・平らな地平線の計算で、地形・雲は見ていません。候補の順位には使っていません。</p>
+          {blocks}
         </div>"""
 
 
@@ -1768,14 +1877,14 @@ def render_html(target, generated_at, all_nights, night_icons, regimes, msm_inde
                  night_view_items: list[dict] | None = None, fetch_warning_html: str = "",
                  target_mode: str = DEFAULT_TARGET_MODE, few_results_note: bool = False,
                  winter_bands: dict | None = None, real_maps: dict | None = None,
-                 tier3_cloud: dict | None = None, tier3_cloud_values: dict | None = None) -> str:
+                 tier3_cloud: dict | None = None, tier3_cloud_values: dict | None = None, show: dict | None = None) -> str:
     stars_mode = target_mode == "stars"
     lp_notice_html = (f'<p class="wmap-caveat">光害の入力: Black Marble由来の相対指数。'
                       f'{html.escape(BM_RELATIVE_NOTE)} 足切りの仮閾値は ALR {BM_ALR_THRESHOLD}'
                       f'(以前の判定と同じ件数が通る値。論文の目安値ではありません)。'
                       f'{html.escape(BM_RANK_NOTE)}</p>')
     lp_attribution = html.escape(BM_CITATION)
-    tier1 = render_tier1(all_nights, night_icons, summary_text, sky_guide, winter_bands)
+    tier1 = render_tier1(all_nights, night_icons, summary_text, sky_guide, winter_bands, show)
     tier2 = render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count, casual_weather_note,
                           weather_map_html, night_view_items, stars_mode, real_maps,
                           src_line=SRC_LINE.format(m=generated_at.month, d=generated_at.day))
