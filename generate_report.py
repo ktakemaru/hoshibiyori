@@ -1636,9 +1636,9 @@ def render_weather_map_section(image_paths: list, now: datetime, commentary_path
 
 
 SRC_LINE = "{m}月{d}日時点 ・ ホシビヨリ(予報: Open-Meteo)"   # 地点の表の下の 1 行(ページの共通の決まり 4。2026-12-20)
-MAX_BYTES = 1_500_000      # 1 ファイルの上限(ページの共通の決まり 7。biyori-concierge docs/page-style.md。2026-12-20)
+MAX_BYTES = 2_500_000      # 1 ファイルの上限(ページの共通の決まり 7。biyori-concierge docs/page-style.md。2026-12-24 に 1_500_000 から上げた)
 MAX_DATA_URIS = 150
-IMG_DROP_NOTE = "ページの重さの上限(1.5MB)のため、次の画像を省きました: {caps}。"
+IMG_DROP_NOTE = f"ページの重さの上限({MAX_BYTES / 1_000_000:g}MB)のため、次の画像を省きました: {{caps}}。"      # 数は MAX_BYTES から
 _IMG_RE = re.compile(r'<img src="([^"]+)" alt="([^"]*)"')
 _IMG_MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
 SHRINK_STEPS = ((1.0, 80), (0.8, 70), (0.65, 60), (0.5, 50))   # 重さの上限を超えたときに縮める段 (倍率, JPEG の画質)。2026-12-20 本人の決定 4
