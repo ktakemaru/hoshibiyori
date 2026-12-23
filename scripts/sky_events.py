@@ -1,9 +1,10 @@
 """「天体ショーは?」「次の満月は何ムーン?」に答える値と、ふだんの答えに添える 1 文を出す(通信しない)。2026-12-24 追加。
 
-    py -X utf8 scripts/sky_show.py --topic --night 2026-12-26   # 対象の夜から 7 日以内の話題を 1 文だけ。無ければ「話題: なし」
-    py -X utf8 scripts/sky_show.py                              # 今夜から 14 夜の天体ショー(レポートの枠と同じ中身)
-    py -X utf8 scripts/sky_show.py --next-moon                  # 次の満月の呼び名・見る夜
+    py -X utf8 scripts/sky_events.py --topic --night 2026-12-26   # 対象の夜から 7 日以内の話題を 1 文だけ。無ければ「話題: なし」
+    py -X utf8 scripts/sky_events.py                              # 今夜から 14 夜の天体ショー(レポートの枠と同じ中身)
+    py -X utf8 scripts/sky_events.py --next-moon                  # 次の満月の呼び名・見る夜
 
+(名前を sky_show.py と分けているのは、scripts/ を先に読む道具で、リポジトリ直下の部品 sky_show.py とぶつからないようにするため)
 値は sky_show.py・moon_names.py・fuji_alignment.py の計算だけ。基準の地点(石廊崎)・平らな地平線の目安で、地形・雲は見ない。
 ダイヤモンド富士の次の時期は scripts/diamond_fuji.py --next。
 """

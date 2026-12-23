@@ -8,6 +8,7 @@ allowed-tools:
   - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/asked_night.py" *)
   - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/report_courses.py" *)
   - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/sky_lookup.py" *)
+  - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/sky_events.py" *)
   - Bash(HOSHIBIYORI_DATA_DIR="${CLAUDE_PLUGIN_DATA}" python3 -B -X utf8 "${CLAUDE_PLUGIN_ROOT}/scripts/check_sky_guide_text.py" *)
 ---
 
@@ -51,6 +52,8 @@ allowed-tools:
 | 場所を1つに絞った質問(◯◯の詳細を教えて・◯◯はどう?。おすすめのあとの聞き返しも)をページで答える | AGENTS.md **§10**(シミュレーター付きのガイド。文だけで答えるときの決まりは今までどおり) |
 | 今週末の撮影候補をHTMLで | AGENTS.md §11 の6(`scripts/weekend_page.py`。今日のレポートに星空レーダーが無ければ `--map real` で作り直してから) |
 | 月の条件だけ知りたい | `scripts/moon_nights.py`(通信なし。AGENTS.md §11 の1) |
+| 天体ショーは?・次の満月は何ムーン?・ダイヤモンド富士はいつ? | AGENTS.md §11 の2(`scripts/sky_events.py`・`scripts/diamond_fuji.py --next`。通信なし。知識で日付を答えない) |
+| (おすすめを答えるとき、いつも) | `scripts/sky_events.py --topic --night <夜>` の話題を1文だけ添える(AGENTS.md §11 の2。「なし」なら書かない) |
 | 天気図の解説を更新したい | AGENTS.md **§12** |
 
 **広く聞かれたら地図、場所を絞って聞かれたら詳細**(2026-12-11): 「おすすめを教えて」などの広い質問は星空レーダー(レポート・週末ページ)、場所を1つに絞った質問は星空シミュレーター(星空ガイド)で答える。

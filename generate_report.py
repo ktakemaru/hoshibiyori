@@ -1467,7 +1467,7 @@ def _show_fuji(p: dict) -> tuple[str, str]:
 
 
 def sky_show_blocks(show: dict | None) -> list[tuple[str, list[tuple[str, str]], str]]:
-    """「天体ショー」の(種類の見出し, [(行の先頭, 数字など)], 注記)。何も無い種類は入れない。scripts/sky_show.py も使う。"""
+    """「天体ショー」の(種類の見出し, [(行の先頭, 数字など)], 注記)。何も無い種類は入れない。scripts/sky_events.py も使う。"""
     if not show:
         return []
     showers = []

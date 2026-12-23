@@ -1,4 +1,4 @@
-"""「天体ショー」の枠(generate_report.render_sky_show)と、答えに添える 1 文(sky_show.topic)・scripts/sky_show.py・
+"""「天体ショー」の枠(generate_report.render_sky_show)と、答えに添える 1 文(sky_show.topic)・scripts/sky_events.py・
 scripts/diamond_fuji.py --next のテスト。通信しない。固定の日付だけを使う。"""
 import contextlib
 import io
@@ -192,7 +192,7 @@ class CalculatedTests(unittest.TestCase):
         self.assertNotIn("moon", doc["spots"][0])
 
     def test_command(self):
-        import scripts.sky_show as cmd
+        import sky_events as cmd
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(cmd.main(["--next-moon"], now=at(2027, 6, 1, 12)), 0)
