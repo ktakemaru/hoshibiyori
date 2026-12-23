@@ -46,7 +46,10 @@ GUIDE_MIN_ALT_DEG = 15.0       # 「見える」の高度の基準(レポート�
 UNVERIFIED_MARK = "未照合"      # targets.json の source にこの語がある対象は、座標を星表と照らしていない
 FAINT_KINDS = ("星団", "星雲", "銀河", "天の川")
 
-METEOR_CAVEAT = "理想の条件での目安で、実際に見える数はこれより少ない。突発的な増減は予測できない"
+METEOR_CAVEAT = "理想の条件での目安で、実際に見える数はこれより少ない。突発的な増減は予測できない"      # --json-out の zhr に添える注意
+# レポートと scripts/sky_events.py の文に添える注意(2026-12-24。本文の数は ZHR でなく、日本で見える数)
+METEOR_CITY_NOTE = "街明かりがあると、ずっと少なくなります"
+METEOR_SURGE_NOTE = "突発的な増減は予測できません"
 
 
 @dataclass(frozen=True)
@@ -246,6 +249,12 @@ def shower_peak(ts, eph, lon_deg: float, start: datetime, days: float) -> dateti
     return a
 
 
+def japan_hourly_text(shower: dict, peak: datetime) -> str | None:
+    """日本の暗い空で見える数の目安(「60」「15〜20」)。極大の年の値(year_hourly)があればそれ、無ければ japan_peak_hourly。どちらも無ければ None。"""
+    value = (shower.get("year_hourly") or {}).get(str(peak.astimezone(JST).year), shower.get("japan_peak_hourly"))
+    return None if value is None else str(value)
+
+
 def upcoming_showers(ex, ts, eph, lat, lon, now: datetime, days: int = METEOR_DAYS_AHEAD) -> list[dict]:
     """これから days 日以内に極大がある流星群(極大の早い順)。"""
     import winter_milkyway as wm
@@ -271,7 +280,9 @@ def upcoming_showers(ex, ts, eph, lat, lon, now: datetime, days: int = METEOR_DA
             key = (r is None, max(timedelta(0), lo - peak, peak - hi))
             if best is None or key < best[0]:
                 best = (key, d, start, end, r)
-        rec = {"id": s["id"], "name": s["name"], "peak_time": peak, "zhr": s["zhr"], "source": s["source"], "caveat": METEOR_CAVEAT,
+        rec = {"id": s["id"], "name": s["name"], "peak_time": peak, "zhr": s["zhr"],
+               "japan_peak_hourly": s.get("japan_peak_hourly"), "japan_hourly_text": japan_hourly_text(s, peak),
+               "source": s["source"], "caveat": METEOR_CAVEAT,
                "night_date": None, "radiant_start": None, "radiant_end": None, "moon_up_intervals": [],
                "moon_illuminated_fraction": None}
         if best is not None:
@@ -401,6 +412,7 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
             r = _visible_range(times, az, alt, RADIANT_MIN_ALT_DEG)
             rows.append({"id": s["id"], "name": s["name"], "peak_time": s["peak_time"], "peak_night_date": s["night_date"],
                          "nights_from_peak": (d - s["night_date"]).days, "zhr": s["zhr"], "caveat": s["caveat"], "source": s["source"],
+                         "japan_peak_hourly": s["japan_peak_hourly"], "japan_hourly_text": s["japan_hourly_text"],
                          "radiant_start": r["start"] if r else None, "radiant_end": r["end"] if r else None,
                          "active": active, "active_start": period[0] if period else None, "active_end": period[1] if period else None,
                          "active_text": f"{s['name']}の活動期間中(極大は{peak_day.month}月{peak_day.day}日)" if say_active else None,

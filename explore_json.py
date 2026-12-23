@@ -50,6 +50,7 @@ REQUESTED_NOTE = ("requested_nights は --nights で指定した夜です。候�
 # 見どころ(highlights)の目安の基準(2026-11-27)。コンシェルがそのまま文に使える短い語
 HIGHLIGHTS_BASIS_TEXT = "基準の地点・平らな地平線の目安(地形・雲は見ていない)"
 SHOWER_ZHR_NOTE = "例年の目安(理想の条件での1時間あたりの出現数。その年の予報ではない)"
+SHOWER_JAPAN_NOTE = "日本付近で、極大のときに、5.5等星まで見える暗い空で見た場合の1時間あたりの数の目安(街明かりの中や極大を外れた夜は、数分の1以下になることがある)"
 HIGHLIGHTS_NOTE = ("highlights はレポートの「この時期の見どころ」と同じ値です(sky_highlights.build)。基準の地点・平らな地平線の目安で、"
                    "地形・雲は見ていません。by_night は走査した夜の日付で引き、暗い時間帯が無い夜は null、走査した夜の外の夜はキーがありません。"
                    "時刻は丸めていません(レポートは30分単位に丸めて表示)。coordinates_unverified が true の対象は座標を星表と照らしていません。")
@@ -60,7 +61,8 @@ def calendar_record(highlights: dict) -> dict:
     out = {}
     for d, g in (highlights.get("calendar") or {}).items():
         out[json_value(d)] = None if g is None else json_value(g) | {"showers": [
-            json_value(s) | {"kind": "流星群", "zhr_note": SHOWER_ZHR_NOTE, "radiant_min_alt_deg": json_value(highlights["radiant_min_alt_deg"])}
+            json_value(s) | {"kind": "流星群", "zhr_note": SHOWER_ZHR_NOTE, "japan_hourly_note": SHOWER_JAPAN_NOTE,
+                               "radiant_min_alt_deg": json_value(highlights["radiant_min_alt_deg"])}
             for s in g["showers"]]}
     return out
 
@@ -78,6 +80,7 @@ def highlights_record(highlights: dict | None) -> dict | None:
     for sh in highlights["showers"]:
         rec = {"id": sh["id"], "name": sh["name"], "kind": "流星群", "peak_time": json_value(sh["peak_time"]),
                "zhr": json_value(sh["zhr"]), "zhr_note": SHOWER_ZHR_NOTE, "caveat": sh["caveat"], "source": sh["source"],
+               "japan_peak_hourly": json_value(sh["japan_peak_hourly"]), "japan_hourly_text": sh["japan_hourly_text"], "japan_hourly_note": SHOWER_JAPAN_NOTE,
                "night_date": json_value(sh["night_date"]),
                "radiant_min_alt_deg": json_value(highlights["radiant_min_alt_deg"]),
                "radiant_start": json_value(sh["radiant_start"]), "radiant_end": json_value(sh["radiant_end"]),

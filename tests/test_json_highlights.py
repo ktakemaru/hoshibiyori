@@ -81,6 +81,7 @@ class SameAsReportTests(unittest.TestCase):
             self.assertEqual(s["kind"], "流星群")
             self.assertEqual(s["zhr_note"], ej.SHOWER_ZHR_NOTE)
             self.assertEqual(s["caveat"], sh.METEOR_CAVEAT)
+            self.assertEqual((s["japan_peak_hourly"], s["japan_hourly_text"], s["japan_hourly_note"]), (60, "60", ej.SHOWER_JAPAN_NOTE))
 
     def test_summer_night_galactic_center_visible(self):
         # 2026-11-29 に書き換え(決めてほしいこと 49): 天の川銀河中心は1等星を含む対象と同じく先に並べる。
