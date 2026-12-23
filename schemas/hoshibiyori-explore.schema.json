@@ -245,10 +245,29 @@
                                 "set": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/calendar_moon_event"}], "description": "この夜の月の入り。前の日の昼すぎに沈むこともある(set が rise より前の時刻になる)。間に無ければ null(2026-12-17 から)"},
                                 "phase_event": {"anyOf": [{"type": "null"}, {"type": "object", "required": ["name", "time"],
                                                 "properties": {"name": {"enum": ["新月", "上弦", "満月", "下弦"]}, "time": {"$ref": "#/$defs/datetime_or_null"}}}],
-                                                "description": "満月・新月・上弦・下弦の瞬間がこの夜(正午〜翌日の正午)に入るときだけ。ほかの夜は null(2026-12-17 から)"}}},
+                                                "description": "満月・新月・上弦・下弦の瞬間がこの夜(正午〜翌日の正午)に入るときだけ。ほかの夜は null(2026-12-17 から)"},
+                                "full_moon": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/calendar_full_moon"}], "description": "満月の瞬間がこの夜に入るときだけ、呼び名など(moon_names.py)。ほかの夜は null(2026-12-24 から)"}}},
         "planets": {"type": "array", "items": {"$ref": "#/$defs/calendar_planet"}, "description": "この夜に高度 20 度以上で見える惑星。太陽の高度が -6 度より低い間だけを見る。無ければ空(2026-12-17 から)"},
         "moon_conjunctions": {"type": "array", "items": {"$ref": "#/$defs/calendar_conjunction"}, "description": "月との離角が 5 度以内になる惑星・すばる・1等星。月と相手の両方が地平線より上で、太陽の高度が -6 度より低い間だけ。近い順。無ければ空(2026-12-17 から)"},
         "showers": {"type": "array", "items": {"$ref": "#/$defs/calendar_shower"}, "description": "極大の夜に近い順"}
+      }
+    },
+    "calendar_full_moon": {
+      "type": "object",
+      "required": ["time", "names", "names_note", "color_note", "distance_km", "supermoon", "supermoon_max_km", "closest_of_year", "farthest_of_year", "view_night_date", "in_daytime", "rise"],
+      "properties": {
+        "time": {"$ref": "#/$defs/datetime_or_null", "description": "満月の瞬間"},
+        "names": {"type": "array", "items": {"type": "string"}, "description": "呼び名(コールドムーンなど。英語圏のもので、天文学の用語ではない)"},
+        "names_note": {"type": "string"},
+        "color_note": {"type": ["string", "null"], "description": "ピンクムーン・ストロベリームーンのときだけ。答えに必ず添える"},
+        "distance_km": {"type": "number", "description": "満月の瞬間の地心距離"},
+        "supermoon": {"type": "boolean", "description": "distance_km が supermoon_max_km 以内。ホシビヨリの仮の基準"},
+        "supermoon_max_km": {"type": "number"},
+        "closest_of_year": {"type": "boolean"},
+        "farthest_of_year": {"type": "boolean"},
+        "view_night_date": {"type": "string", "format": "date", "description": "満月を見る夜(始まりの日付)。瞬間が昼なら、直前と直後の夜のうち近いほう"},
+        "in_daytime": {"type": "boolean"},
+        "rise": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/calendar_moon_event"}], "description": "見る夜の月の出"}
       }
     },
     "calendar_moon_event": {
