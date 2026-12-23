@@ -1,0 +1,72 @@
+{
+ "schema": "hoshibiyori-fuji-viewpoints/1",
+ "note": "ダイヤモンド富士・パール富士を見る場所。星空の地点の一覧(stargazing_spots.json)とは別(暗さを条件にしない)。direction は太陽・月が山頂に重なる時間帯(朝=昇る・夕=沈む)。coordinate_status は、立つ位置を地図で確かめたら confirmed にする。published は公表されている目安で、計算には使わない。",
+ "viewpoints": [
+  {
+   "id": "takao-summit",
+   "name": "高尾山 山頂",
+   "lat": 35.6251,
+   "lon": 139.2437,
+   "elevation_m": 599,
+   "direction": "夕",
+   "coordinate_status": "unconfirmed",
+   "published": [
+    {
+     "dates": "12/20〜24ごろ",
+     "time": null,
+     "source": "tabi-mag.jp",
+     "url": null
+    },
+    {
+     "dates": "12/17〜25(年は不明)",
+     "time": "16:00〜16:15",
+     "source": "co-trip.jp",
+     "url": null
+    }
+   ],
+   "note": "夕方の観賞後は暗い。山頂から下山する明かりが必要"
+  },
+  {
+   "id": "tanuki-lake",
+   "name": "田貫湖",
+   "lat": 35.344103,
+   "lon": 138.561279,
+   "elevation_m": 665,
+   "direction": "朝",
+   "coordinate_status": "unconfirmed",
+   "published": [
+    {
+     "dates": "4/20・8/20 の前後1週間",
+     "time": "朝6時ごろ",
+     "source": "at-s.com",
+     "url": null
+    }
+   ],
+   "note": null
+  },
+  {
+   "id": "yamanakako-panoramadai",
+   "name": "山中湖パノラマ台",
+   "lat": 35.412607,
+   "lon": 138.909461,
+   "elevation_m": 1093,
+   "direction": "夕",
+   "coordinate_status": "unconfirmed",
+   "published": [
+    {
+     "dates": "10/16",
+     "time": "16:22",
+     "source": "山中湖観光協会",
+     "url": null
+    },
+    {
+     "dates": "2/25",
+     "time": "16:50",
+     "source": "山中湖観光協会",
+     "url": null
+    }
+   ],
+   "note": "公表の日付(10/16・2/25)とは3〜4日違う。立つ位置の差とみられる(南へ400〜600m動くと近づく)"
+  }
+ ]
+}

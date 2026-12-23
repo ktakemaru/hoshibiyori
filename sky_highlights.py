@@ -356,7 +356,8 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
     meteor_showers.json の active_source)に入っている流星群。「活動期間中」の文 active_text を付けるのは、active が真で、
     極大の夜の前後 METEOR_TEXT_NIGHTS 夜までの夜だけ(それより外の夜は、active が真でも文は None。2026-12-17)。
     期間が分からない流星群は active が None で、活動しているとは言えない。極大の夜からの日数は nights_from_peak(前は負、後は正)。
-    2026-12-17 から、月の出・入りと満ち欠けの印(moon_events)、見える惑星と月との接近(night_planets)も入れる。"""
+    2026-12-17 から、月の出・入りと満ち欠けの印(moon_events)、見える惑星と月との接近(night_planets)も入れる。
+    2026-12-24 から、満月の瞬間が入る夜に、呼び名など(moon.full_moon)も入れる。"""
     import winter_milkyway as wm
     from catalog import Target, load_targets
     from sky_engine import altaz_at_time
@@ -374,6 +375,10 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
         around.append(known.get((s["id"], s["night_date"]), s))
     moon_of = moon_events(ts, eph, lat, lon, first, last)
     near_targets = [x for x in load_targets() if x.first_magnitude or x.id in NEAR_STAR_IDS]
+
+    def full_moon_of(event: dict | None) -> dict | None:      # 満月の呼び名・距離・見る夜(2026-12-24。moon_names.py)
+        import moon_names
+        return moon_names.record(moon_names.full_moon_at(ts, eph, lat, lon, event["time"])) if event and event["name"] == "満月" else None
     out = {}
     for d, dark_start, dark_end in nights:
         if dark_start is None or dark_end is None:
@@ -404,7 +409,7 @@ def night_calendar(ex, ts, eph, lat, lon, nights: list[tuple], showers: list[dic
         out[d] = {"night_date": d, "dark_start": dark_start, "dark_end": dark_end,
                   "moon": {"illuminated_fraction": (1.0 + math.cos(math.radians(mid.phase_angle_deg))) / 2.0,
                            "up_intervals": [{"start": a, "end": b} for a, b in wm.moon_up_intervals(ts, eph, lat, lon, dark_start, dark_end)],
-                           **moon_of[d]},
+                           **moon_of[d], "full_moon": full_moon_of(moon_of[d]["phase_event"])},
                   **night_planets(ts, eph, lat, lon, d, near_targets),
                   "showers": rows}
     return out
