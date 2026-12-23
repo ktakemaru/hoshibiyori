@@ -3,7 +3,7 @@
 - 色: 3 つのページ(探索レポート・週末ページ・星空ガイド)の基の色は星の色 #2E3A6B。
 - 週末ページ: 先の夜(ECMWF だけ)のカードは小さく、黄色系の「先の夜」の印。カードの下に「時点 ・ 発信元」。出典は折りたたむ。
 - エスケープ: レポートから写すフッターの断片と地図のかたまりに、スクリプトや外の読み込みを持ち込ませない。数の欄も escape する。
-- 重さ: 1,500,000 バイト・data: URI 150 個の数え方。"""
+- 重さ: 2,500,000 バイト・data: URI 150 個の数え方。"""
 import json
 import re
 import sys
@@ -96,7 +96,8 @@ class Weight(unittest.TestCase):
     def test_weight_counts_bytes_and_data_uris(self):
         page = '<img src="data:image/png;base64,AA"><img src="a.png">あ'
         self.assertEqual(wp.page_weight(page), (len(page.encode("utf-8")), 1))
-        self.assertEqual((wp.MAX_BYTES, wp.MAX_DATA_URIS), (1_500_000, 150))
+        self.assertEqual((wp.MAX_BYTES, wp.MAX_DATA_URIS), (2_500_000, 150))
+        self.assertEqual((gr.MAX_BYTES, gr.MAX_DATA_URIS), (wp.MAX_BYTES, wp.MAX_DATA_URIS))
 
 
 class FollowupToneFc(T.Base):
@@ -169,7 +170,7 @@ class FollowupEmbed(unittest.TestCase):
             b.doCleanups()
 
     def test_heavy_page_drops_himawari_frames_first_and_notes_it(self):
-        big = "data:image/png;base64," + "A" * 600_000
+        big = "data:image/png;base64," + "A" * 1_000_000
         fig = ('\n<figure class="wmap-card">\n<img src="{u}" data-src="h/{k}.png" alt="気象衛星ひまわり赤外画像({k})" loading="lazy">'
                '\n<figcaption>{k}(2026-12-19 09:40 JST)<br>雲域の割合 10%</figcaption>\n</figure>')
         page = ('<div class="wmap-row">' + "".join(fig.format(u=big, k=k) for k in ("2時間前", "1時間前", "現在")) + '</div>'
@@ -177,7 +178,7 @@ class FollowupEmbed(unittest.TestCase):
         out, dropped = gr.fit_weight(page)
         self.assertEqual(dropped, ["2時間前(2026-12-19 09:40 JST)"])     # 1 枚外せば上限の内(古いコマから)
         self.assertLessEqual(gr.page_weight(out)[0], gr.MAX_BYTES)
-        self.assertIn("※ ページの重さの上限(1.5MB)のため、次の画像を省きました: 2時間前(2026-12-19 09:40 JST)。", out)
+        self.assertIn("※ ページの重さの上限(2.5MB)のため、次の画像を省きました: 2時間前(2026-12-19 09:40 JST)。", out)
         self.assertIn("(1時間前)", out)
         self.assertIn('<p class="attribution">ページの重さの上限', out)
         light, none = gr.fit_weight('<p>軽いページ</p>')
@@ -240,7 +241,7 @@ class FollowupShrink(unittest.TestCase):
         self.assertEqual(dropped, ["現在(2026-12-19 09:40 JST)"])
         self.assertLessEqual(gr.page_weight(out)[0], gr.MAX_BYTES)
         self.assertNotIn("data:image", out)
-        self.assertIn("※ ページの重さの上限(1.5MB)のため、次の画像を省きました: 現在(2026-12-19 09:40 JST)。", out)
+        self.assertIn("※ ページの重さの上限(2.5MB)のため、次の画像を省きました: 現在(2026-12-19 09:40 JST)。", out)
 
     def test_unreadable_images_are_left_as_they_are(self):
         page = '<img src="data:image/png;base64,QUFB" data-src="h/x.png" alt="気象衛星ひまわり赤外画像(現在)">'
