@@ -196,19 +196,24 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(gr._guide_moon(half, date(2026, 11, 20)), "月は出ていない")
 
     def test_shower_always_has_the_caveat(self):
-        s = {"name": "ふたご座流星群", "peak_time": datetime(2026, 12, 14, 22, 49, tzinfo=JST), "zhr": 150, "source": "x",
+        s = {"name": "ふたご座流星群", "peak_time": datetime(2026, 12, 14, 22, 49, tzinfo=JST), "zhr": 150, "japan_hourly_text": "60", "source": "x",
              "caveat": sh.METEOR_CAVEAT, "night_date": date(2026, 12, 14), "radiant_start": datetime(2026, 12, 14, 20, 5, tzinfo=JST),
              "radiant_end": datetime(2026, 12, 15, 5, 13, tzinfo=JST), "moon_up_intervals": [], "moon_illuminated_fraction": 0.25}
         html = gr.render_sky_guide(self.guide(showers=[s]))
         self.assertIn("極大は12月14日 23:00ごろ(日本時間)", html)
         self.assertIn("20:00〜翌05:00", html)
-        self.assertIn("理想の条件での目安で、実際に見える数はこれより少ない。突発的な増減は予測できない", html)
+        self.assertIn("見える数の目安は、暗い空で1時間に60個ほど。街明かりがあると、ずっと少なくなります。突発的な増減は予測できません", html)
+        self.assertNotIn("150", html)                       # 理想の条件での数(ZHR)は本文に出さない
         none = gr.guide_shower_text(dict(s, radiant_start=None, radiant_end=None))[1]
         self.assertIn("放射点が高度20°以上に出ない", none)
-        self.assertIn(sh.METEOR_CAVEAT, none)
+        self.assertIn(sh.METEOR_SURGE_NOTE, none)
+        no_count = gr.guide_shower_text(dict(s, japan_hourly_text=None))[1]      # 日本で見える数が無ければ、数を書かない(ZHR で代えない)
+        self.assertNotIn("見える数", no_count)
+        self.assertNotIn("150", no_count)
+        self.assertIn(sh.METEOR_SURGE_NOTE, no_count)
 
     def test_short_radiant_window_has_no_times(self):
-        base = {"name": "みずがめ座η流星群", "peak_time": datetime(2027, 5, 7, 0, 30, tzinfo=JST), "zhr": 50, "source": "x",
+        base = {"name": "みずがめ座η流星群", "peak_time": datetime(2027, 5, 7, 0, 30, tzinfo=JST), "zhr": 50, "japan_hourly_text": "5", "source": "x",
                 "caveat": sh.METEOR_CAVEAT, "night_date": date(2027, 5, 6), "moon_up_intervals": [], "moon_illuminated_fraction": 0.0}
 
         def text(*hm):
@@ -221,8 +226,8 @@ class RenderTests(unittest.TestCase):
             self.assertIn("極大の夜(5月6日の夜)に放射点が高度20°以上に出ているのは30分より短い。月は出ていない(輝面比0%)", t)
             self.assertNotRegex(t, r"翌\d\d:\d\d〜")
             self.assertIn("極大は5月7日 00:30ごろ(日本時間)", t)
-            self.assertIn("出現数の目安は1時間あたり50", t)
-            self.assertIn(sh.METEOR_CAVEAT, t)
+            self.assertIn("見える数の目安は、暗い空で1時間に5個ほど", t)
+            self.assertIn(sh.METEOR_SURGE_NOTE, t)
         self.assertIn("出ているのは翌02:30〜翌03:00。", text(2, 30, 3, 0))      # ちょうど30分は今までどおり
 
 
@@ -396,6 +401,20 @@ class AstronomyTests(unittest.TestCase):
         self.assertGreater(q["radiant_start"], datetime(2027, 1, 4, 0, 0, tzinfo=JST))
         self.assertTrue(0.0 <= q["moon_illuminated_fraction"] <= 1.0)
 
+    def test_count_seen_from_japan(self):
+        table = {s["id"]: s for s in sh.load_showers()}
+        self.assertEqual({k: s["japan_peak_hourly"] for k, s in table.items()},
+                         {"quadrantids": 30, "lyrids": 10, "eta_aquariids": 5, "perseids": 40, "orionids": 10, "leonids": 4, "geminids": 60})
+        q = table["quadrantids"]
+        self.assertEqual(sh.japan_hourly_text(q, datetime(2027, 1, 4, 12, tzinfo=JST)), "15〜20")      # その年の値を優先
+        self.assertEqual(sh.japan_hourly_text(q, datetime(2028, 1, 4, 18, tzinfo=JST)), "30")
+        self.assertIsNone(sh.japan_hourly_text({}, datetime(2027, 1, 4, 12, tzinfo=JST)))
+        # 年は実行した年でなく、極大の年(2026-12-25 に見ても 2027 年の値)
+        s = sh.upcoming_showers(ex, self.ts, self.eph, LAT, LON, datetime(2026, 12, 25, 9, tzinfo=JST))[0]
+        self.assertEqual((s["zhr"], s["japan_peak_hourly"], s["japan_hourly_text"]), (80, 30, "15〜20"))
+        self.assertTrue(gr.guide_shower_text(s)[1].endswith(
+            "見える数の目安は、暗い空で1時間に15〜20個ほど。街明かりがあると、ずっと少なくなります。突発的な増減は予測できません"))
+
     def test_shower_text_of_short_and_usual_windows(self):
         def text(*start):
             s = sh.upcoming_showers(ex, self.ts, self.eph, LAT, LON, datetime(*start, 9, tzinfo=JST))[0]
@@ -406,7 +425,7 @@ class AstronomyTests(unittest.TestCase):
         self.assertLess(b - a, timedelta(minutes=30))
         self.assertIn("極大の夜(5月6日の夜)に放射点が高度20°以上に出ているのは30分より短い。", t)
         self.assertNotIn("翌03:00", t)
-        for part in ("極大は5月7日", "輝面比", "出現数の目安は1時間あたり50", sh.METEOR_CAVEAT):
+        for part in ("極大は5月7日", "輝面比", "見える数の目安は、暗い空で1時間に5個ほど", sh.METEOR_CITY_NOTE, sh.METEOR_SURGE_NOTE):
             self.assertIn(part, t)
         _a, _b, name, t = text(2026, 12, 1)
         self.assertEqual(name, "ふたご座流星群")

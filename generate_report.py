@@ -1364,7 +1364,9 @@ def guide_shower_text(s: dict) -> tuple[str, str]:
         else:
             parts.append(f"極大の夜({d.month}月{d.day}日の夜)には放射点が高度{sky_highlights.RADIANT_MIN_ALT_DEG:.0f}°以上に出ない")
         parts.append(f"{_guide_moon(s['moon_up_intervals'], d)}(輝面比{s['moon_illuminated_fraction']:.0%})")
-    parts.append(f"出現数の目安は1時間あたり{s['zhr']}({s['caveat']})")
+    if s.get("japan_hourly_text"):       # 日本の暗い空で見える数。理想の条件での数(ZHR)は本文に出さない(2026-12-24)
+        parts += [f"見える数の目安は、暗い空で1時間に{s['japan_hourly_text']}個ほど", sky_highlights.METEOR_CITY_NOTE]
+    parts.append(sky_highlights.METEOR_SURGE_NOTE)
     return s["name"], "。".join(parts)
 
 

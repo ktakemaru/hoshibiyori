@@ -7,6 +7,7 @@
 
 - 2026-12-24(作業ブランチ `feature/sky-show-20261223`): レポートの「概況」に「天体ショー」の枠を足した(流星群・月と惑星などの接近・満月の呼び名とスーパームーン・ダイヤモンド富士とパール富士。流星群は「この時期の見どころ」からここへ移した)。`scripts/sky_events.py`(天体ショー・答えに添える1文・次の満月の呼び名)と `scripts/diamond_fuji.py --next`(次はいつ、どこで)を足し、`--json-out` の暦に `moon.full_moon` を足した(今ある項目は同じ)。どれも通信せず、地点選び・点数・順位は変わらない。
 - 2026-12-23(作業ブランチ `docs/readme-sync-20261223`): README を今の機能に合わせた(文書だけ)。一覧に出さない地点・近場の枠の説明とディレクトリ構成の抜けを足し、設計の経緯の置き場を `CLAUDE.md` から `docs/devlog.md` に直した。`AGENTS.md`・`CLAUDE.md` のヤマビヨリの置き場を今のフォルダに合わせた。
+- 2026-12-24(作業ブランチ `fix/meteor-count-20261224`): 流星群の数を、理想の条件での数(ZHR)でなく、日本の暗い空で見える数の目安で書くようにした(例: しぶんぎ座 2027 年は「1時間あたり80」→「1時間に15〜20個ほど」)。値は `step1_astronomy/meteor_showers.json` の `japan_peak_hourly`(国立天文台「主な流星群」)と `year_hourly`。`--json-out` の流星群に `japan_peak_hourly`・`japan_hourly_text`・`japan_hourly_note` を足した(`zhr` など今ある項目は同じ)。
 
 ## [1.5.0] - 2026-12-21
 

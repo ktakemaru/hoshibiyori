@@ -34,7 +34,7 @@ EMPTY = {"first": D, "last": D + timedelta(days=13), "showers": [], "conjunction
 
 def shower(d=date(2027, 3, 4), radiant=True, moon=0.1):
     n = datetime(d.year, d.month, d.day, tzinfo=JST)
-    return {"id": "x", "name": "ある<流星群", "peak_time": n + timedelta(hours=26), "zhr": 50, "caveat": sh.METEOR_CAVEAT, "source": "x", "night_date": d,
+    return {"id": "x", "name": "ある<流星群", "peak_time": n + timedelta(hours=26), "zhr": 50, "japan_hourly_text": "5", "caveat": sh.METEOR_CAVEAT, "source": "x", "night_date": d,
             "radiant_start": n + timedelta(hours=23) if radiant else None, "radiant_end": n + timedelta(hours=28, minutes=30) if radiant else None,
             "moon_up_intervals": [{"start": n + timedelta(hours=20), "end": n + timedelta(hours=28)}], "moon_illuminated_fraction": moon}
 
@@ -74,14 +74,14 @@ class FrameTests(unittest.TestCase):
         self.assertIn("ある&lt;流星群", page)
         self.assertNotIn("ある<流星群", page)
         self.assertNotRegex(page, r"<(script|img|link)|https?://")
-        self.assertIn(sh.METEOR_CAVEAT, page)
+        self.assertIn(sh.METEOR_SURGE_NOTE, page)
 
     def test_showers_are_not_in_two_places(self):
         guide = {"night_date": D, "min_alt_deg": 15.0, "slots": [], "not_visible": [{"name": "ある星", "next_month": None}], "showers": [shower()], "winter_band": None}
         with_show = gr.render_tier1([], {}, "", guide, None, dict(EMPTY, showers=[shower()]))
-        self.assertEqual(with_show.count("出現数の目安"), 1)
+        self.assertEqual(with_show.count("見える数の目安"), 1)
         self.assertLess(with_show.index("この時期の見どころ"), with_show.index("天体ショー"))
-        self.assertEqual(gr.render_tier1([], {}, "", guide, None).count("出現数の目安"), 1)       # 枠が無ければ今までの場所
+        self.assertEqual(gr.render_tier1([], {}, "", guide, None).count("見える数の目安"), 1)       # 枠が無ければ今までの場所
 
     def test_unconfirmed_place_and_notes(self):
         page = gr.render_sky_show(dict(EMPTY, fuji=[fuji()]))

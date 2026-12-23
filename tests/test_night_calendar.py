@@ -42,6 +42,7 @@ class NightCalendarTests(unittest.TestCase):
         for r in rows.values():
             self.assertEqual((r["peak_time"], r["peak_night_date"], r["zhr"], r["caveat"]),
                              (top["peak_time"], "2027-01-03", top["zhr"], sh.METEOR_CAVEAT))
+            self.assertEqual((r["japan_peak_hourly"], r["japan_hourly_text"], r["japan_hourly_note"]), (30, "15〜20", ej.SHOWER_JAPAN_NOTE))
         # 極大の夜は、今ある showers の値と同じ。次の夜は、その夜の時刻
         self.assertEqual((rows["2027-01-03"]["radiant_start"], rows["2027-01-03"]["radiant_end"]), (top["radiant_start"], top["radiant_end"]))
         self.assertTrue(rows["2027-01-04"]["radiant_start"].startswith("2027-01-05T"))
