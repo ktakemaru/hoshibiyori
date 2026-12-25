@@ -7,7 +7,7 @@
 
 利用者のねらい(2026-12-08): 候補の一覧の近くに地図を出し、どこへ行くべきかを点ではなく面で分かるようにする。目的の地点と、だめだった時の代わりの地点が目で分かるようにする。
 
-描く部分は `biyori_map/`(ビヨリコンシェルの地図 `concierge/map.py`・`map_html.py` の写し。791061d)。**ヤマビヨリの `biyori_map/` と中身が同じ**(写しの確かめ: `tests/test_biyori_map_copy.py` の fingerprint `56571ccf…c938`)。
+描く部分は `biyori_map/`(開発用: ビヨリコンシェルの地図 `concierge/map.py`・`map_html.py` の写し。791061d。写し元は公開していない)。**ヤマビヨリの `biyori_map/` と中身が同じ**(写しの確かめ: `tests/test_biyori_map_copy.py` の fingerprint `56571ccf…c938`)。
 2026-12-20(本人の決定): 星空のマークの台の色を、正本(コンシェル `8663c50`、ブランチ `fix/star-mark-color`)と一緒に `#2E3A6B` に直した。fingerprint は `04569a1b…e67a` に変わった。ヤマビヨリの写しはもとの色のままなので、いまは星空のマークの色だけヤマビヨリと違う。
 置くものを集めて HTML にするのは `report_map.py`、レポートへのつなぎは `generate_report.py` の `build_real_maps`。
 
