@@ -424,7 +424,15 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated030_50km.csv",
       "elevation_m": 631.46,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-30",
+        "to": "01-03",
+        "reason": "日原鍾乳洞の年末年始の休業(12 月 30 日から 1 月 3 日)",
+        "source": "https://shonyudokyokai.com/spot-list/nippara/",
+        "checked_on": "2026-12-26",
+        "note": "年末年始の休業。年によって日が前後する"
+      }
     },
     {
       "id": "curated:031",
@@ -1552,7 +1560,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1342.85,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-29",
+        "to": "01-03",
+        "reason": "野辺山宇宙電波観測所の年末年始の休業(12 月 29 日から 1 月 3 日)",
+        "source": "https://www.nao.ac.jp/news/announcement/2026/20261218-new-year-holidays.html",
+        "checked_on": "2026-12-26",
+        "note": "年末年始の休業。年によって日が前後する"
+      }
     },
     {
       "id": "curated_ext:006",
@@ -1984,7 +2000,9 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 110.28,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "access": "excluded",
+      "access_note": "2026年5月25日で閉業(https://kyonanhoshifuru-camp.jp/news/12253/ 2026-12-26 に確認)"
     },
     {
       "id": "curated_ext:031",
@@ -6220,7 +6238,9 @@
       "ele": null,
       "municipality": "常陸大宮市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "夜間は施錠されて入れない(本人の確認 2026-12-26)"
     },
     {
       "id": "viewpoint:4839148921",
@@ -8666,7 +8686,9 @@
       "ele": null,
       "municipality": "笠間市",
       "origin": "viewpoint",
-      "horizon_profile": null
+      "horizon_profile": null,
+      "access": "excluded",
+      "access_note": "2026年3月31日で見学の受け入れを中止(https://www.ishikiri-sanmyaku.com/ 2026-12-26 に確認)"
     },
     {
       "id": "viewpoint:8326604658",

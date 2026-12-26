@@ -1,12 +1,13 @@
 """地点の「行き方」の区分(stargazing_spots.json の access)と、ふだんの一覧から外す決まり(利用者の決定 2026-12-16)。
 
-- car(車で行ける)/ short_walk(駐車場やバス停から歩いて短時間)/ mountaineering(登山が必要)/ excluded(星空の観察地として不自然)。
+- car(車で行ける)/ short_walk(駐車場やバス停から歩いて短時間)/ mountaineering(登山が必要)/ excluded(星空の観察地として不自然・夜に入れない・閉業や受け入れ中止)。
 - 欄の無い地点は None。今までどおり、ふだんの一覧に出る(推測で埋めない)。
 - mountaineering は、登山を前提に聞かれたとき(--include-mountaineering)だけ一覧に入れる。excluded は引数を付けても入れない。
 - スコア・足切りの計算は変えない。計算が終わった候補を、並べる前に外すだけ。
 - 添える注意(2026-12-17): 登山の地点で、その夜が冬山の月なら WINTER_NOTE。地点ごとの注意は、データの site_note(区分に関係なく、いつも添える)。
 - hide_in_winter の印がある地点(2026-12-17。富士山頂だけ)は、冬山の月の夜だけ excluded と同じに扱う(--include-mountaineering でも出さない)。
 - closed_period がある地点(2026-12-17 夜。乗鞍畳平・上高地・立山の 3 か所。2026-12-18 に平湯峠・渋峠・草津白根山火口展望台・野反湖・栂池自然園、その3 で白駒の池・美ヶ原高原・美ヶ原自然保護センター・王ヶ頭・伊吹山ドライブウェイ・笹ヶ峰高原・枝折峠・有峰湖)は、道路・乗り物が止まる期間の夜だけ、同じに扱う。
+  2026-12-27 に、施設の休業の期間(日原鍾乳洞・野辺山宇宙電波観測所の年末年始)も同じ欄に載せた。
   期間は地点ごとのデータ(from・to は MM-DD。両端を含む。出典の URL つき。年によって日が前後する)。"""
 from __future__ import annotations
 
@@ -55,7 +56,7 @@ def check_period(value):
 
 
 def in_closed_period(period: dict | None, night: date | str) -> bool:
-    """夜の始まりの日付が、道路・乗り物の止まる期間(毎年。年をまたいでよい)に入るか。"""
+    """夜の始まりの日付が、道路・乗り物の止まる期間か施設の休業の期間(毎年。年をまたいでよい)に入るか。"""
     if not period:
         return False
     md = (night if isinstance(night, str) else night.isoformat())[5:10]
