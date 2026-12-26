@@ -33,3 +33,9 @@ class Okutama(unittest.TestCase):
         self.assertIn("緯度35.792673, 経度139.047245", lines[1])
         rows = list(csv.DictReader(lines[2:]))
         self.assertEqual([int(r["azimuth_deg"]) for r in rows], list(range(360)))
+
+
+class Municipality(unittest.TestCase):
+    def test_yasumiba(self):
+        """2-2 休場展望台(公式: https://www.city.hitachiomiya.lg.jp/kankou_guide/activity/sizen/page002937.html)。"""
+        self.assertEqual(sites()["viewpoint:12478149403"]["municipality"], "常陸大宮市")
