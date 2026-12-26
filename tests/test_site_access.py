@@ -117,7 +117,8 @@ class DataTests(unittest.TestCase):
                      "curated_ext:037": ("2026-11-05", "2026-11-06", "2027-04-27", "2027-04-28"),     # 笹ヶ峰高原
                      "curated_ext:039": ("2026-11-03", "2026-11-04", "2027-06-30", "2027-07-01"),     # 枝折峠
                      "curated_ext:061": ("2026-11-12", "2026-11-13", "2027-05-31", "2027-06-01")})    # 有峰湖
-        self.assertEqual({i for i, s in sites.items() if s["closed_period"]}, set(want))
+        year_end = {"curated:030", "curated_ext:005"}      # 年末年始に休む施設(2026-12-27。test_site_data_20261227.py で見る)
+        self.assertEqual({i for i, s in sites.items() if s["closed_period"]} - year_end, set(want))
         for i, days in want.items():
             got = [sa.is_listed(sa.access_on(sites[i], d), inc) for inc in (False, True) for d in days]
             self.assertEqual(got, [True, False, False, True] * 2, i)
@@ -137,7 +138,8 @@ class DataTests(unittest.TestCase):
         """名前の決まりに当たる地点が、データで全部 excluded になっている(地点を足したときの付け忘れも見つける)。"""
         sites = ex.load_candidate_sites()
         by_user = {"viewpoint:5857411287", "viewpoint:12452733552"}     # 下諏訪町と鎌倉市の「富士山」(利用者の判断 2026-12-17。名前の決まりではない)
-        self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"},
+        no_entry = {"viewpoint:4838416946", "curated_ext:030", "viewpoint:8108770617"}      # 夜に入れない・閉業(2026-12-27。test_site_data_20261227.py で見る)
+        self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"} - no_entry,
                          {s["id"] for s in sites if sa.unnatural_name(s["name"])} | by_user)
         self.assertIn("柿木第一トンネル", {s["name"] for s in sites if s["access"] == "excluded"})
         self.assertFalse(sa.unnatural_name("旧トンネル展望台"))

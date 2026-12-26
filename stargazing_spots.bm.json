@@ -231,12 +231,12 @@
   },
   {
    "id": "curated:028",
-   "name": "奥多摩湖ダムサイトパーキング",
+   "name": "奥多摩 水と緑のふれあい館 駐車場",
    "prefecture": "東京都",
-   "lat": 35.792384,
-   "lon": 139.047383,
+   "lat": 35.792673,
+   "lon": 139.047245,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 7.816,
+   "skyglow_bm_index": 7.8089,
    "skyglow_bm_rank_pct": 86.9
   },
   {
