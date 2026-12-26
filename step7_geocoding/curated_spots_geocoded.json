@@ -1089,16 +1089,17 @@
     },
     {
       "id": "curated:028",
-      "name": "奥多摩湖ダムサイトパーキング",
+      "name": "奥多摩 水と緑のふれあい館 駐車場",
       "prefecture": "東京都",
       "municipality": "奥多摩町",
       "description": "定番の星空撮影地",
       "query_used": "小河内ダム, 奥多摩町, 東京都, Japan",
-      "lat": 35.792384,
-      "lon": 139.047383,
+      "lat": 35.792673,
+      "lon": 139.047245,
       "display_name": "小河内ダム, 奥多摩町, 西多摩郡, 東京都, 日本",
       "geocode_error": null,
-      "location_confirmed": true
+      "location_confirmed": true,
+      "manual_fix": "本人の確認(2026-12-26)。名前と位置を直した(display_name は直す前の検索の結果)"
     },
     {
       "id": "curated:033",
