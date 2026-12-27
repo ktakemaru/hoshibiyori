@@ -528,6 +528,11 @@ FAR_CARDS_NOTE_CLOUD = ("先の夜は、粗い予報(ECMWF)の雲が少ない地
                         "並びは光害と月の条件の順です。先の予報なので、雲の出方は変わりやすいです。")
 
 
+# 2026-12-27(本人の指示): 硬派コースの番号が前後するときの 1 行(generate_report.NUMBER_NOTE と同じ文)
+NUMBER_NOTE = ("番号は地図と同じです。気軽コースにも入っている地点は、気軽コースの番号で出ています。"
+               "並びは上からおすすめ順です。")
+
+
 def render_course_block(course: dict, night: date, top: int, casual_names, islands, notes, use_rank: bool = False,
                         tops: dict | None = None, src: str = "") -> str:
     """use_rank: カードの番号をレポートの番号(1 枚の地図の通しの番号。地図のピンと同じ)にする。無ければ夜ごとに 1, 2, …
@@ -544,6 +549,9 @@ def render_course_block(course: dict, night: date, top: int, casual_names, islan
             return head + f'<p class="empty">{esc(NIGHT_EMPTY)}</p>'
         far = (f'<p class="note">{esc(FAR_CARDS_NOTE_CLOUD if entry.get("cloud") else FAR_CARDS_NOTE)}</p>'
                if entry.get("kind") == "ecmwf" else "")
+        shared = {c["name"] for c in entry.get("casual") or []} if use_rank and course["id"] == "hardcore" else set()
+        if any(c["name"] in shared for c in cards):
+            far += f'<p class="note">{esc(NUMBER_NOTE)}</p>'
         body = "".join(render_card(c, c["rank"], course["id"], casual_names, islands, notes, src) for c in cards)
         memo = ""
         if course["id"] == "casual" and course["weather_note"] and entry.get("kind") != "ecmwf":
