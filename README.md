@@ -8,7 +8,7 @@
 
 [![tests](https://github.com/ktakemaru/hoshibiyori/actions/workflows/ci.yml/badge.svg)](https://github.com/ktakemaru/hoshibiyori/actions/workflows/ci.yml) ライセンス: [MIT](LICENSE)
 
-> **Claude Code プラグインとして使う(最短)** — 1.5.0(個人利用向けの数値予報の整理ツール)です。
+> **Claude Code プラグインとして使う(最短)** — 1.6.0(個人利用向けの数値予報の整理ツール)です。
 >
 > ```bash
 > claude plugin marketplace add ktakemaru/hoshibiyori
@@ -17,7 +17,7 @@
 >
 > 詳細・注意・未確認事項は[「Claude Code プラグインとして使う」](#claude-code-プラグインとして使う)を参照。
 
-## できること(1.5.0、2026-12-21時点)
+## できること(1.6.0、2026-12-28時点)
 
 - **探索モード**(`explore_hoshibiyori.py`) — 直近14夜のうち月の条件が良い上位6夜について、登録済みの全897地点(主軸146件と、OSM展望データ由来の参考751件)を「月 → 雲 → 方角」の3段階漏斗で絞り込み、天の川銀河中心が狙える組み合わせをスコア順に出す(主軸と参考は別々の一覧)。レポート生成(下)は主軸146件だけを対象にする。
   - 天の川にこだわらない星空・星座モード(`--target stars`)もある。銀河中心の高度・方角・地形を条件にせず、雲・月・光害・暗い時間帯で選ぶ(詳しくは[「探索の目的を切り替える」](#探索の目的を切り替える--target))。
@@ -90,9 +90,9 @@
 | `AGENTS.md` | AIエージェント(Codex / Claude Code)共通の運用ルール(短い) |
 | `requirements.txt` | 必須の第三者パッケージ |
 | `skyguide/` | 星空ガイドのライブラリ(数値計算・数値JSON・テンプレート・描画と検査) |
-| `docs/` | `devlog.md`(開発ログ。設計の経緯・検証データ・今後の課題)、`sky_guide_style.md`(解説JSONの書き方)、`examples/`(星空ガイドの解説JSONの訂正例、読み取り専用)、`*-report.md`(作業の報告書: 接続の使い回し・通信の間隔の調整・天文計算の短縮・格子化と保存・1.1.0 と 1.2.0 のリリース準備ほか)、`asked-night-flow.md`(1つの夜を聞かれたときの流れ)、`v1.2.0-release-notes.md`(リリースの文の下書き)、`*-instructions.md`(作業の指示書) |
+| `docs/` | `devlog.md`(開発ログ。設計の経緯・検証データ・今後の課題)、`sky_guide_style.md`(解説JSONの書き方)、`examples/`(星空ガイドの解説JSONの訂正例、読み取り専用)、`*-report.md`(作業の報告書: 接続の使い回し・通信の間隔の調整・天文計算の短縮・格子化と保存・1.1.0 と 1.2.0 のリリース準備ほか)、`asked-night-flow.md`(1つの夜を聞かれたときの流れ)、`v*-release-notes.md`(リリースの文の下書き)、`*-instructions.md`(作業の指示書) |
 | `out/` | 星空ガイドなどの生成物の出力先(git管理外) |
-| `scripts/` | `check_setup.py`(通信しない環境確認)、`make_sky_guide.py`・`render_sky_guide.py`(星空ガイド)、`sky_lookup.py`(解説に書く数値を数値JSONから引く)、`check_sky_guide_text.py`(解説の時刻の言い回しの照合)、`asked_night.py`(1つの夜を聞かれたときに、保存した探索の JSON で答えてよいかとモード・次にすることを出す。通信しない)、`report_courses.py`(`report.html` から気軽・硬派コースの上位を取り出す)、`weekend_page.py`(今週末の星空撮影ページ)、`moon_nights.py`(月の条件だけで夜を絞る)、`warm_astro_cache.py`(薄明・月の時刻を先に計算して保存)、`measure_explore.py`(探索の実行時間の計測)、`measure_peak_memory.py`(子プロセスのピークメモリの計測、Windows用) |
+| `scripts/` | `check_setup.py`(通信しない環境確認)、`make_sky_guide.py`・`render_sky_guide.py`(星空ガイド)、`sky_lookup.py`(解説に書く数値を数値JSONから引く)、`check_sky_guide_text.py`(解説の時刻の言い回しの照合)、`asked_night.py`(1つの夜を聞かれたときに、保存した探索の JSON で答えてよいかとモード・次にすることを出す。通信しない)、`asked_night_map.py`(1つの夜を聞かれたときの星空レーダー。`asked_night.py --map-html` から呼ぶ。保存に無い雲の値は通信して取る)、`sky_events.py`(天体ショー)、`diamond_fuji.py`(ダイヤモンド富士・パール富士)、`report_courses.py`(`report.html` から気軽・硬派コースの上位を取り出す)、`weekend_page.py`(今週末の星空撮影ページ)、`moon_nights.py`(月の条件だけで夜を絞る)、`warm_astro_cache.py`(薄明・月の時刻を先に計算して保存)、`measure_explore.py`(探索の実行時間の計測)、`measure_peak_memory.py`(子プロセスのピークメモリの計測、Windows用) |
 | `site_access.py` | 地点の行き方の区分(登山が必要・観察地として不自然)と、冬に止まる期間の夜を一覧から外す決まり |
 | `near_quota.py` | 1つの夜の一覧の近場の枠(東京駅から直線150km以内を5件まで) |
 | `explore_json.py` / `schemas/` | `--json-out` の書き出しとスキーマ |
@@ -195,7 +195,7 @@ ChatGPTアプリのCodexで、コマンドを自分で打たずに試せます�
 
 ## Claude Code プラグインとして使う
 
-**位置づけ**: `version` 1.5.0。個人利用向けのツールで、公開サービスではありません。動作確認の範囲は Windows、Python 3.13(CI の単体テスト)、Python 3.15 RC(手元)。**macOS・Linux は未確認**です。
+**位置づけ**: `version` 1.6.0。個人利用向けのツールで、公開サービスではありません。動作確認の範囲は Windows、Python 3.13(CI の単体テスト)、Python 3.15 RC(手元)。**macOS・Linux は未確認**です。
 
 ### インストール
 
@@ -231,7 +231,7 @@ claude plugin install hoshibiyori@hoshibiyori-marketplace
 - 所要時間の実測(2026-11-15、Windows、自宅回線):
   - 探索(全897地点・星空モード): 雲量のキャッシュが無い初回は約6分(通信617回)、同じ日の2回目は約10秒(通信0回)。
   - 2026-11-24 の実測(1回): 探索(全897地点・星空モード・`--nights` 1夜・JSON つき、雲量のキャッシュなし)は約4分(通信456回)、レポート生成(星空モード、雲量がキャッシュ済み)は約21秒(通信0回)。
-  - レポート生成(主要146地点・天の川モード): 雲量がキャッシュ済みで約2分。**雲量のキャッシュが無い状態のレポート生成は 1.5.0 では未実測**です。
+  - レポート生成(主要146地点・天の川モード): 雲量がキャッシュ済みで約2分。**雲量のキャッシュが無い状態のレポート生成は 1.6.0 では未実測**です。
 - 時間の見積もり(通信しない): `explore_hoshibiyori.py --estimate`・`generate_report.py --estimate`。天文計算の保存と、期限内の雲量の保存がどれだけあるかを読んで、実測から選んだ時間の目安を出す(探索も計算もしない)。探索・レポートの生成の始まりにも、同じ目安を標準エラーへ1行出す。時間の目安の表は `AGENTS.md` 第5節(値は実測だけ。正本は `time_estimates.py`)。
 - 星空ガイドの雲量取得(`--cloud fetch --allow-network`。先に `--estimate`)。
 
@@ -269,9 +269,9 @@ claude plugin install hoshibiyori@hoshibiyori-marketplace
 
 **免責**: 本プロジェクトは数値予報データを個人の星景撮影計画のために整理・表示するツールであり、気象庁その他の機関による予報・警報ではない。予報の的中を保証せず、現地での判断は利用者自身の責任で行うこと。気象業務法上の「予報業務」として第三者に提供するものではない。
 
-## 既知の制約(1.5.0)
+## 既知の制約(1.6.0)
 
-直したものは [`CHANGELOG.md`](CHANGELOG.md) の 1.2.0・1.3.0・1.4.0・1.4.1・1.5.0 の節にある。残っているもの:
+直したものは [`CHANGELOG.md`](CHANGELOG.md) の 1.2.0・1.3.0・1.4.0・1.4.1・1.5.0・1.6.0 の節にある。残っているもの:
 
 - **離島が上位に並ぶことがある**: 星空・星座モードの見込みは光害の小さい順(探索の一覧とレポートのカレンダー)、天の川モードのスコアも光害が小さいほど高いので、離島(八丈島・佐渡など)が上位に並ぶことがある。「気軽コース」(東京から直線250km圏内、離島などを除く)は、精密予報(MSM)の夜にだけ出る(`--map real` のレポートと、そこから作る週末ページでは、先の夜も、地図と同じ雲が少ない地点から夜ごとに出る)。星空・星座モードで1つの夜を聞いたとき(`--nights` の `night_rank`)も暗さの順に並ぶので、離島や遠い地点が上位に並ぶことがある。
 - **地形データの無い地点の判定**: 地形の地平線のデータがあるのは全897地点のうち88地点だけ。天の川モードでは、無い地点を地平線0°(水平)として判定し、地形による遮蔽は見ない。春〜夏に、無い地点の見頃とスコア・順位がどう変わるかは確かめていない。
@@ -296,7 +296,7 @@ claude plugin install hoshibiyori@hoshibiyori-marketplace
 
 ## ステータス
 
-1.5.0。ステップ1〜7まで実装・検証済み。**個人の星景撮影計画のために数値予報を整理するツールで、公開サービスではない**(上の免責を参照)。光害は日本で未較正の相対指数で、実地の経験と合わせて使う前提。今後の課題は`docs/devlog.md`「今後の課題」参照。変更履歴は[`CHANGELOG.md`](CHANGELOG.md)。
+1.6.0。ステップ1〜7まで実装・検証済み。**個人の星景撮影計画のために数値予報を整理するツールで、公開サービスではない**(上の免責を参照)。光害は日本で未較正の相対指数で、実地の経験と合わせて使う前提。今後の課題は`docs/devlog.md`「今後の課題」参照。変更履歴は[`CHANGELOG.md`](CHANGELOG.md)。
 
 ## ライセンス
 
