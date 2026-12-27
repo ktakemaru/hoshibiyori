@@ -865,6 +865,21 @@ def one_map_numbers(tier2_casual, tier2_hardcore) -> tuple[list[int], list[int]]
     return casual, hard
 
 
+NUMBER_NOTE = ("番号は地図と同じです。気軽コースにも入っている地点は、気軽コースの番号で出ています。"
+               "並びは上からおすすめ順です。")      # 2026-12-27(本人の指示): 硬派コースの番号が 4・2・5 のように前後するときの 1 行
+
+
+def has_shared_site(tier2_casual, tier2_hardcore, real_maps: dict | None) -> bool:
+    """硬派コースのカードに、気軽コースの番号で出る地点があるか(地図の番号を使うときだけ)。
+    夜ごとの上位の地図("tops")なら、その夜の地図の気軽コースと比べる。"""
+    if not (real_maps or {}).get("numbers"):
+        return False
+    tops = real_maps.get("tops")
+    casual = ({(c.night_date.isoformat(), c.site_name) for c in tier2_casual} if tops is None else
+              {(d, k["name"]) for d, t in tops.items() for k in t["casual"]})
+    return any((c.night_date.isoformat(), c.site_name) in casual for c in tier2_hardcore)
+
+
 def one_map_sites(tier2_casual, tier2_hardcore, sea: dict | None = None) -> list[dict]:
     """1 枚の地図に置く一覧の地点(番号は one_map_numbers)。押したときの文の先頭にコースの名前。
     地図の上ではコースを色・形で分けない(利用者の案 2026-12-11)。"""
@@ -1191,10 +1206,11 @@ def _sea_badge(c, sea) -> str:
 
 def render_candidate_group(cards, group_title: str, group_note: str, empty_note: str, weather_note: str = "",
                            stars_mode: bool = False, map_panel: str | None = None, sea: set | None = None,
-                           numbers: list[int] | None = None) -> str:
+                           numbers: list[int] | None = None, number_note: str = "") -> str:
     """map_panel: 図の枠(map-panel)の中身。None なら今までの模式図(--map schema)。--map real のときは report_map の地図。
     "" なら図の枠を置かない(1 枚の地図をほかのコースの枠に置いたとき。2026-12-11)。
     numbers: カードの番号(1 枚の地図の通しの番号。無ければ今までどおり 1, 2, …)。
+    number_note: 番号の見方の 1 行(NUMBER_NOTE。番号が前後する一覧だけ。カードのすぐ上に出す)。
     sea: 「雲海の上の見込み」の印を付ける (夜の日付 iso, 地点の名前) の set(2026-12-09。--map real のときだけ。無ければ今までと同じ)。"""
     weather_html = f'<p class="weather-note">🌤 {html.escape(weather_note)}</p>' if weather_note else ""
 
@@ -1210,6 +1226,8 @@ def render_candidate_group(cards, group_title: str, group_note: str, empty_note:
           <p class="empty-note">{html.escape(empty_note)}</p>{map_html}
         </div>"""
 
+    if number_note:
+        weather_html += f'<p class="number-note">{html.escape(number_note)}</p>'
     cards_html = []
     for i, c in enumerate(cards, 1):
         if numbers:
@@ -1787,6 +1805,7 @@ def render_tier2(tier2_casual, tier2_hardcore, msm_index, msm_nights_count: int,
          "距離・アクセス方法を問わず、条件(月・地形・光害)だけで見た全国TOP。遠征・離島渡航が前提の地点も含む(登山が必要な地点は、頼まれたときだけ入れる)。"),
         empty_note, stars_mode=stars_mode,
         map_panel=panels["hardcore"], sea=(real_maps or {}).get("sea"), numbers=numbers.get("hardcore"),
+        number_note=NUMBER_NOTE if has_shared_site(tier2_casual, tier2_hardcore, real_maps) else "",
     )
     # 星空・星座モードでも夜景系は候補から除外する(別枠の「星空観賞向き」も天の川向けの文面のため出さない)
     night_view_html = "" if stars_mode else render_night_view_group(night_view_items or [])
@@ -2018,7 +2037,7 @@ h1, h2, h3 { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS M
 .cand-group { margin-bottom: 28px; }
 .cand-group:last-child { margin-bottom: 0; }
 .group-title { font-size: 1.02rem; margin: 0 0 4px; }
-.group-note { font-size: .78rem; color: var(--text-muted); margin: 0 0 12px; }
+.group-note, .number-note { font-size: .78rem; color: var(--text-muted); margin: 0 0 12px; }
 .weather-note { font-size: .85rem; color: var(--text); background: var(--accent-soft);
   padding: 8px 12px; border-radius: 8px; margin: 0 0 14px; }
 
