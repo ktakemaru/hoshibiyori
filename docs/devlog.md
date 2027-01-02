@@ -33,6 +33,7 @@
    - **副産物のバグ発見**: `reverse_geocode.py`の`_MUNICIPALITY_KEYS`優先順位(`city`>`town`>`village`...)が、東京都の山間部(奥多摩町・檜原村)では逆転して機能しないことが判明した。Nominatimがこれらの地域では実際の市区町村を`town`/`village`キーに、`東京都`自体を`city`キーに入れて返すため、`city`優先の現ロジックでは市区町村が「東京都」に誤認識される。今回追加した2件(奥多摩周遊道路・月夜見第一駐車場、檜原都民の森)は手動で`prefecture`/`municipality`を修正したが、**既存の757件(`candidate_sites.db`)側で同様の誤りが無いか未検証**。東京都西部の山間地点(奥多摩町・檜原村・桧原村エリア)を扱う際は要注意。
    - また逆ジオコーディングの都道府県取得で、日本の住所は`state`キーではなく`province`キーに入ることが判明した(`fix_curated_external_prefecture_20260907.py`で修正)。`reverse_geocode.py`の`GeocodeResult`は`municipality`のみ返し`raw_address`を呼び出し側に渡す設計のため、都道府県が必要な場合は呼び出し側で`raw_address.get("province")`を参照すること。
    - **`requires_lift_access`の付与漏れ(2026-09-07)**: マージ時、`merge_external_spots_20260907.py`は`requires_lift_access`フィールド自体を設定していなかった(未設定時は`_build_site()`で`False`扱い)。このため千畳敷カール(駒ヶ岳ロープウェイでのみアクセス可)・日光白根山ロープウェイ山頂駅(名称通りロープウェイ必須)・上高地（河童橋）(マイカー規制、シャトルバス/タクシーのみ)が誤って「気軽コース」のTOP10に入った。ユーザーの指摘で発覚し、この3件に`requires_lift_access: true`と`requires_lift_access_note`を手動追加して修正した。**新規追加した62件のうち、他にも同様の交通規制がある地点(例: 乗鞍岳スカイライン・平湯峠、伊吹山ドライブウェイ山頂駐車場は要確認)が残っている可能性があり、全件のレビューは未実施。**
+   - **位置の直し(2027-01-02)**: 追加した62件のうち28件の位置を、国土地理院の地図や公式ページなどで確かめて直した(ずれは0.4〜11km)。元のCSVの座標が誤っていた。CSVは出どころの記録としてそのまま残す。残り34件の扱いと、1件ずつの記録は`docs/site-positions-20270102-report.md`。
 
 **今後の候補地点収集の主軸は2・3・4(curated/curated_external由来、星空撮影の専門家・愛好家による集合知ベースまたは外部システム収集)に移す。** 1(OSM viewpoint)は星空適性を保証しない機械的収集であるため、`stargazing_spots.json`内では`viewpoint_reference`として補助的な位置づけに変更し、新規の候補地点探索はWeb調査(集合知)ベースまたは同種の外部リスト取り込みで拡充していく。
 
