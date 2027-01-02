@@ -107,7 +107,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated009_50km.csv",
       "elevation_m": 1269.0,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "夜は時間の制限があります。千手ケ浜へは一般の車では行けず、低公害バスだけです(4月26日〜11月30日)。最終のバスの時刻を確かめてください",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated:011",
@@ -211,7 +213,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated017_50km.csv",
       "elevation_m": 870.79,
-      "site_type": "night_view"
+      "site_type": "night_view",
+      "site_note": "泊まる人だけ(日帰りで入れるのは、観望会の予約がある日だけです)。夜は門が閉まります。宿泊は3月〜12月24日です",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated:018",
@@ -409,7 +413,10 @@
       "horizon_profile": "step2_terrain/horizon_curated029_50km.csv",
       "elevation_m": 1067.87,
       "site_type": "dark_sky",
-      "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です"
+      "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です",
+      "access": "excluded",
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 奥多摩周遊道路は夜間通行禁止で、通れるのは 4〜9 月が 8〜19 時、10〜3 月が 9〜18 時。夜間の通行・駐車には警察の許可が要る(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)",
+      "excluded_mark": "夜は行けない"
     },
     {
       "id": "curated:030",
@@ -688,7 +695,15 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated047_50km.csv",
       "elevation_m": 1630.43,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-30",
+        "to": "04-23",
+        "reason": "県道甘利山公園線の冬期閉鎖(2026 年 11 月 30 日 15 時〜2027 年 4 月下旬の予定)",
+        "source": "https://www.pref.yamanashi.jp/documents/20768/r8toukiheisazyoukyou.pdf",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。終わりの日は、2026 年 4 月 24 日の解除の前日で置いた"
+      }
     },
     {
       "id": "curated:048",
@@ -710,7 +725,9 @@
       "horizon_profile": "step2_terrain/horizon_achi_50km.csv",
       "requires_lift_access": true,
       "requires_lift_access_note": "星空撮影で使う山頂展望台はロープウェイ(ゴンドラ)でのみアクセス可",
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "夜は時間の制限があります。夜に上がれるのは、ナイトツアーの日だけです。21時に終わります(12〜3月は20時30分)",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated:049",
@@ -880,7 +897,15 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated061_50km.csv",
       "elevation_m": 413.0,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-01",
+        "to": "04-30",
+        "reason": "冬は雪で車が通れず、駐車場と展望台を除雪しない(観光協会は 12 月上旬〜4 月下旬の撮影を控えるよう案内)",
+        "source": "https://www.tokamachishikankou.jp/news/89184",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。両端の日は「12 月上旬〜4 月下旬」を月の初めと終わりで置いた。再開が 5 月の連休明けになる年もある"
+      }
     },
     {
       "id": "curated:062",
@@ -896,7 +921,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated062_50km.csv",
       "elevation_m": 1026.2,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "夜は時間の制限があります。夜に上がれるのは、ゴンドラが夜も動く日だけです。2026年は8月4日〜30日で、上りは21時まで、下りの最終は21時30分でした",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated:063",
@@ -912,7 +939,17 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated063_50km.csv",
       "elevation_m": 594.17,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "夜は時間の制限があります。山へ上がる道路は、23時から翌朝5時まで通れません",
+      "night_mark": "夜は時間の制限あり",
+      "closed_period": {
+        "from": "12-01",
+        "to": "03-31",
+        "reason": "弥彦山へ上がる道路(弥彦山スカイライン)の冬期通行止め(12 月 1 日〜3 月 31 日。雪解けまで)",
+        "source": "https://www.e-yahiko.com/spot/skyline/",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。雪が残る年は長くなる"
+      }
     },
     {
       "id": "curated:064",
@@ -928,7 +965,15 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated064_50km.csv",
       "elevation_m": 889.11,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-16",
+        "to": "04-21",
+        "reason": "ドンデン線の冬期閉鎖(2026 年 11 月 16 日 15 時から)",
+        "source": "https://www.pref.niigata.lg.jp/site/sado-seibi/r8skyline-donden-tokiheisa.html",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。終わりの日は、2026 年 4 月 22 日の解除の前日で置いた(梅津側。入川側は 7 月)"
+      }
     },
     {
       "id": "curated:065",
@@ -944,7 +989,15 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated065_50km.csv",
       "elevation_m": 637.75,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-16",
+        "to": "04-21",
+        "reason": "大佐渡スカイラインの冬期閉鎖(2026 年 11 月 16 日 15 時から。白雲台〜相川側)と、交流センター白雲台の冬の休館",
+        "source": "https://www.pref.niigata.lg.jp/site/sado-seibi/r8skyline-donden-tokiheisa.html",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。終わりの日は、2026 年 4 月 22 日の解除の前日で置いた。金井側の道路の冬の通行は未確認"
+      }
     },
     {
       "id": "curated:066",
@@ -970,7 +1023,9 @@
         "source": "https://www.alpen-route.com/",
         "checked_on": "2026-12-17",
         "note": "年によって日が前後する"
-      }
+      },
+      "site_note": "泊まる人だけ(日帰りでは行けません)。夜はバスなどが動きません。室堂の宿の営業は4月15日〜11月23日ごろです(2026年)",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated:067",
@@ -996,7 +1051,9 @@
         "source": "https://www.alpen-route.com/",
         "checked_on": "2026-12-17",
         "note": "年によって日が前後する"
-      }
+      },
+      "site_note": "泊まる人だけ(日帰りでは行けません)。夜はバスなどが動きません。弥陀ヶ原ホテルの営業は4月15日〜11月10日です(2027年)",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated:068",
@@ -1022,7 +1079,9 @@
         "source": "https://www.alpen-route.com/",
         "checked_on": "2026-12-17",
         "note": "年によって日が前後する"
-      }
+      },
+      "site_note": "泊まる人だけ(日帰りでは行けません)。ホテル立山の宿泊は2026年8月31日で終わりました。室堂のほかの宿に泊まる必要があり、営業は4月15日〜11月23日ごろです(2026年)",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated:069",
@@ -1202,7 +1261,10 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated080_50km.csv",
       "elevation_m": 319.9,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "access": "excluded",
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 山頂へ上がる道路の三方五湖レインボーラインは、18 時から翌朝 8 時まで通れない。公園の営業は 9〜17 時で、夜の催しと宿は公式サイトに見当たらない(https://www.pref.fukui.lg.jp/doc/douken/rainbowline.html 、 https://mikatagoko.com/park-information/ 2027-01-02 確認)",
+      "excluded_mark": "夜は行けない"
     },
     {
       "id": "curated:082",
@@ -1244,7 +1306,9 @@
         "source": "https://www.pref.nagano.lg.jp/shizenhogo/infra/doro/joho/norikuradake.html",
         "checked_on": "2026-12-17",
         "note": "年によって日が前後する"
-      }
+      },
+      "site_note": "泊まる人だけ(日帰りでは行けません)。一般の車は入れず、夜は道路も閉まります。宿の営業は、銀嶺荘が7月1日〜10月17日、白雲荘が6月20日〜10月12日です(2026年)",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated:084",
@@ -1260,7 +1324,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated084_50km.csv",
       "elevation_m": 495.57,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "泊まる人だけ(日帰りでは行けません)。夜の観光は、集落の宿に泊まる人だけです。駐車場は8時〜17時です。営業期間は宿ごとに違うので、予約のときに確かめてください",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated:086",
@@ -1278,7 +1344,9 @@
       "elevation_m": 1777.37,
       "requires_lift_access": true,
       "requires_lift_access_note": "名称の通りロープウェイが必須",
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "夜は時間の制限があります。夜に上がれるのは、星空観賞便が動く日だけです(2026年は10月2日〜11月8日のうち決まった日)。下りの最終は21時です",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated:087",
@@ -1473,7 +1541,9 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated098_50km.csv",
       "elevation_m": 621.34,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "泊まる人だけ(日帰りでは行けません)。泊まれるのは、ふだんは土曜と3連休だけで、予約が必要です。水曜と12月29日〜1月3日は休みで、2027年1月12日〜2月5日は工事で泊まれません",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated_ext:001",
@@ -1490,7 +1560,8 @@
       "horizon_profile": null,
       "elevation_m": 1116.38,
       "site_type": "dark_sky",
-      "site_note": "キャンプ場です。22時から翌朝7時までは車で出入りできません。冬(12〜3月)は営業日が限られるので、出かける前に確かめてください"
+      "site_note": "キャンプ場です。22時から翌朝7時までは車で出入りできません。冬(12〜3月)は営業日が限られるので、出かける前に確かめてください",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated_ext:002",
@@ -1507,7 +1578,8 @@
       "horizon_profile": null,
       "elevation_m": 1188.43,
       "site_type": "dark_sky",
-      "site_note": "有料の施設です。1〜2月の営業は18時〜22時です。年末年始などの休みがあるので、出かける前に公式の営業カレンダーを確かめてください"
+      "site_note": "有料の施設です。1〜2月の営業は18時〜22時です。年末年始などの休みがあるので、出かける前に公式の営業カレンダーを確かめてください",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated_ext:003",
@@ -1530,8 +1602,10 @@
         "reason": "美ヶ原へ上がる県道の冬期交通不能(2026 年 11 月 18 日 11 時〜2027 年 4 月 20 日 11 時。長野県 規制一覧 R8.12.04 現在)",
         "source": "https://www.pref.nagano.lg.jp/michikanri/infra/doro/joho/hiroba/documents/r8tokiheisa1204.pdf",
         "checked_on": "2026-12-18",
-        "note": "年によって日が前後する。王ヶ頭ホテルの宿泊者の送迎は確かめていない"
-      }
+        "note": "年によって日が前後する。王ヶ頭ホテルの宿泊者は冬も送迎で行ける(2027-01-02 に確かめた)"
+      },
+      "site_note": "泊まる人だけ(日帰りでは行けません)。台上は一般の車が入れません。王ヶ頭ホテルは冬も営業し、泊まる人の送迎があります",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated_ext:004",
@@ -1571,7 +1645,9 @@
         "source": "https://www.nao.ac.jp/news/announcement/2026/20261218-new-year-holidays.html",
         "checked_on": "2026-12-26",
         "note": "年末年始の休業。年によって日が前後する"
-      }
+      },
+      "site_note": "夜は時間の制限があります。見学は8時30分〜17時です。夜に入れるのは、予約制の有料ナイトツアーに参加する人だけです",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated_ext:006",
@@ -1606,7 +1682,9 @@
       "elevation_m": 2666.27,
       "site_type": "dark_sky",
       "requires_lift_access": true,
-      "requires_lift_access_note": "駒ヶ岳ロープウェイでのみアクセス可、夜間運行なし"
+      "requires_lift_access_note": "駒ヶ岳ロープウェイでのみアクセス可、夜間運行なし",
+      "site_note": "泊まる人だけ(日帰りでは行けません)。ロープウェイの下りの最終は17時です(冬は15時55分)。ホテル千畳敷は一年中営業ですが、ロープウェイの点検の日は休みです(2027年は1月27日〜2月4日)",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated_ext:008",
@@ -1633,7 +1711,8 @@
       },
       "requires_lift_access": true,
       "requires_lift_access_note": "一般の車は乗り入れできず、ゴンドラとロープウェイで行く。夜間運行なし(公式 https://www.tsugaike.gr.jp/ropeway 2027-01-02 確認)",
-      "site_note": "一般の車は入れず、ロープウェイで行きます。下りの最終は16時40分(夏の混む日は17時20分)で、夜は動きません"
+      "site_note": "泊まる人だけ(日帰りでは行けません)。一般の車は入れず、ロープウェイの下りの最終は16時40分(夏の混む日は17時20分)です。宿の営業は、栂池山荘が6月6日〜10月24日、栂池ヒュッテが6月6日〜10月18日です(2026年)",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated_ext:009",
@@ -1677,7 +1756,9 @@
         "source": "https://www.pref.nagano.lg.jp/shizenhogo/infra/doro/joho/kamikouti.html",
         "checked_on": "2026-12-17",
         "note": "年によって日が前後する"
-      }
+      },
+      "site_note": "泊まる人だけ(日帰りでは行けません)。一般の車は入れず、夜は道路も閉まります。宿の営業は4月下旬〜11月上旬ごろです",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated_ext:011",
@@ -1710,7 +1791,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1591.0,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "11-20",
+        "to": "04-21",
+        "reason": "市道高ボッチ線の冬季閉鎖(2026 年 11 月 20 日 10 時から)",
+        "source": "https://www.city.shiojiri.lg.jp/soshiki/32/21621.html",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。終わりの日は、2026 年 4 月 22 日の解除の前日で置いた(https://www.city.shiojiri.lg.jp/soshiki/32/63096.html)"
+      }
     },
     {
       "id": "curated_ext:013",
@@ -1785,7 +1874,8 @@
         "checked_on": "2027-01-02",
         "note": "年によって日が前後する"
       },
-      "site_note": "ロープウェイで行きます。下りの最終は16時30分で、夜は動きません"
+      "site_note": "泊まる人だけ(日帰りでは行けません)。夜にいられるのは、山頂駅で泊まる予約制のキャンプの日だけです(2026年は7〜10月の10日だけで、受付は終わりました)。ロープウェイの下りの最終は16時30分です",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated_ext:016",
@@ -1843,7 +1933,9 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 870.71,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "夜は時間の制限があります。夜に入れるのは、観望の開館日だけです(3〜10月は19時〜22時、11〜2月は18時〜21時)。閉館すると駐車場も閉まります",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated_ext:019",
@@ -1859,7 +1951,9 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 621.17,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "夜は時間の制限があります。滝の遊歩道は夜は通れません。12月中旬〜3月下旬は昼も閉鎖です",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated_ext:020",
@@ -1924,7 +2018,9 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1080.94,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "夜は時間の制限があります。三峰駐車場は、ふだんは8時〜18時です",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated_ext:024",
@@ -1940,7 +2036,9 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 493.82,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "泊まる人だけ(日帰りでは行けません)。公園の利用は17時までです。城峯公園キャンプ場のバンガローに泊まります(一年中営業。予約が必要で、受付は13時〜16時)",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated_ext:025",
@@ -1957,7 +2055,10 @@
       "horizon_profile": null,
       "elevation_m": 999.38,
       "site_type": "dark_sky",
-      "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です"
+      "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です",
+      "access": "excluded",
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 奥多摩周遊道路は夜間通行禁止で、通れるのは 4〜9 月が 8〜19 時、10〜3 月が 9〜18 時。夜間の通行・駐車には警察の許可が要る(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)",
+      "excluded_mark": "夜は行けない"
     },
     {
       "id": "curated_ext:026",
@@ -1974,7 +2075,10 @@
       "horizon_profile": null,
       "elevation_m": 1324.92,
       "site_type": "dark_sky",
-      "site_note": "駐車場は夕方に閉まり、夜は使えません(閉まる時刻は17時30分。7月21日〜8月31日は18時、11月16日〜3月15日は17時)。都民の森から九頭竜橋までの道路は21時から翌朝5時まで通れません"
+      "site_note": "駐車場は夕方に閉まり、夜は使えません(閉まる時刻は17時30分。7月21日〜8月31日は18時、11月16日〜3月15日は17時)。都民の森から九頭竜橋までの道路は21時から翌朝5時まで通れません",
+      "access": "excluded",
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 駐車場は夕方(17 時〜18 時)に閉まる(https://www.hinohara-mori.jp/access/ 2027-01-02 確認)。奥多摩周遊道路の都民の森〜九頭龍橋は 21 時〜翌 5 時、都民の森から奥多摩湖側は夜間通行禁止(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)",
+      "excluded_mark": "夜は行けない"
     },
     {
       "id": "curated_ext:027",
@@ -2042,7 +2146,8 @@
       "site_type": "dark_sky",
       "access": "excluded",
       "access_note": "2026年5月25日で閉業(https://kyonanhoshifuru-camp.jp/news/12253/ 2026-12-26 に確認)",
-      "position_note": "位置は未確認"
+      "position_note": "位置は未確認",
+      "excluded_mark": "閉業"
     },
     {
       "id": "curated_ext:031",
@@ -2231,7 +2336,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 324.52,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-01",
+        "to": "04-05",
+        "reason": "堺松入口からの道路の冬期通行止めと、駐車場を除雪しない期間",
+        "source": "https://www.tokamachishikankou.jp/blog/167421",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。終わりの日は、2026 年 4 月 6 日の駐車場の再開の前日で置いた。始まりの日は公式の日付が無く、仮に 12 月 1 日で置いた。冬も、国道 353 号の坂下入口から入り、隣の「森の学校」キョロロの駐車場を使えば行けるという観光協会の案内がある(https://www.tokamachishikankou.jp/spot/bijinbayashi)"
+      }
     },
     {
       "id": "curated_ext:041",
@@ -2306,7 +2419,8 @@
         "checked_on": "2027-01-02",
         "note": "年によって日が前後する。終わりの日は「例年 4 月下旬」を末日で置いた。夜だけの通行止めが 5 月まで続いた年もある"
       },
-      "site_note": "奥只見シルバーラインは、春の開通のあともしばらく夜だけ通行止めになることがあります。二輪車は通れません。出かける前に道路の情報を確かめてください"
+      "site_note": "奥只見シルバーラインは、春の開通のあともしばらく夜だけ通行止めになることがあります。二輪車は通れません。出かける前に道路の情報を確かめてください",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated_ext:045",
@@ -2477,7 +2591,9 @@
         "source": "https://www.ibukiyama-driveway.jp/",
         "checked_on": "2026-12-18",
         "note": "年によって日が前後する。冬以外も夜は営業時間外で通れない時間がある"
-      }
+      },
+      "site_note": "夜は時間の制限があります。ドライブウェイの営業は、春と9月が8時〜20時、夏が3時〜21時、10月〜11月23日が8時〜19時です。7〜8月の金・土曜、祝日の前日、お盆は一晩中通れます",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated_ext:055",
@@ -2502,7 +2618,8 @@
         "checked_on": "2027-01-02",
         "note": "年によって日が前後する。雪が無くなれば早めに解除することがある"
       },
-      "site_note": "山頂へ上がる道路は、毎週土曜の21時から翌朝5時までと、冬(12月11日〜3月31日)は通行止めです"
+      "site_note": "山頂へ上がる道路は、毎週土曜の21時から翌朝5時までと、冬(12月11日〜3月31日)は通行止めです",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated_ext:056",
@@ -2602,7 +2719,8 @@
         "checked_on": "2027-01-02",
         "note": "年によって日が前後する。2026 年は工事のため 11 月 16 日で終わった"
       },
-      "site_note": "山の上へは、ゴンドラか徒歩で行きます。一般の車は入れません。ゴンドラは通常17時まで(5〜10月の第2土曜は20時まで)です"
+      "site_note": "山の上へは、ゴンドラか徒歩で行きます。一般の車は入れません。ゴンドラは通常17時まで(5〜10月の第2土曜は20時まで)です",
+      "night_mark": "夜は時間の制限あり"
     },
     {
       "id": "curated_ext:061",
@@ -2627,7 +2745,8 @@
         "checked_on": "2026-12-18",
         "note": "年によって日が前後する。供用期間中も夜 20 時〜6 時は一年中車で通れない"
       },
-      "site_note": "有峰林道は、20時から翌朝6時まで通れません。夜に撮るには、有峰ハウスなどに泊まる必要があります(有峰ハウスの宿泊は6月〜11月3日ごろ。休館日あり)"
+      "site_note": "泊まる人だけ(日帰りでは行けません)。有峰林道は、20時から翌朝6時まで通れません。有峰ハウスなどに泊まる必要があります(有峰ハウスの宿泊は6月〜11月3日ごろ。休館日あり)",
+      "night_mark": "泊まる人だけ"
     },
     {
       "id": "curated_ext:062",
@@ -2656,7 +2775,8 @@
       },
       "site_note": "黒部峡谷鉄道の列車で行きます。欅平を出る最終は16時43分(11月24日からは16時1分)で、夜は動きません。工事のため、駅とビジターセンターの外へは当面出られません(2027年1月2日に確認)",
       "access": "excluded",
-      "access_note": "本人の決定(2027-01-02)。夜に行けない: 黒部峡谷鉄道の終点で、夜は列車が無い(欅平を出る最終は 16 時 43 分)。工事のため駅とビジターセンターの外へも出られない(https://www.kurotetu.co.jp/news-detail?post=616 2027-01-02 確認)"
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 黒部峡谷鉄道の終点で、夜は列車が無い(欅平を出る最終は 16 時 43 分)。工事のため駅とビジターセンターの外へも出られない(https://www.kurotetu.co.jp/news-detail?post=616 2027-01-02 確認)",
+      "excluded_mark": "夜は行けない"
     }
   ],
   "viewpoint_reference": [
