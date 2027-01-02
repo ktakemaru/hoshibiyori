@@ -132,6 +132,7 @@ def _build_site(entry: dict) -> dict:
         "requires_lift_access": entry.get("requires_lift_access", False),
         "access": site_access.check_access(entry.get("access")),     # 行き方の区分(site_access.py。欄が無ければ None)
         "site_note": entry.get("site_note"),     # 地点ごとの注意の文(通行止めなど。欄が無ければ None。2026-12-17)
+        "position_note": site_access.check_position(entry.get("position_note")),     # 位置が確かでない印(欄が無ければ None。2027-01-02)
         "hide_in_winter": bool(entry.get("hide_in_winter")),     # 冬山の月の夜は一覧に出さない地点(site_access.access_on。2026-12-17)
         "closed_period": site_access.check_period(entry.get("closed_period")),     # 道路・乗り物が止まる期間・施設の休業の期間(その夜は一覧に出さない。2026-12-17)
         # classify_site_darkness.py(2026-09-07)がspots配列(curated由来)に事前計算した分類。
@@ -347,6 +348,7 @@ class FinalCandidate:
     sky_openness: dict | None = None    # 空の開け具合(地形データの無い地点は None。順位には使わない。2026-11-24)
     access: str | None = None           # 行き方の区分(site_access.py。2026-12-16)
     site_note: str | None = None        # 地点ごとの注意の文(2026-12-17)
+    position_note: str | None = None    # 位置が確かでない印(2027-01-02)
 
 
 @dataclass
@@ -375,6 +377,7 @@ class OutlookCandidate:
     sky_openness: dict | None = None
     access: str | None = None
     site_note: str | None = None
+    position_note: str | None = None
 
 
 def make_lp_store() -> BmLightPollutionStore:
@@ -866,7 +869,7 @@ def stage3_direction_filter(ts, eph, survivors: list[dict], lp_store: BmLightPol
                     moon_free_hours=moon_free_hours, clear_hours=s["clear_hours"], score=0.0,
                     alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"),
                     access=site_access.access_on(site, night.night_date),
-                    site_note=site.get("site_note"),
+                    site_note=site.get("site_note"), position_note=site.get("position_note"),
                     sky_openness=sky_openness(site),
                 ))
             continue
@@ -910,7 +913,7 @@ def stage3_direction_filter(ts, eph, survivors: list[dict], lp_store: BmLightPol
                 moon_free_hours=moon_free_hours, clear_hours=s["clear_hours"], score=score,
                 alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"),
                 access=site_access.access_on(site, night.night_date),
-                site_note=site.get("site_note"),
+                site_note=site.get("site_note"), position_note=site.get("position_note"),
                 sky_openness=sky_openness(site),
             ))
 
@@ -990,7 +993,7 @@ def stage_outlook(ts, eph, nights: list["NightCandidate"], sites: list[dict],
                 clear_sky_pct=clear_sky_pct, moon_free_hours=moon_free_hours, score=score,
                 alr=lp_result.alr, alr_rank_pct=lp_result.rank_pct, site_id=site.get("id"),
                 access=site_access.access_on(site, night.night_date),
-                site_note=site.get("site_note"),
+                site_note=site.get("site_note"), position_note=site.get("position_note"),
                 sky_openness=sky_openness(site),
             ))
 
@@ -1011,7 +1014,9 @@ ECMWF_ONLY_NOTE = "ECMWFだけの予報(目安)"
 
 def _print_site_notes(c) -> None:
     """候補に添える文(登山が必要・冬山・地点ごとの注意。site_access.py)。無ければ何も出さない。"""
-    notes = site_access.notes(c.access, c.night_date, c.site_note)
+    notes = site_access.notes(c.access, c.night_date, c.site_note, c.position_note)
+    if "position_note" in notes:
+        print(f"  位置      : {notes.pop('position_note')}")
     if "access_note" in notes:
         print(f"  行き方    : {notes.pop('access_note')}")
     for text in notes.values():

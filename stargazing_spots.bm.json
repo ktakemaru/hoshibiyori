@@ -17,7 +17,7 @@
    "lon": 140.589524,
    "site_type": "dark_sky",
    "skyglow_bm_index": 6.8809,
-   "skyglow_bm_rank_pct": 82.76
+   "skyglow_bm_rank_pct": 83.45
   },
   {
    "id": "curated:005",
@@ -57,7 +57,7 @@
    "lon": 139.423694,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.6368,
-   "skyglow_bm_rank_pct": 31.03
+   "skyglow_bm_rank_pct": 30.34
   },
   {
    "id": "curated:009",
@@ -67,7 +67,7 @@
    "lon": 139.476861,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.2167,
-   "skyglow_bm_rank_pct": 44.14
+   "skyglow_bm_rank_pct": 43.45
   },
   {
    "id": "curated:011",
@@ -117,7 +117,7 @@
    "lon": 139.064806,
    "site_type": "dark_sky",
    "skyglow_bm_index": 7.8944,
-   "skyglow_bm_rank_pct": 88.28
+   "skyglow_bm_rank_pct": 88.97
   },
   {
    "id": "curated:017",
@@ -137,7 +137,7 @@
    "lon": 139.089827,
    "site_type": "dark_sky",
    "skyglow_bm_index": 8.7222,
-   "skyglow_bm_rank_pct": 93.1
+   "skyglow_bm_rank_pct": 93.79
   },
   {
    "id": "curated:019",
@@ -177,7 +177,7 @@
    "lon": 140.435851,
    "site_type": "dark_sky",
    "skyglow_bm_index": 8.1414,
-   "skyglow_bm_rank_pct": 90.34
+   "skyglow_bm_rank_pct": 91.03
   },
   {
    "id": "curated:023",
@@ -187,7 +187,7 @@
    "lon": 139.975109,
    "site_type": "dark_sky",
    "skyglow_bm_index": 5.654,
-   "skyglow_bm_rank_pct": 76.55
+   "skyglow_bm_rank_pct": 77.24
   },
   {
    "id": "curated:024",
@@ -207,7 +207,7 @@
    "lon": 140.395038,
    "site_type": "dark_sky",
    "skyglow_bm_index": 5.528,
-   "skyglow_bm_rank_pct": 75.17
+   "skyglow_bm_rank_pct": 75.86
   },
   {
    "id": "curated:026",
@@ -237,7 +237,7 @@
    "lon": 139.047245,
    "site_type": "dark_sky",
    "skyglow_bm_index": 7.8089,
-   "skyglow_bm_rank_pct": 86.9
+   "skyglow_bm_rank_pct": 87.59
   },
   {
    "id": "curated:029",
@@ -247,7 +247,7 @@
    "lon": 139.047156,
    "site_type": "dark_sky",
    "skyglow_bm_index": 8.0603,
-   "skyglow_bm_rank_pct": 89.66
+   "skyglow_bm_rank_pct": 90.34
   },
   {
    "id": "curated:030",
@@ -257,7 +257,7 @@
    "lon": 139.041,
    "site_type": "dark_sky",
    "skyglow_bm_index": 7.0955,
-   "skyglow_bm_rank_pct": 84.14
+   "skyglow_bm_rank_pct": 84.83
   },
   {
    "id": "curated:031",
@@ -297,7 +297,7 @@
    "lon": 139.630059,
    "site_type": "dark_sky",
    "skyglow_bm_index": 8.5251,
-   "skyglow_bm_rank_pct": 91.72
+   "skyglow_bm_rank_pct": 92.41
   },
   {
    "id": "curated:036",
@@ -327,7 +327,7 @@
    "lon": 139.16047,
    "site_type": "dark_sky",
    "skyglow_bm_index": 6.7441,
-   "skyglow_bm_rank_pct": 81.38
+   "skyglow_bm_rank_pct": 82.07
   },
   {
    "id": "curated:039",
@@ -337,7 +337,7 @@
    "lon": 139.048905,
    "site_type": "dark_sky",
    "skyglow_bm_index": 7.8561,
-   "skyglow_bm_rank_pct": 87.59
+   "skyglow_bm_rank_pct": 88.28
   },
   {
    "id": "curated:040",
@@ -367,7 +367,7 @@
    "lon": 138.909461,
    "site_type": "dark_sky",
    "skyglow_bm_index": 6.8665,
-   "skyglow_bm_rank_pct": 82.07
+   "skyglow_bm_rank_pct": 82.76
   },
   {
    "id": "curated:043",
@@ -377,7 +377,7 @@
    "lon": 138.744824,
    "site_type": "dark_sky",
    "skyglow_bm_index": 5.6175,
-   "skyglow_bm_rank_pct": 75.86
+   "skyglow_bm_rank_pct": 76.55
   },
   {
    "id": "curated:044",
@@ -417,7 +417,7 @@
    "lon": 137.633603,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.0484,
-   "skyglow_bm_rank_pct": 40.69
+   "skyglow_bm_rank_pct": 40.0
   },
   {
    "id": "curated:049",
@@ -437,7 +437,7 @@
    "lon": 138.518649,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.7055,
-   "skyglow_bm_rank_pct": 33.79
+   "skyglow_bm_rank_pct": 33.1
   },
   {
    "id": "curated:052",
@@ -487,7 +487,7 @@
    "lon": 138.36229,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.0089,
-   "skyglow_bm_rank_pct": 40.0
+   "skyglow_bm_rank_pct": 39.31
   },
   {
    "id": "curated:058",
@@ -507,7 +507,7 @@
    "lon": 138.529651,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.2526,
-   "skyglow_bm_rank_pct": 20.69
+   "skyglow_bm_rank_pct": 20.0
   },
   {
    "id": "curated:062",
@@ -597,7 +597,7 @@
    "lon": 136.914051,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.1418,
-   "skyglow_bm_rank_pct": 41.38
+   "skyglow_bm_rank_pct": 40.69
   },
   {
    "id": "curated:071",
@@ -657,7 +657,7 @@
    "lon": 136.753986,
    "site_type": "dark_sky",
    "skyglow_bm_index": 5.1588,
-   "skyglow_bm_rank_pct": 74.48
+   "skyglow_bm_rank_pct": 75.17
   },
   {
    "id": "curated:077",
@@ -717,7 +717,7 @@
    "lon": 136.906832,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.2649,
-   "skyglow_bm_rank_pct": 22.76
+   "skyglow_bm_rank_pct": 22.07
   },
   {
    "id": "curated:086",
@@ -737,7 +737,7 @@
    "lon": 136.961445,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.5476,
-   "skyglow_bm_rank_pct": 55.86
+   "skyglow_bm_rank_pct": 55.17
   },
   {
    "id": "curated:088",
@@ -807,7 +807,7 @@
    "lon": 138.118059,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.6731,
-   "skyglow_bm_rank_pct": 33.1
+   "skyglow_bm_rank_pct": 32.41
   },
   {
    "id": "curated:095",
@@ -827,7 +827,7 @@
    "lon": 137.655597,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.2013,
-   "skyglow_bm_rank_pct": 42.76
+   "skyglow_bm_rank_pct": 42.07
   },
   {
    "id": "curated:097",
@@ -853,21 +853,21 @@
    "id": "curated_ext:001",
    "name": "銀河もみじキャンプ場",
    "prefecture": "長野県",
-   "lat": 35.3958,
-   "lon": 137.6744,
+   "lat": 35.36775,
+   "lon": 137.66846,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 1.9155,
-   "skyglow_bm_rank_pct": 37.93
+   "skyglow_bm_index": 1.9327,
+   "skyglow_bm_rank_pct": 38.62
   },
   {
    "id": "curated_ext:002",
    "name": "浪合パーク",
    "prefecture": "長野県",
-   "lat": 35.4011,
-   "lon": 137.6683,
+   "lat": 35.35352,
+   "lon": 137.67073,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 1.9325,
-   "skyglow_bm_rank_pct": 38.62
+   "skyglow_bm_index": 1.9301,
+   "skyglow_bm_rank_pct": 37.93
   },
   {
    "id": "curated_ext:003",
@@ -883,11 +883,11 @@
    "id": "curated_ext:004",
    "name": "霧ヶ峰高原（富士見台）",
    "prefecture": "長野県",
-   "lat": 36.1039,
-   "lon": 138.1694,
+   "lat": 36.09271,
+   "lon": 138.18503,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 2.5467,
-   "skyglow_bm_rank_pct": 55.17
+   "skyglow_bm_index": 2.5567,
+   "skyglow_bm_rank_pct": 55.86
   },
   {
    "id": "curated_ext:005",
@@ -977,7 +977,7 @@
    "lon": 137.98308,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.6588,
-   "skyglow_bm_rank_pct": 31.72
+   "skyglow_bm_rank_pct": 31.03
   },
   {
    "id": "curated_ext:014",
@@ -987,7 +987,7 @@
    "lon": 138.53444,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.6674,
-   "skyglow_bm_rank_pct": 32.41
+   "skyglow_bm_rank_pct": 31.72
   },
   {
    "id": "curated_ext:015",
@@ -1003,21 +1003,21 @@
    "id": "curated_ext:016",
    "name": "八方ヶ原（大間々駐車場）",
    "prefecture": "栃木県",
-   "lat": 36.9367,
-   "lon": 139.8083,
+   "lat": 36.90058,
+   "lon": 139.81755,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 1.9903,
-   "skyglow_bm_rank_pct": 39.31
+   "skyglow_bm_index": 2.2453,
+   "skyglow_bm_rank_pct": 44.14
   },
   {
    "id": "curated_ext:017",
    "name": "那須高原（駒止の滝展望台）",
    "prefecture": "栃木県",
-   "lat": 37.1264,
-   "lon": 139.9678,
+   "lat": 37.12152,
+   "lon": 139.99896,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 1.6072,
-   "skyglow_bm_rank_pct": 30.34
+   "skyglow_bm_index": 1.7848,
+   "skyglow_bm_rank_pct": 34.48
   },
   {
    "id": "curated_ext:018",
@@ -1037,7 +1037,7 @@
    "lon": 139.2069,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.2157,
-   "skyglow_bm_rank_pct": 43.45
+   "skyglow_bm_rank_pct": 42.76
   },
   {
    "id": "curated_ext:020",
@@ -1067,7 +1067,7 @@
    "lon": 139.11299,
    "site_type": "dark_sky",
    "skyglow_bm_index": 8.7785,
-   "skyglow_bm_rank_pct": 93.79
+   "skyglow_bm_rank_pct": 94.48
   },
   {
    "id": "curated_ext:023",
@@ -1087,17 +1087,17 @@
    "lon": 139.0237,
    "site_type": "dark_sky",
    "skyglow_bm_index": 6.6002,
-   "skyglow_bm_rank_pct": 80.69
+   "skyglow_bm_rank_pct": 81.38
   },
   {
    "id": "curated_ext:025",
    "name": "奥多摩周遊道路（月夜見第一駐車場）",
    "prefecture": "東京都",
-   "lat": 35.7483,
-   "lon": 139.02,
+   "lat": 35.76669,
+   "lon": 139.0336,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 7.2906,
-   "skyglow_bm_rank_pct": 85.52
+   "skyglow_bm_index": 7.5749,
+   "skyglow_bm_rank_pct": 86.9
   },
   {
    "id": "curated_ext:026",
@@ -1107,7 +1107,7 @@
    "lon": 139.02244,
    "site_type": "dark_sky",
    "skyglow_bm_index": 7.4332,
-   "skyglow_bm_rank_pct": 86.21
+   "skyglow_bm_rank_pct": 85.52
   },
   {
    "id": "curated_ext:027",
@@ -1117,7 +1117,7 @@
    "lon": 139.6178,
    "site_type": "dark_sky",
    "skyglow_bm_index": 8.7098,
-   "skyglow_bm_rank_pct": 92.41
+   "skyglow_bm_rank_pct": 93.1
   },
   {
    "id": "curated_ext:028",
@@ -1137,7 +1137,7 @@
    "lon": 140.3861,
    "site_type": "dark_sky",
    "skyglow_bm_index": 6.5578,
-   "skyglow_bm_rank_pct": 80.0
+   "skyglow_bm_rank_pct": 80.69
   },
   {
    "id": "curated_ext:030",
@@ -1147,7 +1147,7 @@
    "lon": 139.8456,
    "site_type": "dark_sky",
    "skyglow_bm_index": 7.0514,
-   "skyglow_bm_rank_pct": 83.45
+   "skyglow_bm_rank_pct": 84.14
   },
   {
    "id": "curated_ext:031",
@@ -1157,7 +1157,7 @@
    "lon": 140.45222,
    "site_type": "dark_sky",
    "skyglow_bm_index": 7.9842,
-   "skyglow_bm_rank_pct": 88.97
+   "skyglow_bm_rank_pct": 89.66
   },
   {
    "id": "curated_ext:032",
@@ -1173,11 +1173,11 @@
    "id": "curated_ext:033",
    "name": "新屋山神社 奥宮周辺",
    "prefecture": "山梨県",
-   "lat": 35.4331,
-   "lon": 138.8183,
+   "lat": 35.39887,
+   "lon": 138.7731,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 6.0829,
-   "skyglow_bm_rank_pct": 77.93
+   "skyglow_bm_index": 5.0441,
+   "skyglow_bm_rank_pct": 74.48
   },
   {
    "id": "curated_ext:034",
@@ -1197,7 +1197,7 @@
    "lon": 138.9861,
    "site_type": "dark_sky",
    "skyglow_bm_index": 9.0125,
-   "skyglow_bm_rank_pct": 94.48
+   "skyglow_bm_rank_pct": 95.17
   },
   {
    "id": "curated_ext:036",
@@ -1217,7 +1217,7 @@
    "lon": 138.0833,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.26,
-   "skyglow_bm_rank_pct": 21.38
+   "skyglow_bm_rank_pct": 20.69
   },
   {
    "id": "curated_ext:038",
@@ -1227,7 +1227,7 @@
    "lon": 138.17502,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.7674,
-   "skyglow_bm_rank_pct": 34.48
+   "skyglow_bm_rank_pct": 33.79
   },
   {
    "id": "curated_ext:039",
@@ -1247,7 +1247,7 @@
    "lon": 138.61963,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.275,
-   "skyglow_bm_rank_pct": 23.45
+   "skyglow_bm_rank_pct": 22.76
   },
   {
    "id": "curated_ext:041",
@@ -1267,7 +1267,7 @@
    "lon": 138.61801,
    "site_type": "dark_sky",
    "skyglow_bm_index": 1.2601,
-   "skyglow_bm_rank_pct": 22.07
+   "skyglow_bm_rank_pct": 21.38
   },
   {
    "id": "curated_ext:043",
@@ -1307,7 +1307,7 @@
    "lon": 137.6022,
    "site_type": "dark_sky",
    "skyglow_bm_index": 6.5283,
-   "skyglow_bm_rank_pct": 78.62
+   "skyglow_bm_rank_pct": 79.31
   },
   {
    "id": "curated_ext:047",
@@ -1317,17 +1317,17 @@
    "lon": 138.84363,
    "site_type": "dark_sky",
    "skyglow_bm_index": 2.151,
-   "skyglow_bm_rank_pct": 42.07
+   "skyglow_bm_rank_pct": 41.38
   },
   {
    "id": "curated_ext:048",
    "name": "富士山吉原（雲海スポット）",
    "prefecture": "静岡県",
-   "lat": 35.2289,
-   "lon": 138.6183,
+   "lat": 35.08504,
+   "lon": 138.45319,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 7.1876,
-   "skyglow_bm_rank_pct": 84.83
+   "skyglow_bm_index": 5.8981,
+   "skyglow_bm_rank_pct": 78.62
   },
   {
    "id": "curated_ext:049",
@@ -1347,17 +1347,17 @@
    "lon": 137.4206,
    "site_type": "dark_sky",
    "skyglow_bm_index": 6.5495,
-   "skyglow_bm_rank_pct": 79.31
+   "skyglow_bm_rank_pct": 80.0
   },
   {
    "id": "curated_ext:051",
    "name": "佐久島",
    "prefecture": "愛知県",
-   "lat": 34.7236,
-   "lon": 137.0422,
+   "lat": 34.72288,
+   "lon": 137.03708,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 8.2458,
-   "skyglow_bm_rank_pct": 91.03
+   "skyglow_bm_index": 8.2103,
+   "skyglow_bm_rank_pct": 91.72
   },
   {
    "id": "curated_ext:052",
@@ -1387,17 +1387,17 @@
    "lon": 136.4067,
    "site_type": "dark_sky",
    "skyglow_bm_index": 5.7052,
-   "skyglow_bm_rank_pct": 77.24
+   "skyglow_bm_rank_pct": 77.93
   },
   {
    "id": "curated_ext:055",
    "name": "池田山（展望台）",
    "prefecture": "岐阜県",
-   "lat": 35.4389,
-   "lon": 136.5683,
+   "lat": 35.43876,
+   "lon": 136.52801,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 9.0132,
-   "skyglow_bm_rank_pct": 95.17
+   "skyglow_bm_index": 7.4901,
+   "skyglow_bm_rank_pct": 86.21
   },
   {
    "id": "curated_ext:056",
@@ -1453,11 +1453,11 @@
    "id": "curated_ext:061",
    "name": "有峰湖",
    "prefecture": "富山県",
-   "lat": 36.48,
-   "lon": 137.4608,
+   "lat": 36.49094,
+   "lon": 137.45496,
    "site_type": "dark_sky",
-   "skyglow_bm_index": 1.2385,
-   "skyglow_bm_rank_pct": 20.0
+   "skyglow_bm_index": 1.293,
+   "skyglow_bm_rank_pct": 23.45
   },
   {
    "id": "curated_ext:062",

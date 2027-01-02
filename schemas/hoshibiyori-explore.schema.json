@@ -375,6 +375,7 @@
                    "description": "地点の出どころ(候補の origin と同じ値)。curated・curated+test_site・curated+viewpoint・curated_external が主軸、viewpoint・test_site が参考。viewpoint は OpenStreetMap の展望データ(ODbL)由来、curated+viewpoint は OSM の地点と統合した主軸の地点(座標は curated 側)。2026-11-27 追加"},
         "access": {"enum": ["car", "short_walk", "mountaineering", "excluded", null], "description": "行き方の区分。car=車で行ける、short_walk=駐車場やバス停から歩いて短時間、mountaineering=登山が必要、excluded=星空の観察地として不自然な名前(トンネルなど)・夜に入れない・閉業や受け入れ中止。分かっていない地点は null(ふだんの一覧に出る)。finals・outlooks・requested_nights の sites には、mountaineering(--include-mountaineering を付けたときを除く)と excluded を入れない。2026-12-16 追加"},
         "site_note": {"type": ["string", "null"], "description": "地点ごとの注意の文(冬の通行止めなど)。答え・画面でこの地点を出すときに添える。無ければ null。2026-12-17 追加"},
+        "position_note": {"enum": ["位置は目安", "位置は未確認", null], "description": "位置が確かでない印。位置は目安=範囲が広く1点に決められない、位置は未確認=正しい位置を確かめられていない。答え・画面で地点の名前の近くに添える。無ければ null。2027-01-02 追加"},
         "hide_in_winter": {"type": "boolean", "description": "冬山の月(11〜5 月。仮の値)の夜は一覧に出さない地点か(富士山頂だけ)。true の地点は、その月の夜の finals・outlooks・requested_nights の sites・mountaineering_sites に、--include-mountaineering を付けても入れない。2026-12-17 追加"},
         "closed_period": {"type": ["object", "null"], "description": "道路・乗り物が毎年止まる期間か、施設の休業の期間(年末年始など)(from・to は MM-DD、両端を含む。年をまたぐことがある。年によって日が前後する)と、理由・出典の URL・確かめた日。この期間の夜は、hide_in_winter と同じく、どの一覧にも入れない。無ければ null。2026-12-17 追加"}
       }
@@ -473,6 +474,7 @@
         "score": {"type": "null", "description": "指定した夜ではスコアを出さない"},
         "access": {"enum": ["car", "short_walk", "mountaineering", "excluded", null], "description": "行き方の区分(site_index の access と同じ)。2026-12-16 追加"},
         "site_note": {"type": ["string", "null"], "description": "地点ごとの注意の文(冬の通行止めなど)。答え・画面でこの地点を出すときに添える。無ければ null。2026-12-17 追加"},
+        "position_note": {"enum": ["位置は目安", "位置は未確認", null], "description": "位置が確かでない印。位置は目安=範囲が広く1点に決められない、位置は未確認=正しい位置を確かめられていない。答え・画面で地点の名前の近くに添える。無ければ null。2027-01-02 追加"},
         "winter_note": {"type": ["string", "null"], "description": "access が mountaineering で、その夜が冬山の月(11〜5 月。仮の値)のときの注意の文。それ以外は null。2026-12-17 追加"},
         "list_rank": {"type": ["integer", "null"], "minimum": 1, "description": "1 つの夜の一覧(主な地点の 10 件まで)の順。night_rank の順のまま、うち 5 件までを東京駅から直線 150 km 以内の地点(離島を除く)にする。一覧に入らない地点・参考の地点は null。2026-12-17 追加"},
         "near_quota": {"type": "boolean", "description": "近場の枠で一覧に入った地点か(枠が無ければ上位 10 件に入らなかった)。2026-12-17 追加"},
@@ -484,11 +486,12 @@
       "type": "object",
       "required": ["night_date", "site_name", "municipality", "origin", "site_lat", "site_lon", "requires_lift_access",
                    "target_az", "target_alt", "horizon_alt", "terrain_available", "lp_index", "moon_free_hours",
-                   "score", "alr", "alr_rank_pct", "site_id", "sky_openness", "access", "site_note", "score_kind", "is_primary", "group", "rank"],
+                   "score", "alr", "alr_rank_pct", "site_id", "sky_openness", "access", "site_note", "position_note", "score_kind", "is_primary", "group", "rank"],
       "properties": {
         "site_id": {"type": ["string", "null"], "description": "地点の変わらない ID(site_index の site_id と同じ)"},
         "access": {"enum": ["car", "short_walk", "mountaineering", "excluded", null], "description": "行き方の区分(site_index の access と同じ)。2026-12-16 追加"},
         "site_note": {"type": ["string", "null"], "description": "地点ごとの注意の文(冬の通行止めなど)。答え・画面でこの地点を出すときに添える。無ければ null。2026-12-17 追加"},
+        "position_note": {"enum": ["位置は目安", "位置は未確認", null], "description": "位置が確かでない印。位置は目安=範囲が広く1点に決められない、位置は未確認=正しい位置を確かめられていない。答え・画面で地点の名前の近くに添える。無ければ null。2027-01-02 追加"},
         "winter_note": {"type": ["string", "null"], "description": "access が mountaineering で、その夜が冬山の月(11〜5 月。仮の値)のときの注意の文。それ以外は null。2026-12-17 追加"},
         "night_date": {"type": "string", "format": "date"},
         "site_name": {"type": "string"},

@@ -486,6 +486,7 @@ def _generate(cache: GridCloudCache, target_mode: str = DEFAULT_TARGET_MODE, out
                     "window_start": s["window_start"], "window_end": s["window_end"],
                     "mean_obstruction": s["mean_obstruction"],
                     "access": s["site"].get("access"), "site_note": s["site"].get("site_note"),
+                    "position_note": s["site"].get("position_note"),
                 }
                 reading = lp_store.get(s["site"]["lat"], s["site"]["lon"])
                 night_view_by_site[name].update(alr=reading.alr, alr_rank_pct=reading.rank_pct)
@@ -793,13 +794,13 @@ MAP_MODES = ("schema", "real")
 
 
 # 添える文の種類(site_access.notes)→ カードの印の class。weekend_page は report_courses.NOTE_CLASSES でこの class から読む
-NOTE_CLASSES = {"access_note": "access", "winter_note": "winter", "site_note": "sitenote"}
+NOTE_CLASSES = {"position_note": "position", "access_note": "access", "winter_note": "winter", "site_note": "sitenote"}
 
 
 def _site_notes(c) -> dict[str, str]:
-    """候補(オブジェクトか dict)に添える文(登山が必要・冬山・地点ごとの注意。site_access.py)。"""
+    """候補(オブジェクトか dict)に添える文(位置の確かさ・登山が必要・冬山・地点ごとの注意。site_access.py)。"""
     get = c.get if isinstance(c, dict) else (lambda k: getattr(c, k, None))
-    return site_access.notes(get("access"), get("night_date"), get("site_note"))
+    return site_access.notes(get("access"), get("night_date"), get("site_note"), get("position_note"))
 
 
 def _access_sentence(c) -> str:
@@ -2060,6 +2061,7 @@ h1, h2, h3 { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "MS M
 .badge.origin { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); }
 .badge.dist { background: var(--surface); border: 1px solid var(--border); color: var(--gold); font-family: Consolas, monospace; }
 .badge.nv { background: var(--gold); color: #fff; }
+.badge.position { background: var(--surface); border: 1px dashed var(--text-muted); color: var(--text); }
 .badge.access, .badge.winter, .badge.sitenote { background: #7A2E1D; color: #fff; }
 .nv-group .cand-rank { font-size: 1.2rem; }
 .cand-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0 0 8px; font-size: .8rem; }

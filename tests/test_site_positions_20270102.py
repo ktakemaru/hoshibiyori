@@ -1,4 +1,4 @@
-"""2027-01-02(本人の決定): 外部の一覧から足した 62 か所のうち 28 か所の位置の直し。通信しない。
+"""2027-01-02(本人の決定): 外部の一覧から足した 62 か所のうち 39 か所(28 か所と、あとの 11 か所)の位置の直し。通信しない。
 根拠は docs/site-positions-20270102-report.md。"""
 import csv
 import json
@@ -35,6 +35,18 @@ FIXED = {
     "curated_ext:059": (37.20962, 136.68316, 3.66, "石川県", "志賀町"),
     "curated_ext:060": (36.44654, 136.64877, 640.59, "石川県", "白山市"),
     "curated_ext:062": (36.6964, 137.65867, 571.02, "富山県", "黒部市"),
+    # 同じ日に、あとから直した 11 か所
+    "curated_ext:001": (35.36775, 137.66846, 1116.38, "長野県", "阿智村"),
+    "curated_ext:002": (35.35352, 137.67073, 1188.43, "長野県", "阿智村"),
+    "curated_ext:004": (36.09271, 138.18503, 1712.22, "長野県", "諏訪市"),
+    "curated_ext:016": (36.90058, 139.81755, 1277.44, "栃木県", "矢板市"),
+    "curated_ext:017": (37.12152, 139.99896, 1129.71, "栃木県", "那須町"),
+    "curated_ext:025": (35.76669, 139.0336, 999.38, "東京都", "奥多摩町"),
+    "curated_ext:033": (35.39887, 138.7731, 1641.58, "山梨県", "富士吉田市"),
+    "curated_ext:048": (35.08504, 138.45319, 501.71, "静岡県", "静岡市"),
+    "curated_ext:051": (34.72288, 137.03708, 0.64, "愛知県", "西尾市"),
+    "curated_ext:055": (35.43876, 136.52801, 799.54, "岐阜県", "池田町"),
+    "curated_ext:061": (36.49094, 137.45496, 1137.82, "富山県", "富山市"),
 }
 
 
@@ -45,7 +57,7 @@ def rows(name):
 class Positions(unittest.TestCase):
     def test_fixed_places(self):
         s = rows("stargazing_spots.json")
-        self.assertEqual(len(FIXED), 28)
+        self.assertEqual(len(FIXED), 39)
         for i, want in FIXED.items():
             self.assertEqual(tuple(s[i][k] for k in ("lat", "lon", "elevation_m", "prefecture", "municipality")), want, s[i]["name"])
 
@@ -63,6 +75,6 @@ class Positions(unittest.TestCase):
             src = {r["場所名"].strip(): tuple(map(float, r["位置情報"].split(","))) for r in csv.DictReader(f)}
         rest = [s for s in rows("stargazing_spots.json").values()
                 if s["origin"] == "curated_external" and s["id"] not in FIXED and s["id"] not in ("curated_ext:009", "curated_ext:032")]
-        self.assertEqual(len(rest), 32)
+        self.assertEqual(len(rest), 21)
         for s in rest:
             self.assertEqual((s["lat"], s["lon"]), src[s["name"]], s["name"])

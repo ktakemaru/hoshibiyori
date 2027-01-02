@@ -408,7 +408,8 @@
       "matched_candidate": null,
       "horizon_profile": "step2_terrain/horizon_curated029_50km.csv",
       "elevation_m": 1067.87,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です"
     },
     {
       "id": "curated:030",
@@ -1481,14 +1482,15 @@
       "municipality": "阿智村",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 35.3958,
-      "lon": 137.6744,
-      "coordinate_source": "user_provided",
+      "lat": 35.36775,
+      "lon": 137.66846,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 1248.71,
-      "site_type": "dark_sky"
+      "elevation_m": 1116.38,
+      "site_type": "dark_sky",
+      "site_note": "キャンプ場です。22時から翌朝7時までは車で出入りできません。冬(12〜3月)は営業日が限られるので、出かける前に確かめてください"
     },
     {
       "id": "curated_ext:002",
@@ -1497,14 +1499,15 @@
       "municipality": "阿智村",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 35.4011,
-      "lon": 137.6683,
-      "coordinate_source": "user_provided",
+      "lat": 35.35352,
+      "lon": 137.67073,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 1273.97,
-      "site_type": "dark_sky"
+      "elevation_m": 1188.43,
+      "site_type": "dark_sky",
+      "site_note": "有料の施設です。1〜2月の営業は18時〜22時です。年末年始などの休みがあるので、出かける前に公式の営業カレンダーを確かめてください"
     },
     {
       "id": "curated_ext:003",
@@ -1537,13 +1540,13 @@
       "municipality": "諏訪市",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 36.1039,
-      "lon": 138.1694,
-      "coordinate_source": "user_provided",
+      "lat": 36.09271,
+      "lon": 138.18503,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 1644.04,
+      "elevation_m": 1712.22,
       "site_type": "dark_sky"
     },
     {
@@ -1584,7 +1587,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1338.36,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "position_note": "位置は未確認"
     },
     {
       "id": "curated_ext:007",
@@ -1689,7 +1693,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1102.49,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "position_note": "位置は目安"
     },
     {
       "id": "curated_ext:012",
@@ -1786,17 +1791,26 @@
       "id": "curated_ext:016",
       "name": "八方ヶ原（大間々駐車場）",
       "prefecture": "栃木県",
-      "municipality": "那須塩原市",
+      "municipality": "矢板市",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 36.9367,
-      "lon": 139.8083,
-      "coordinate_source": "user_provided",
+      "lat": 36.90058,
+      "lon": 139.81755,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 1058.29,
-      "site_type": "dark_sky"
+      "elevation_m": 1277.44,
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-01",
+        "to": "04-30",
+        "reason": "県道56号から大間々駐車場へ上がる八方ヶ原線車道の冬期通行止め(2026 年 12 月 1 日 10 時〜2027 年 4 月下旬の予定。栃木県の発表)",
+        "source": "https://www.pref.tochigi.lg.jp/d56/shizenkouen/2026winter_tsukodome.html",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。終わりの日は「4 月下旬(予定)」を末日で置いた。雪の状況で始まりが早まることがある"
+      },
+      "site_note": "冬(12月1日〜4月下旬)は、大間々駐車場へ上がる車道が通行止めで、車で行けません。雪の状況で早く始まることがあります"
     },
     {
       "id": "curated_ext:017",
@@ -1805,14 +1819,15 @@
       "municipality": "那須町",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 37.1264,
-      "lon": 139.9678,
-      "coordinate_source": "user_provided",
+      "lat": 37.12152,
+      "lon": 139.99896,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 1755.92,
-      "site_type": "dark_sky"
+      "elevation_m": 1129.71,
+      "site_type": "dark_sky",
+      "site_note": "観瀑台は、雪の時期(12月中旬〜3月中旬ごろ)は閉鎖されます。駐車場までの道は狭く、雪や凍結に注意してください"
     },
     {
       "id": "curated_ext:018",
@@ -1876,7 +1891,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 40.56,
-      "site_type": "night_view"
+      "site_type": "night_view",
+      "position_note": "位置は未確認"
     },
     {
       "id": "curated_ext:022",
@@ -1933,14 +1949,15 @@
       "municipality": "奥多摩町",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 35.7483,
-      "lon": 139.02,
-      "coordinate_source": "user_provided",
+      "lat": 35.76669,
+      "lon": 139.0336,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 973.76,
-      "site_type": "dark_sky"
+      "elevation_m": 999.38,
+      "site_type": "dark_sky",
+      "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です"
     },
     {
       "id": "curated_ext:026",
@@ -2005,7 +2022,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 4.9,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "position_note": "位置は未確認"
     },
     {
       "id": "curated_ext:030",
@@ -2023,7 +2041,8 @@
       "elevation_m": 110.28,
       "site_type": "dark_sky",
       "access": "excluded",
-      "access_note": "2026年5月25日で閉業(https://kyonanhoshifuru-camp.jp/news/12253/ 2026-12-26 に確認)"
+      "access_note": "2026年5月25日で閉業(https://kyonanhoshifuru-camp.jp/news/12253/ 2026-12-26 に確認)",
+      "position_note": "位置は未確認"
     },
     {
       "id": "curated_ext:031",
@@ -2062,17 +2081,26 @@
       "id": "curated_ext:033",
       "name": "新屋山神社 奥宮周辺",
       "prefecture": "山梨県",
-      "municipality": "山中湖村",
+      "municipality": "富士吉田市",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 35.4331,
-      "lon": 138.8183,
-      "coordinate_source": "user_provided",
+      "lat": 35.39887,
+      "lon": 138.7731,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 1061.08,
-      "site_type": "dark_sky"
+      "elevation_m": 1641.58,
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-10",
+        "to": "04-23",
+        "reason": "奥宮へ上がる県営林道滝沢線の冬期閉鎖(2026 年 12 月 10 日〜2027 年 4 月 23 日の予定。山梨県の発表)",
+        "source": "https://www.pref.yamanashi.jp/rindoujyouhou/kisei.php?id=119",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する"
+      },
+      "site_note": "冬(12月上旬〜4月下旬)は、奥宮へ上がる滝沢林道が通行止めで、車で行けません"
     },
     {
       "id": "curated_ext:034",
@@ -2146,7 +2174,8 @@
         "source": "https://www.pref.niigata.lg.jp/site/jouetsu-seibi/1217354468498.html",
         "checked_on": "2026-12-18",
         "note": "年によって日が前後する。終わりの日は前の冬の実績"
-      }
+      },
+      "position_note": "位置は目安"
     },
     {
       "id": "curated_ext:038",
@@ -2218,7 +2247,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 0.0,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "position_note": "位置は目安"
     },
     {
       "id": "curated_ext:042",
@@ -2250,7 +2280,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 27.37,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "position_note": "位置は未確認"
     },
     {
       "id": "curated_ext:044",
@@ -2329,17 +2360,18 @@
       "id": "curated_ext:048",
       "name": "富士山吉原（雲海スポット）",
       "prefecture": "静岡県",
-      "municipality": "富士宮市",
+      "municipality": "静岡市",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 35.2289,
-      "lon": 138.6183,
-      "coordinate_source": "user_provided",
+      "lat": 35.08504,
+      "lon": 138.45319,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 146.38,
-      "site_type": "dark_sky"
+      "elevation_m": 501.71,
+      "site_type": "dark_sky",
+      "site_note": "茶園は私有地です。無断で立ち入らないでください。道が狭く、撮影者用の駐車場は確認できていません"
     },
     {
       "id": "curated_ext:049",
@@ -2371,7 +2403,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 576.74,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "position_note": "位置は目安"
     },
     {
       "id": "curated_ext:051",
@@ -2380,13 +2413,13 @@
       "municipality": "西尾市",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 34.7236,
-      "lon": 137.0422,
-      "coordinate_source": "user_provided",
+      "lat": 34.72288,
+      "lon": 137.03708,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 0.0,
+      "elevation_m": 0.64,
       "site_type": "dark_sky"
     },
     {
@@ -2419,7 +2452,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1446.62,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "position_note": "位置は未確認"
     },
     {
       "id": "curated_ext:054",
@@ -2452,14 +2486,23 @@
       "municipality": "池田町",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 35.4389,
-      "lon": 136.5683,
-      "coordinate_source": "user_provided",
+      "lat": 35.43876,
+      "lon": 136.52801,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 29.57,
-      "site_type": "dark_sky"
+      "elevation_m": 799.54,
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-11",
+        "to": "03-31",
+        "reason": "池田山山頂道路の冬期通行止め(2026 年 12 月 11 日〜2027 年 3 月 31 日。岐阜県池田町の発表)",
+        "source": "https://www.town.gifu-ikeda.lg.jp/0000001094.html",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。雪が無くなれば早めに解除することがある"
+      },
+      "site_note": "山頂へ上がる道路は、毎週土曜の21時から翌朝5時までと、冬(12月11日〜3月31日)は通行止めです"
     },
     {
       "id": "curated_ext:056",
@@ -2499,7 +2542,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1142.29,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "position_note": "位置は目安"
     },
     {
       "id": "curated_ext:058",
@@ -2567,13 +2611,13 @@
       "municipality": "富山市",
       "description": null,
       "nominatim_display_name": null,
-      "lat": 36.48,
-      "lon": 137.4608,
-      "coordinate_source": "user_provided",
+      "lat": 36.49094,
+      "lon": 137.45496,
+      "coordinate_source": "地図・公式ページなどとの照合(2027-01-02)",
       "origin": "curated_external",
       "matched_candidate": null,
       "horizon_profile": null,
-      "elevation_m": 1319.14,
+      "elevation_m": 1137.82,
       "site_type": "dark_sky",
       "closed_period": {
         "from": "11-13",
@@ -2582,7 +2626,8 @@
         "source": "https://www.pref.toyama.jp/1603/kendodukuri/shinrinkasen/shinrin/kj00009876/kj00009876-001-01.html",
         "checked_on": "2026-12-18",
         "note": "年によって日が前後する。供用期間中も夜 20 時〜6 時は一年中車で通れない"
-      }
+      },
+      "site_note": "有峰林道は、20時から翌朝6時まで通れません。夜に撮るには、有峰ハウスなどに泊まる必要があります(有峰ハウスの宿泊は6月〜11月3日ごろ。休館日あり)"
     },
     {
       "id": "curated_ext:062",
