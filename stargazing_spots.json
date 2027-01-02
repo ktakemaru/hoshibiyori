@@ -411,7 +411,8 @@
       "site_type": "dark_sky",
       "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です",
       "access": "excluded",
-      "access_note": "本人の決定(2027-01-02)。夜に行けない: 奥多摩周遊道路は夜間通行禁止で、通れるのは 4〜9 月が 8〜19 時、10〜3 月が 9〜18 時。夜間の通行・駐車には警察の許可が要る(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)"
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 奥多摩周遊道路は夜間通行禁止で、通れるのは 4〜9 月が 8〜19 時、10〜3 月が 9〜18 時。夜間の通行・駐車には警察の許可が要る(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)",
+      "excluded_mark": "夜は行けない"
     },
     {
       "id": "curated:030",
@@ -1961,7 +1962,8 @@
       "site_type": "dark_sky",
       "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です",
       "access": "excluded",
-      "access_note": "本人の決定(2027-01-02)。夜に行けない: 奥多摩周遊道路は夜間通行禁止で、通れるのは 4〜9 月が 8〜19 時、10〜3 月が 9〜18 時。夜間の通行・駐車には警察の許可が要る(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)"
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 奥多摩周遊道路は夜間通行禁止で、通れるのは 4〜9 月が 8〜19 時、10〜3 月が 9〜18 時。夜間の通行・駐車には警察の許可が要る(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)",
+      "excluded_mark": "夜は行けない"
     },
     {
       "id": "curated_ext:026",
@@ -1980,7 +1982,8 @@
       "site_type": "dark_sky",
       "site_note": "駐車場は夕方に閉まり、夜は使えません(閉まる時刻は17時30分。7月21日〜8月31日は18時、11月16日〜3月15日は17時)。都民の森から九頭竜橋までの道路は21時から翌朝5時まで通れません",
       "access": "excluded",
-      "access_note": "本人の決定(2027-01-02)。夜に行けない: 駐車場は夕方(17 時〜18 時)に閉まる(https://www.hinohara-mori.jp/access/ 2027-01-02 確認)。奥多摩周遊道路の都民の森〜九頭龍橋は 21 時〜翌 5 時、都民の森から奥多摩湖側は夜間通行禁止(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)"
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 駐車場は夕方(17 時〜18 時)に閉まる(https://www.hinohara-mori.jp/access/ 2027-01-02 確認)。奥多摩周遊道路の都民の森〜九頭龍橋は 21 時〜翌 5 時、都民の森から奥多摩湖側は夜間通行禁止(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)",
+      "excluded_mark": "夜は行けない"
     },
     {
       "id": "curated_ext:027",
@@ -2048,7 +2051,8 @@
       "site_type": "dark_sky",
       "access": "excluded",
       "access_note": "2026年5月25日で閉業(https://kyonanhoshifuru-camp.jp/news/12253/ 2026-12-26 に確認)",
-      "position_note": "位置は未確認"
+      "position_note": "位置は未確認",
+      "excluded_mark": "閉業"
     },
     {
       "id": "curated_ext:031",
@@ -2662,7 +2666,8 @@
       },
       "site_note": "黒部峡谷鉄道の列車で行きます。欅平を出る最終は16時43分(11月24日からは16時1分)で、夜は動きません。工事のため、駅とビジターセンターの外へは当面出られません(2027年1月2日に確認)",
       "access": "excluded",
-      "access_note": "本人の決定(2027-01-02)。夜に行けない: 黒部峡谷鉄道の終点で、夜は列車が無い(欅平を出る最終は 16 時 43 分)。工事のため駅とビジターセンターの外へも出られない(https://www.kurotetu.co.jp/news-detail?post=616 2027-01-02 確認)"
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 黒部峡谷鉄道の終点で、夜は列車が無い(欅平を出る最終は 16 時 43 分)。工事のため駅とビジターセンターの外へも出られない(https://www.kurotetu.co.jp/news-detail?post=616 2027-01-02 確認)",
+      "excluded_mark": "夜は行けない"
     }
   ],
   "viewpoint_reference": [

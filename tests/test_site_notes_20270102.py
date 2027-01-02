@@ -1,5 +1,6 @@
 """2027-01-02(本人の決定): 行き方と休みの注意が足りなかった地点と、位置の確かさの印。通信しない。
 根拠は docs/site-positions-20270102-report.md「足した注意」。"""
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -57,6 +58,16 @@ class SiteNotes(unittest.TestCase):
             for d in ("2027-01-10", "2027-05-10", "2027-08-10", "2027-11-30"):
                 for inc in (False, True):
                     self.assertFalse(sa.is_listed(sa.access_on(self.sites[i], d), inc), (i, d))
+
+    def test_excluded_spots_have_a_short_mark(self):
+        """一年中外している撮影地(spots)には短い印があり、ほかには無い(ビヨリビューが写す。本人の決定)。"""
+        with open(ex.ROOT / "stargazing_spots.json", encoding="utf-8") as f:
+            spots = json.load(f)["spots"]
+        self.assertEqual({s["id"]: s["excluded_mark"] for s in spots if "excluded_mark" in s},
+                         {"curated:029": "夜は行けない", "curated_ext:025": "夜は行けない", "curated_ext:026": "夜は行けない",
+                          "curated_ext:062": "夜は行けない", "curated_ext:030": "閉業"})
+        for s in spots:
+            self.assertEqual(s.get("access") == sa.EXCLUDED, s.get("excluded_mark") in sa.EXCLUDED_MARKS, s["name"])
 
     def test_notes_are_shown(self):
         for i, words in NOTES.items():
