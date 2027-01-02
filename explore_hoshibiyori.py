@@ -135,6 +135,7 @@ def _build_site(entry: dict) -> dict:
         "position_note": site_access.check_position(entry.get("position_note")),     # 位置が確かでない印(欄が無ければ None。2027-01-02)
         "hide_in_winter": bool(entry.get("hide_in_winter")),     # 冬山の月の夜は一覧に出さない地点(site_access.access_on。2026-12-17)
         "closed_period": site_access.check_period(entry.get("closed_period")),     # 道路・乗り物が止まる期間・施設の休業の期間(その夜は一覧に出さない。2026-12-17)
+        "lodging_closed": site_access.check_lodging(entry.get("lodging_closed")),     # 「泊まる人だけ」の地点で、宿が休みの期間(その夜は一覧に出さない。2027-01-02)
         # classify_site_darkness.py(2026-09-07)がspots配列(curated由来)に事前計算した分類。
         # viewpoint_reference側には無いため未計算の地点はNone(まだ「night_view」と決めつけない)。
         "site_type": entry.get("site_type"),

@@ -12,6 +12,7 @@
   2027-01-02 に八方ヶ原(大間々駐車場)・新屋山神社 奥宮・池田山も足した。
   2027-01-02 に弥彦山・白雲台・ドンデン高原・高ボッチ高原・甘利山・星峠の棚田・美人林も足した(冬の通行止め・駐車場)。
   期間は地点ごとのデータ(from・to は MM-DD。両端を含む。出典の URL つき。年によって日が前後する)。
+- lodging_closed がある地点(2027-01-02)は、「泊まる人だけ」の地点で、宿が休みの期間の夜だけ、同じに扱う。期間は 1 つの地点に複数あってよく、YYYY-MM-DD なら、その年だけ(工事・点検など)。
 - position_note がある地点(2027-01-02)は、位置が確かでない印を名前の近くに出す(POSITION_NOTES の2種類。点数・並びは変えない)。"""
 from __future__ import annotations
 
@@ -89,10 +90,27 @@ def in_closed_period(period: dict | None, night: date | str) -> bool:
     return a <= md <= b if a <= b else md >= a or md <= b
 
 
+def check_lodging(value):
+    """lodging_closed(期間の list)の形を確かめて返す。from・to は両方 MM-DD(毎年)か、両方 YYYY-MM-DD(その年だけ)。"""
+    for p in value or []:
+        if len(p["from"]) == 5:
+            check_period(p)
+        elif date.fromisoformat(p["from"]) > date.fromisoformat(p["to"]):
+            raise ValueError(f"lodging_closed の期間が逆: {p!r}")
+    return value
+
+
+def in_lodging_closed(periods: list | None, night: date | str) -> bool:
+    """夜の始まりの日付が、宿が休みの期間のどれかに入るか(両端を含む)。"""
+    day = (night if isinstance(night, str) else night.isoformat())[:10]
+    return any(in_closed_period(p, day) if len(p["from"]) == 5 else p["from"] <= day <= p["to"] for p in periods or [])
+
+
 def access_on(site: dict, night: date | str) -> str | None:
-    """その夜の区分。hide_in_winter の地点は冬山の月の夜だけ、closed_period の地点はその期間の夜だけ excluded(一覧に出さない)。
+    """その夜の区分。hide_in_winter の地点は冬山の月の夜だけ、closed_period・lodging_closed の地点はその期間の夜だけ excluded(一覧に出さない)。
     ほかは地点の区分のまま。"""
     hidden = (site.get("hide_in_winter") and is_winter(night)) or in_closed_period(site.get("closed_period"), night)
+    hidden = hidden or in_lodging_closed(site.get("lodging_closed"), night)
     return EXCLUDED if hidden else site.get("access")
 
 

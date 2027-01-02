@@ -143,6 +143,7 @@ def site_index_records(sites: Iterable[dict], is_primary: Callable[[str], bool])
             "position_note": s.get("position_note"),    # 2027-01-02: 位置が確かでない印(無ければ null)
             "hide_in_winter": bool(s.get("hide_in_winter")),    # 2026-12-17: 冬山の月の夜は一覧に出さない地点か
             "closed_period": s.get("closed_period"),    # 2026-12-17: 道路・乗り物が止まる期間(その夜は一覧に出さない。無ければ null)
+            "lodging_closed": s.get("lodging_closed"),    # 2027-01-02: 宿が休みの期間の list(その夜は一覧に出さない。無ければ null)
         })
     return out
 
