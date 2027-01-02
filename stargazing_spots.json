@@ -409,7 +409,9 @@
       "horizon_profile": "step2_terrain/horizon_curated029_50km.csv",
       "elevation_m": 1067.87,
       "site_type": "dark_sky",
-      "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です"
+      "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です",
+      "access": "excluded",
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 奥多摩周遊道路は夜間通行禁止で、通れるのは 4〜9 月が 8〜19 時、10〜3 月が 9〜18 時。夜間の通行・駐車には警察の許可が要る(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)"
     },
     {
       "id": "curated:030",
@@ -1957,7 +1959,9 @@
       "horizon_profile": null,
       "elevation_m": 999.38,
       "site_type": "dark_sky",
-      "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です"
+      "site_note": "奥多摩周遊道路は夜間通行止めで、夜は車で行けず、駐車もできません。通れるのは4〜9月が8時〜19時、10〜3月が9時〜18時です",
+      "access": "excluded",
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 奥多摩周遊道路は夜間通行禁止で、通れるのは 4〜9 月が 8〜19 時、10〜3 月が 9〜18 時。夜間の通行・駐車には警察の許可が要る(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)"
     },
     {
       "id": "curated_ext:026",
@@ -1974,7 +1978,9 @@
       "horizon_profile": null,
       "elevation_m": 1324.92,
       "site_type": "dark_sky",
-      "site_note": "駐車場は夕方に閉まり、夜は使えません(閉まる時刻は17時30分。7月21日〜8月31日は18時、11月16日〜3月15日は17時)。都民の森から九頭竜橋までの道路は21時から翌朝5時まで通れません"
+      "site_note": "駐車場は夕方に閉まり、夜は使えません(閉まる時刻は17時30分。7月21日〜8月31日は18時、11月16日〜3月15日は17時)。都民の森から九頭竜橋までの道路は21時から翌朝5時まで通れません",
+      "access": "excluded",
+      "access_note": "本人の決定(2027-01-02)。夜に行けない: 駐車場は夕方(17 時〜18 時)に閉まる(https://www.hinohara-mori.jp/access/ 2027-01-02 確認)。奥多摩周遊道路の都民の森〜九頭龍橋は 21 時〜翌 5 時、都民の森から奥多摩湖側は夜間通行禁止(https://www.kensetsu.metro.tokyo.lg.jp/jimusho/nishiken/okutama-hp 2027-01-02 確認)"
     },
     {
       "id": "curated_ext:027",

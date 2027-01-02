@@ -142,6 +142,7 @@ class DataTests(unittest.TestCase):
         by_user = {"viewpoint:5857411287", "viewpoint:12452733552"}     # 下諏訪町と鎌倉市の「富士山」(利用者の判断 2026-12-17。名前の決まりではない)
         no_entry = {"viewpoint:4838416946", "curated_ext:030", "viewpoint:8108770617"}      # 夜に入れない・閉業(2026-12-27。test_site_data_20261227.py で見る)
         no_entry.add("curated_ext:062")      # 黒部峡谷(欅平)。夜は列車が無い(2027-01-02。test_site_notes_20270102.py で見る)
+        no_entry |= {"curated:029", "curated_ext:025", "curated_ext:026"}      # 奥多摩周遊道路の3か所。夜に行けない(2027-01-02。同上)
         self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"} - no_entry,
                          {s["id"] for s in sites if sa.unnatural_name(s["name"])} | by_user)
         self.assertIn("柿木第一トンネル", {s["name"] for s in sites if s["access"] == "excluded"})

@@ -50,6 +50,14 @@ class SiteNotes(unittest.TestCase):
             for inc in (False, True):
                 self.assertFalse(sa.is_listed(sa.access_on(self.sites["curated_ext:062"], d), inc), d)
 
+    def test_okutama_road_is_never_listed(self):
+        """奥多摩周遊道路の3か所は、夜に行けないので、一年中、登山の引数を付けても出さない(本人の決定)。データは残す。"""
+        for i in ("curated:029", "curated_ext:025", "curated_ext:026"):
+            self.assertEqual(self.sites[i]["access"], sa.EXCLUDED, i)
+            for d in ("2027-01-10", "2027-05-10", "2027-08-10", "2027-11-30"):
+                for inc in (False, True):
+                    self.assertFalse(sa.is_listed(sa.access_on(self.sites[i], d), inc), (i, d))
+
     def test_notes_are_shown(self):
         for i, words in NOTES.items():
             self.assertIn(words, sa.notes(self.sites[i]["access"], "2027-07-10", self.sites[i]["site_note"])["site_note"], i)
