@@ -425,6 +425,8 @@ def card_tags(c: dict, course_id: str, casual_names: set[str], islands: set[str]
             tags.append(("far", f"遠征圏(東京から{FAR_KM}km超)"))
         if c["municipality"] in islands or c["name"] in islands:
             tags.append(("warn", "離島(フェリー)"))
+    if c.get("position_note"):      # 位置が確かでない印(2027-01-02)。注意ではないので目立たせない
+        tags.append(("", c["position_note"]))
     for key in ("access_note", "winter_note", "site_note"):     # 登山が必要・冬山・地点ごとの注意(レポートのカードにあるものだけ)
         if c.get(key):
             tags.append(("warn", c[key]))

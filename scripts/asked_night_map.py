@@ -88,7 +88,7 @@ def night_sites(data: dict, night: date):
                         "lat": meta["lat"], "lon": meta["lon"], "start": _dt(s.get("clear_start")), "end": _dt(s.get("clear_end")),
                         "hours": s.get("clear_hours"), "obstruction": s.get("mean_obstruction"),
                         "alr": s.get("alr"), "rank_pct": s.get("alr_rank_pct"), "access": s.get("access"),
-                        "site_note": s.get("site_note"), "night": night, "primary": s.get("group", "primary") == "primary"})
+                        "site_note": s.get("site_note"), "position_note": s.get("position_note"), "night": night, "primary": s.get("group", "primary") == "primary"})
         return out, req, "requested_nights"
     # 候補の夜の finals は、主な地点(is_primary)だけ。rank は主な地点と参考の地点で別々に振られている(聞かれた夜の結果も主な地点だけ)
     finals = [f for f in data.get("finals") or [] if isinstance(f, dict) and f.get("night_date") == night.isoformat()
@@ -100,7 +100,8 @@ def night_sites(data: dict, night: date):
     out = [{"name": f["site_name"], "muni": f.get("municipality", ""), "lat": f["site_lat"], "lon": f["site_lon"],
             "start": _dt(f.get("window_start")), "end": _dt(f.get("window_end")), "hours": f.get("clear_hours"),
             "obstruction": f.get("mean_obstruction"), "alr": f.get("alr"), "rank_pct": f.get("alr_rank_pct"),
-            "access": f.get("access"), "site_note": f.get("site_note"), "night": night} for f in finals]
+            "access": f.get("access"), "site_note": f.get("site_note"),
+            "position_note": f.get("position_note"), "night": night} for f in finals]
     info = dict(scan or {})
     info.setdefault("forecast_regime", info.get("regime"))
     return out, info, "finals"
@@ -112,7 +113,7 @@ def _info(s) -> str:
     return (f"見頃 {_range(s['start'], s['end'])}" + (f"(晴れ間 {hours:.1f} 時間)" if isinstance(hours, (int, float)) else "") + "。"
             + (f"視界遮蔽雲量 平均{obs:.0f}%。" if isinstance(obs, (int, float)) else "")
             + f"光害 {_alr(s['alr'], s['rank_pct'])}。{report_map.ORIGIN_NAME}から直線 {_km(s['lat'], s['lon']):.0f} km。"
-            + site_access.notes_sentence(s.get("access"), s.get("night"), s.get("site_note")))
+            + site_access.notes_sentence(s.get("access"), s.get("night"), s.get("site_note"), s.get("position_note")))
 
 
 def listed_and_others(sites, night: date, top: int = TOP_N):

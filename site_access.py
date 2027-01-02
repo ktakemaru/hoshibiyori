@@ -9,7 +9,9 @@
 - closed_period がある地点(2026-12-17 夜。乗鞍畳平・上高地・立山の 3 か所。2026-12-18 に平湯峠・渋峠・草津白根山火口展望台・野反湖・栂池自然園、その3 で白駒の池・美ヶ原高原・美ヶ原自然保護センター・王ヶ頭・伊吹山ドライブウェイ・笹ヶ峰高原・枝折峠・有峰湖)は、道路・乗り物が止まる期間の夜だけ、同じに扱う。
   2026-12-27 に、施設の休業の期間(日原鍾乳洞・野辺山宇宙電波観測所の年末年始)も同じ欄に載せた。
   2027-01-02 に陣馬形山キャンプ場・日光白根山ロープウェイ山頂駅・奥只見ダム・獅子吼高原・黒部峡谷(欅平)を足した。
-  期間は地点ごとのデータ(from・to は MM-DD。両端を含む。出典の URL つき。年によって日が前後する)。"""
+  2027-01-02 に八方ヶ原(大間々駐車場)・新屋山神社 奥宮・池田山も足した。
+  期間は地点ごとのデータ(from・to は MM-DD。両端を含む。出典の URL つき。年によって日が前後する)。
+- position_note がある地点(2027-01-02)は、位置が確かでない印を名前の近くに出す(POSITION_NOTES の2種類。点数・並びは変えない)。"""
 from __future__ import annotations
 
 from datetime import date
@@ -20,6 +22,10 @@ ACCESS_VALUES = (CAR, SHORT_WALK, MOUNTAINEERING, EXCLUDED)
 MOUNTAINEERING_NOTE = "登山が必要(一般向けではありません)"
 WINTER_MONTHS = (11, 12, 1, 2, 3, 4, 5)     # 冬山の注意を付ける月・冬は出さない地点を外す月(夜の始まりの日付。仮の値。利用者の決定 2026-12-17)
 WINTER_NOTE = "冬山です。雪山の装備と経験が無い場合は行かないでください"
+
+# 位置の確かさの印(利用者の決定 2027-01-02)。「目安」は範囲が広く1点に決められない地点、「未確認」は正しい位置を確かめられていない地点。
+# データにはこの文をそのまま入れる(ビヨリビューも同じ項目を読む)
+POSITION_NOTES = ("位置は目安", "位置は未確認")
 
 # 名前を見て除く語(星空の観察地として不自然な名前。利用者の決定 2026-12-16)。見晴らし地点のように見える名前は除かない
 UNNATURAL_NAME_WORDS = ("トンネル", "隧道", "ガード下", "地下壕")
@@ -38,6 +44,13 @@ def check_access(value):
     """区分の値を確かめて返す。知らない値は ValueError(黙って「ふだんの一覧に出る」にしない)。"""
     if value is not None and value not in ACCESS_VALUES:
         raise ValueError(f"access の値が不正: {value!r}")
+    return value
+
+
+def check_position(value):
+    """位置の確かさの印を確かめて返す。知らない文は ValueError。"""
+    if value is not None and value not in POSITION_NOTES:
+        raise ValueError(f"position_note の値が不正: {value!r}")
     return value
 
 
@@ -97,15 +110,17 @@ def winter_note(access: str | None, night: date | str | None) -> str | None:
     return WINTER_NOTE if is_winter(night) else None
 
 
-def notes(access: str | None, night: date | str | None, site_note: str | None = None) -> dict[str, str]:
-    """カード・地図・画面に添える文(無いものは入れない)。access_note=登山が必要、winter_note=冬山、site_note=地点ごとの注意。"""
-    found = {"access_note": access_note(access), "winter_note": winter_note(access, night), "site_note": site_note}
+def notes(access: str | None, night: date | str | None, site_note: str | None = None,
+          position_note: str | None = None) -> dict[str, str]:
+    """カード・地図・画面に添える文(無いものは入れない)。position_note=位置の確かさの印、access_note=登山が必要、winter_note=冬山、site_note=地点ごとの注意。"""
+    found = {"position_note": position_note, "access_note": access_note(access), "winter_note": winter_note(access, night), "site_note": site_note}
     return {k: v for k, v in found.items() if v}
 
 
-def notes_sentence(access: str | None, night: date | str | None, site_note: str | None = None) -> str:
+def notes_sentence(access: str | None, night: date | str | None, site_note: str | None = None,
+                   position_note: str | None = None) -> str:
     """地図の地点の文に足す文(それぞれ「。」で終わる。無ければ空)。"""
-    return "".join(f"{v}。" for v in notes(access, night, site_note).values())
+    return "".join(f"{v}。" for v in notes(access, night, site_note, position_note).values())
 
 
 def night_records(req: dict, include_mountaineering: bool = False) -> list[dict]:

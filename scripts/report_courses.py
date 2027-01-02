@@ -162,11 +162,11 @@ BM_NOTE = "光害はBlack Marble由来の相対指数です(日本で未較正�
 
 
 # 注意の印の class(generate_report.NOTE_CLASSES と同じ。読むだけの道具なので、generate_report を読み込まずに持つ)
-NOTE_CLASSES = {"access_note": "access", "winter_note": "winter", "site_note": "sitenote"}
+NOTE_CLASSES = {"position_note": "position", "access_note": "access", "winter_note": "winter", "site_note": "sitenote"}
 
 
 def parse_card(card: Node, where: str, stars: bool = False) -> dict:
-    """カード 1 枚の値。注意の印(登山が必要・冬山・地点ごとの注意)があるカードだけ、その文を足す。"""
+    """カード 1 枚の値。注意の印(位置の確かさ・登山が必要・冬山・地点ごとの注意)があるカードだけ、その文を足す。"""
     out = _parse_card(card, where, stars)
     for n in _find_all(card, "span", "badge"):
         for key, cls in NOTE_CLASSES.items():
