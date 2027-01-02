@@ -74,7 +74,7 @@ class DataTests(unittest.TestCase):
     def test_named_site(self):
         sites = {s["name"]: s for s in ex.load_candidate_sites()}
         self.assertEqual(sites["剱沢キャンプ場"]["access"], "mountaineering")
-        for name in ("乗鞍畳平", "美ヶ原高原", "石廊崎", "三方五湖レインボーライン山頂公園"):      # 車・バスで行ける高い所などは外さない
+        for name in ("乗鞍畳平", "美ヶ原高原", "石廊崎"):      # 車・バスで行ける高い所などは外さない(三方五湖レインボーライン山頂公園は 2027-01-02 に外す側へ。本人の決定)
             self.assertIsNone(sites[name]["access"], name)
 
     def test_mountaineering_sites(self):
@@ -120,6 +120,7 @@ class DataTests(unittest.TestCase):
         year_end = {"curated:030", "curated_ext:005"}      # 年末年始に休む施設(2026-12-27。test_site_data_20261227.py で見る)
         later = {"curated_ext:013", "curated_ext:015", "curated_ext:044", "curated_ext:060", "curated_ext:062",
                  "curated_ext:016", "curated_ext:033", "curated_ext:055"}     # 2027-01-02 に足した(test_site_notes_20270102.py で見る)
+        later |= {"curated:047", "curated:061", "curated:063", "curated:064", "curated:065", "curated_ext:012", "curated_ext:040"}     # 2027-01-02 に足した(test_night_access_20270102.py で見る)
         self.assertEqual({i for i, s in sites.items() if s["closed_period"]} - year_end - later, set(want))
         for i, days in want.items():
             got = [sa.is_listed(sa.access_on(sites[i], d), inc) for inc in (False, True) for d in days]
@@ -143,6 +144,7 @@ class DataTests(unittest.TestCase):
         no_entry = {"viewpoint:4838416946", "curated_ext:030", "viewpoint:8108770617"}      # 夜に入れない・閉業(2026-12-27。test_site_data_20261227.py で見る)
         no_entry.add("curated_ext:062")      # 黒部峡谷(欅平)。夜は列車が無い(2027-01-02。test_site_notes_20270102.py で見る)
         no_entry |= {"curated:029", "curated_ext:025", "curated_ext:026"}      # 奥多摩周遊道路の3か所。夜に行けない(2027-01-02。同上)
+        no_entry.add("curated:080")      # 三方五湖レインボーライン山頂公園。夜は道路が通れない(2027-01-02。test_night_access_20270102.py で見る)
         self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"} - no_entry,
                          {s["id"] for s in sites if sa.unnatural_name(s["name"])} | by_user)
         self.assertIn("柿木第一トンネル", {s["name"] for s in sites if s["access"] == "excluded"})
@@ -159,6 +161,8 @@ class DataTests(unittest.TestCase):
         later = {"curated_ext:008", "curated_ext:015", "curated_ext:026", "curated_ext:044", "curated_ext:060", "curated_ext:062",
                  "curated:029", "curated_ext:001", "curated_ext:002", "curated_ext:016", "curated_ext:017", "curated_ext:025", "curated_ext:033",
                  "curated_ext:048", "curated_ext:055", "curated_ext:061"}     # 2027-01-02 に足した(test_site_notes_20270102.py で見る)
+        later |= {"curated:017", "curated:066", "curated:067", "curated:068", "curated:083", "curated:084", "curated:098", "curated_ext:003", "curated_ext:007", "curated_ext:010",
+                  "curated_ext:024", "curated:009", "curated:048", "curated:062", "curated:063", "curated:086", "curated_ext:005", "curated_ext:018", "curated_ext:019", "curated_ext:023", "curated_ext:054"}     # 2027-01-02 に足した(test_night_access_20270102.py で見る)
         road = "冬季は交通規制があり、車で通行できない期間があります。出かける前に道路の情報を確かめてください"     # 五合目と宝永山(利用者の決定)
         self.assertEqual({i: s["site_note"] for i, s in sites.items() if s["site_note"] and i not in later},
                          {"curated_ext:032": road, "viewpoint:5566208331": road, "test:須走口五合目": road})     # 須走口は 2026-12-17 その2(仮)。平湯峠は 2026-12-18 に注意から外す側へ

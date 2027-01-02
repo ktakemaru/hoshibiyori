@@ -65,7 +65,7 @@ class SiteNotes(unittest.TestCase):
             spots = json.load(f)["spots"]
         self.assertEqual({s["id"]: s["excluded_mark"] for s in spots if "excluded_mark" in s},
                          {"curated:029": "夜は行けない", "curated_ext:025": "夜は行けない", "curated_ext:026": "夜は行けない",
-                          "curated_ext:062": "夜は行けない", "curated_ext:030": "閉業"})
+                          "curated_ext:062": "夜は行けない", "curated:080": "夜は行けない", "curated_ext:030": "閉業"})
         for s in spots:
             self.assertEqual(s.get("access") == sa.EXCLUDED, s.get("excluded_mark") in sa.EXCLUDED_MARKS, s["name"])
 
