@@ -54,7 +54,7 @@
 |---|---|---|---|
 | 獅子吼高原 | 12/1〜3/31 | ゴンドラか徒歩。通常17時まで | [白山市地域振興公社](https://city-hakusan.com/shishiku/)(12月〜3月は冬季休業)、[石川県の観光ページ](https://www.hot-ishikawa.jp/spot/detail_5625.html)(第2土曜は20時まで。2027年の開業は4月初旬)。一般の車が入れないことは公式ページに無く、JTB の観光情報([駅探](https://ekitan.com/local-info/leisure/spot/spid-65e4cb656bc9392be469781ad4f3ae3b))による |
 | 栂池自然園 | 10/26〜6/5(前から) | ロープウェイの下りの最終は16時40分 | [公式](https://www.tsugaike.gr.jp/ropeway) |
-| 黒部峡谷（欅平） | 12/1〜5/9 | 列車だけ。最終は16時43分。駅とビジターセンターの外へは出られない | 公式の[2027年度の予定](https://www.kurotetu.co.jp/news-detail?post=676)・[工事の案内](https://www.kurotetu.co.jp/news-detail?post=616) |
+| 黒部峡谷（欅平） | 一年中(夜は列車が無いため。本人の決定。列車の休みは 12/1〜5/9) | 列車だけ。最終は16時43分。駅とビジターセンターの外へは出られない | 公式の[2027年度の予定](https://www.kurotetu.co.jp/news-detail?post=676)・[工事の案内](https://www.kurotetu.co.jp/news-detail?post=616) |
 | 檜原都民の森 | なし | 駐車場は夕方に閉まる。道路は21〜5時に通れない | [公式](https://www.hinohara-mori.jp/access/) |
 | 奥只見ダム | 1/4〜4/30 | 春は夜だけ通行止めになることがある。二輪車は通れない | [新潟県](https://www.pref.niigata.lg.jp/site/uonuma-seibi/silver-toukiheisa.html)、[魚沼市観光協会](https://www.iine-uonuma.jp/32680)。終わりは「例年4月下旬」を末日で置いた |
 | 陣馬形山キャンプ場 | 12/7〜4/2 | なし | [中川村](https://www.vill.nakagawa.nagano.jp/site/jinbagata/7657.html)、[キャンプ場](https://jinbagata.jp/welcome) |
