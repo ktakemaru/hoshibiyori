@@ -1626,7 +1626,10 @@
         "source": "https://prtimes.jp/main/html/rd/p/000000049.000034214.html",
         "checked_on": "2026-12-18",
         "note": "年によって日が前後する"
-      }
+      },
+      "requires_lift_access": true,
+      "requires_lift_access_note": "一般の車は乗り入れできず、ゴンドラとロープウェイで行く。夜間運行なし(公式 https://www.tsugaike.gr.jp/ropeway 2027-01-02 確認)",
+      "site_note": "一般の車は入れず、ロープウェイで行きます。下りの最終は16時40分(夏の混む日は17時20分)で、夜は動きません"
     },
     {
       "id": "curated_ext:009",
@@ -1718,7 +1721,15 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1422.17,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "12-07",
+        "to": "04-02",
+        "reason": "山頂へ上がる林道黒牛折草峠線の冬期通行止め(2026 年 12 月 7 日〜2027 年 4 月 2 日の予定。中川村の発表)。この間はキャンプ場も休み",
+        "source": "https://www.vill.nakagawa.nagano.jp/site/jinbagata/7657.html",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する"
+      }
     },
     {
       "id": "curated_ext:014",
@@ -1760,7 +1771,16 @@
       "elevation_m": 1995.17,
       "site_type": "dark_sky",
       "requires_lift_access": true,
-      "requires_lift_access_note": "名称の通りロープウェイが必須、夜間運行なし"
+      "requires_lift_access_note": "名称の通りロープウェイが必須、夜間運行なし",
+      "closed_period": {
+        "from": "11-09",
+        "to": "06-03",
+        "reason": "日光白根山ロープウェイの営業期間の外(2026 年の営業は 6 月 4 日〜11 月 8 日)",
+        "source": "https://www.marunuma.jp/green/ropeway/",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する"
+      },
+      "site_note": "ロープウェイで行きます。下りの最終は16時30分で、夜は動きません"
     },
     {
       "id": "curated_ext:016",
@@ -1936,7 +1956,8 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 1324.92,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "site_note": "駐車場は夕方に閉まり、夜は使えません(閉まる時刻は17時30分。7月21日〜8月31日は18時、11月16日〜3月15日は17時)。都民の森から九頭竜橋までの道路は21時から翌朝5時まで通れません"
     },
     {
       "id": "curated_ext:027",
@@ -2245,7 +2266,16 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 745.0,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "closed_period": {
+        "from": "01-04",
+        "to": "04-30",
+        "reason": "奥只見シルバーラインの冬期通行止め(2027 年 1 月 4 日 9 時から。解除は例年 4 月下旬)",
+        "source": "https://www.pref.niigata.lg.jp/site/uonuma-seibi/silver-toukiheisa.html",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。終わりの日は「例年 4 月下旬」を末日で置いた。夜だけの通行止めが 5 月まで続いた年もある"
+      },
+      "site_note": "奥只見シルバーラインは、春の開通のあともしばらく夜だけ通行止めになることがあります。二輪車は通れません。出かける前に道路の情報を確かめてください"
     },
     {
       "id": "curated_ext:045",
@@ -2517,7 +2547,18 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 640.59,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "requires_lift_access": true,
+      "requires_lift_access_note": "山上へはゴンドラか徒歩。一般の車は入れない。ゴンドラは通常 17 時まで(公式 https://city-hakusan.com/shishiku/ 2027-01-02 確認)",
+      "closed_period": {
+        "from": "12-01",
+        "to": "03-31",
+        "reason": "獅子吼高原のゴンドラと山上の施設の冬季休業(12 月〜3 月。2027 年の営業開始は 4 月初旬の予定)",
+        "source": "https://city-hakusan.com/shishiku/",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する。2026 年は工事のため 11 月 16 日で終わった"
+      },
+      "site_note": "山の上へは、ゴンドラか徒歩で行きます。一般の車は入れません。ゴンドラは通常17時まで(5〜10月の第2土曜は20時まで)です"
     },
     {
       "id": "curated_ext:061",
@@ -2557,7 +2598,18 @@
       "matched_candidate": null,
       "horizon_profile": null,
       "elevation_m": 571.02,
-      "site_type": "dark_sky"
+      "site_type": "dark_sky",
+      "requires_lift_access": true,
+      "requires_lift_access_note": "黒部峡谷鉄道の終点。公式の行き方は宇奈月駅からの列車だけ。夜間運行なし(公式 https://www.kurotetu.co.jp/access/ 2027-01-02 確認)",
+      "closed_period": {
+        "from": "12-01",
+        "to": "05-09",
+        "reason": "黒部峡谷鉄道の欅平までの運転期間の外(2026 年は 11 月 30 日まで。2027 年は 5 月 10 日からの予定)",
+        "source": "https://www.kurotetu.co.jp/news-detail?post=676",
+        "checked_on": "2027-01-02",
+        "note": "年によって日が前後する"
+      },
+      "site_note": "黒部峡谷鉄道の列車で行きます。欅平を出る最終は16時43分(11月24日からは16時1分)で、夜は動きません。工事のため、駅とビジターセンターの外へは当面出られません(2027年1月2日に確認)"
     }
   ],
   "viewpoint_reference": [

@@ -34,7 +34,7 @@
 
 今ある注意は、新しい位置でもそのまま使える: 王ヶ頭・栂池自然園・渋峠・枝折峠・伊吹山ドライブウェイ・平湯峠の休みの期間(`closed_period`)、日光白根山ロープウェイ山頂駅の「ロープウェイが必須」、大菩薩峠の「登山が必要」。
 
-次は、今のデータに足りない可能性があるもの。位置の直しとは別の判断なので、**変えていない**。
+次は、位置を直した時点(PR #78)で、データに足りない可能性があるとして挙げたもの。このあと本人の決定(2027-01-02)で足した。足した中身は、下の「足した注意」。
 
 | 撮影地 | 分かったこと | 足す候補 |
 |---|---|---|
@@ -45,6 +45,22 @@
 | 奥只見ダム | 奥只見シルバーラインが2027年1月4日9時から冬の通行止め。解除は例年4月下旬([新潟県](https://www.pref.niigata.lg.jp/site/uonuma-seibi/silver-toukiheisa.html)) | `closed_period` |
 | 陣馬形山キャンプ場 | 営業は4月初旬〜12月初旬。冬は車道が通行止めになることがある([ウォーカープラス](https://summer.walkerplus.com/odekake/detail/ar0420s14185/data.html)) | 冬の `closed_period` |
 | 日光白根山ロープウェイ山頂駅 | 2026年の営業は6月4日〜11月8日([公式](https://www.marunuma.jp/green/ropeway/)) | `closed_period`(今のテストは「冬も外さない」と決めているので、本人の判断が要る) |
+
+### 足した注意
+
+2027-01-02、本人の決定。期間の夜は一覧に出さない(`closed_period`)。注意の文(`site_note`)は、季節によらず、その地点を出すときに添える。4か所は「夜に動かない乗り物でしか行けない」印(`requires_lift_access`)もそろい、気軽コースに入らない(日光白根山は前から付いていた)。
+
+| 撮影地 | 一覧に出さない期間 | 注意の文の中身 | 根拠(2027-01-02 に確認) |
+|---|---|---|---|
+| 獅子吼高原 | 12/1〜3/31 | ゴンドラか徒歩。通常17時まで | [白山市地域振興公社](https://city-hakusan.com/shishiku/)(12月〜3月は冬季休業)、[石川県の観光ページ](https://www.hot-ishikawa.jp/spot/detail_5625.html)(第2土曜は20時まで。2027年の開業は4月初旬)。一般の車が入れないことは公式ページに無く、JTB の観光情報([駅探](https://ekitan.com/local-info/leisure/spot/spid-65e4cb656bc9392be469781ad4f3ae3b))による |
+| 栂池自然園 | 10/26〜6/5(前から) | ロープウェイの下りの最終は16時40分 | [公式](https://www.tsugaike.gr.jp/ropeway) |
+| 黒部峡谷（欅平） | 12/1〜5/9 | 列車だけ。最終は16時43分。駅とビジターセンターの外へは出られない | 公式の[2027年度の予定](https://www.kurotetu.co.jp/news-detail?post=676)・[工事の案内](https://www.kurotetu.co.jp/news-detail?post=616) |
+| 檜原都民の森 | なし | 駐車場は夕方に閉まる。道路は21〜5時に通れない | [公式](https://www.hinohara-mori.jp/access/) |
+| 奥只見ダム | 1/4〜4/30 | 春は夜だけ通行止めになることがある。二輪車は通れない | [新潟県](https://www.pref.niigata.lg.jp/site/uonuma-seibi/silver-toukiheisa.html)、[魚沼市観光協会](https://www.iine-uonuma.jp/32680)。終わりは「例年4月下旬」を末日で置いた |
+| 陣馬形山キャンプ場 | 12/7〜4/2 | なし | [中川村](https://www.vill.nakagawa.nagano.jp/site/jinbagata/7657.html)、[キャンプ場](https://jinbagata.jp/welcome) |
+| 日光白根山ロープウェイ山頂駅 | 11/9〜6/3 | 下りの最終は16時30分 | [公式](https://www.marunuma.jp/green/ropeway/)。2026-12-18 の「冬も外さない」を改めた |
+
+期間は今季の発表に合わせた。年によって日が前後するので、次の冬の前に見直す。
 
 次は、夜に入れるかを公式ページで確かめていない: 王ヶ頭(山頂まで一般の車で行けるか)、ぐんま天文台、ソレイユの丘、城峯公園、三峯神社、マウンテンパーク津南、奥山高原、水窪ダム、仁科峠、きららの森、面ノ木園地。美の山公園は、公園も駐車場も常時開放([埼玉県](https://www.pref.saitama.lg.jp/b0504/minoyamakouen-top/riyou.html))。
 
