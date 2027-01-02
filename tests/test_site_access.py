@@ -123,7 +123,8 @@ class DataTests(unittest.TestCase):
         later |= {"curated:047", "curated:061", "curated:063", "curated:064", "curated:065", "curated_ext:012", "curated_ext:040"}     # 2027-01-02 に足した(test_night_access_20270102.py で見る)
         self.assertEqual({i for i, s in sites.items() if s["closed_period"]} - year_end - later, set(want))
         for i, days in want.items():
-            got = [sa.is_listed(sa.access_on(sites[i], d), inc) for inc in (False, True) for d in days]
+            road = dict(sites[i], lodging_closed=None)     # 道路・乗り物の期間だけを見る(宿の休みは test_night_access_20270102.py で見る)
+            got = [sa.is_listed(sa.access_on(road, d), inc) for inc in (False, True) for d in days]
             self.assertEqual(got, [True, False, False, True] * 2, i)
             self.assertFalse(sa.is_listed(sa.access_on(sites[i], date(2027, 1, 10))), i)
             p = sites[i]["closed_period"]
@@ -144,6 +145,7 @@ class DataTests(unittest.TestCase):
         no_entry = {"viewpoint:4838416946", "curated_ext:030", "viewpoint:8108770617"}      # 夜に入れない・閉業(2026-12-27。test_site_data_20261227.py で見る)
         no_entry.add("curated_ext:062")      # 黒部峡谷(欅平)。夜は列車が無い(2027-01-02。test_site_notes_20270102.py で見る)
         no_entry |= {"curated:029", "curated_ext:025", "curated_ext:026"}      # 奥多摩周遊道路の3か所。夜に行けない(2027-01-02。同上)
+        no_entry.add("curated_ext:015")      # 日光白根山ロープウェイ山頂駅。泊まれるのは年に10日だけ(2027-01-02。本人の決定。同下)
         no_entry.add("curated:080")      # 三方五湖レインボーライン山頂公園。夜は道路が通れない(2027-01-02。test_night_access_20270102.py で見る)
         self.assertEqual({s["id"] for s in sites if s["access"] == "excluded"} - no_entry,
                          {s["id"] for s in sites if sa.unnatural_name(s["name"])} | by_user)

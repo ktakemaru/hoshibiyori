@@ -1,4 +1,4 @@
-"""2027-01-02(本人の決定): 冬の休み 7 か所、泊まる人だけの 14 か所、夜に時間の制限がある 15 か所、一年中外す 1 か所。通信しない。
+"""2027-01-02(本人の決定): 冬の休み 7 か所、泊まる人だけの 13 か所(宿が休みの期間は外す)、夜に時間の制限がある 15 か所、一年中外す 2 か所。通信しない。
 根拠は docs/night-access-20270102.md。"""
 import json
 import sys
@@ -24,10 +24,22 @@ WINTER = {
     "curated_ext:040": ("12-01", "04-05"),
 }
 STAY = {"curated:017", "curated:066", "curated:067", "curated:068", "curated:083", "curated:084", "curated:098",
-        "curated_ext:003", "curated_ext:007", "curated_ext:008", "curated_ext:010", "curated_ext:015", "curated_ext:024", "curated_ext:061"}
+        "curated_ext:003", "curated_ext:007", "curated_ext:008", "curated_ext:010", "curated_ext:024", "curated_ext:061"}
 LIMITED = {"curated:009", "curated:048", "curated:062", "curated:063", "curated:086", "curated_ext:001", "curated_ext:002", "curated_ext:005",
            "curated_ext:018", "curated_ext:019", "curated_ext:023", "curated_ext:044", "curated_ext:054", "curated_ext:055", "curated_ext:060"}
-OUT = "curated:080"     # 三方五湖レインボーライン山頂公園
+OUT = ("curated:080", "curated_ext:015")     # 三方五湖レインボーライン山頂公園、日光白根山ロープウェイ山頂駅
+LODGING = {
+    "curated:017": [("12-25", "02-29")],
+    "curated:066": [("11-24", "04-14")],
+    "curated:067": [("11-11", "04-14")],
+    "curated:068": [("11-24", "04-14")],
+    "curated:083": [("10-18", "06-19")],
+    "curated:098": [("12-29", "01-03"), ("2027-01-12", "2027-02-05")],
+    "curated_ext:007": [("2027-01-27", "2027-02-04")],
+    "curated_ext:008": [("10-25", "06-05")],
+    "curated_ext:010": [("11-15", "04-19")],
+    "curated_ext:061": [("11-04", "06-01")],
+}
 
 
 class NightAccess(unittest.TestCase):
@@ -49,10 +61,34 @@ class NightAccess(unittest.TestCase):
             p = self.sites[i]["closed_period"]
             self.assertTrue(p["source"].startswith("https://") and p["reason"] and "前後する" in p["note"], i)
 
-    def test_rainbow_line_is_never_listed(self):
-        for d in ("2027-01-10", "2027-05-10", "2027-08-10", "2027-11-30"):
-            for include in (False, True):
-                self.assertFalse(self.listed(OUT, d, include), d)
+    def test_hidden_while_the_lodging_is_closed(self):
+        """宿が休みの期間の両端の夜まで外す。休みの前の夜は出る。明けた夜は、道路の冬の休みが続いていなければ出る。"""
+        self.assertEqual({i: [(p["from"], p["to"]) for p in s["lodging_closed"]] for i, s in self.sites.items() if s["lodging_closed"]}, LODGING)
+        self.assertLessEqual(set(LODGING), STAY)
+        for i, periods in LODGING.items():
+            for p, (a, b) in zip(self.sites[i]["lodging_closed"], periods):
+                if len(a) == 5:
+                    a, b = ("2027-" + a, "2028-" + b) if a > b else ("2027-" + a, "2027-" + b)
+                first, last = date.fromisoformat(a), date.fromisoformat(b)
+                for include in (False, True):
+                    got = [self.listed(i, d, include) for d in (first - timedelta(days=1), first, last, last + timedelta(days=1))]
+                    self.assertEqual(got, [True, False, False, True], (i, a))
+                self.assertTrue(p["source"].startswith("http") and p["reason"] and p["note"], i)
+
+    def test_lodging_period_forms(self):
+        """年つきの期間は、その年だけ。逆の期間と、日付でない値は受けない。"""
+        once = [{"from": "2027-01-12", "to": "2027-02-05"}]
+        self.assertEqual([sa.in_lodging_closed(once, d) for d in ("2027-01-11", date(2027, 1, 12), "2027-02-05", "2027-02-06", "2028-01-20")],
+                         [False, True, True, False, False])
+        for bad in ({"from": "2027-02-05", "to": "2027-01-12"}, {"from": "2/1", "to": "03-01"}):
+            with self.assertRaises(ValueError):
+                sa.check_lodging([bad])
+
+    def test_never_listed(self):
+        for i in OUT:
+            for d in ("2027-01-10", "2027-07-11", "2027-08-10", "2027-11-30"):
+                for include in (False, True):
+                    self.assertFalse(self.listed(i, d, include), (i, d))
 
     def test_night_marks(self):
         """印は調べて分かった所だけ。未確認の所には付けない。一年中外している所には付けない。"""

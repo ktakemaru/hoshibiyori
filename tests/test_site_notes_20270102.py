@@ -15,7 +15,7 @@ import report_courses as rc
 import weekend_page as wp
 from test_explore_json import make_final
 CLOSED = {"curated_ext:013": ("2026-12-06", "2026-12-07", "2027-04-02", "2027-04-03"),     # 陣馬形山キャンプ場
-          "curated_ext:015": ("2026-11-08", "2026-11-09", "2027-06-03", "2027-06-04"),     # 日光白根山ロープウェイ山頂駅
+          # 日光白根山ロープウェイ山頂駅は、2027-01-02 に一年中外す側へ(test_night_access_20270102.py で見る)
           "curated_ext:044": ("2027-01-03", "2027-01-04", "2027-04-30", "2027-05-01"),     # 奥只見ダム
           "curated_ext:060": ("2026-11-30", "2026-12-01", "2027-03-31", "2027-04-01")}     # 獅子吼高原
 CLOSED["curated_ext:016"] = ("2026-11-30", "2026-12-01", "2027-04-30", "2027-05-01")     # 八方ヶ原(大間々駐車場)
@@ -65,7 +65,7 @@ class SiteNotes(unittest.TestCase):
             spots = json.load(f)["spots"]
         self.assertEqual({s["id"]: s["excluded_mark"] for s in spots if "excluded_mark" in s},
                          {"curated:029": "夜は行けない", "curated_ext:025": "夜は行けない", "curated_ext:026": "夜は行けない",
-                          "curated_ext:062": "夜は行けない", "curated:080": "夜は行けない", "curated_ext:030": "閉業"})
+                          "curated_ext:062": "夜は行けない", "curated:080": "夜は行けない", "curated_ext:015": "夜は行けない", "curated_ext:030": "閉業"})
         for s in spots:
             self.assertEqual(s.get("access") == sa.EXCLUDED, s.get("excluded_mark") in sa.EXCLUDED_MARKS, s["name"])
 
